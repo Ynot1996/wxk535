@@ -1,0 +1,17 @@
+# Copyrighted paper PDFs — keep locally, do not commit
+*.pdf
+
+# Secrets — API keys must never be committed
+.env
+.env.*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS / editor cruft
+.DS_Store
+.idea/
+.vscode/
