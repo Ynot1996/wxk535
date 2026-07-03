@@ -1,4 +1,4 @@
-> **Status:** Working draft — for supervisor meeting 2. Subject to change.
+> **Status:** Archived 2026-07-03. Served its purpose at Meeting 2 (scope endorsed). Superseded by docs/proposal_v2.md and docs/research_questions.md.
 
 # MSc Dissertation — One-Page Summary
 
