@@ -1,17 +1,30 @@
-# Copyrighted paper PDFs — keep locally, do not commit
-*.pdf
-
-# Secrets — API keys must never be committed
+# ── Secrets ──────────────────────────────────────
+# API keys must never be committed
 .env
 .env.*
+!.env.example       
 
-# Python
+# ── Copyrighted material ─────────────────────────
+# Paper PDFs: keep locally, do not commit
+*.pdf
+
+# ── Experiment outputs ───────────────────────────
+# Raw run logs are regenerable; commit curated runs manually
+results/*.jsonl
+results/*.config.json
+!results/.gitkeep
+
+# ── Python ───────────────────────────────────────
 __pycache__/
 *.pyc
+*.egg-info/
+build/
+dist/
 .venv/
 venv/
+.pytest_cache/
 
-# OS / editor cruft
+# ── OS / editor cruft ────────────────────────────
 .DS_Store
 .idea/
 .vscode/
