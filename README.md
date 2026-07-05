@@ -5,11 +5,11 @@ MSc Computer Science (Conversion) Dissertation — Wen-Teng (Tony) Kang
 University of Birmingham, 2025/26 — Supervisor: Dr. Chen Tao
 
 > **Scope note.** The project began as *"Self-Adaptive Multi-Agent Systems for
-> Automated Software Engineering"* (see `docs/archive/`). Following supervisor
-> Meetings 1–2, the scope was sharpened to a **cost-matched, fairness-controlled
-> empirical study** of the feedback/repair step; the self-adaptive framing is
-> retained as a stretch goal (RQ4). This narrowing is deliberate and
-> supervisor-endorsed, not scope loss.
+> Automated Software Engineering"* (see `docs/proposal/archive/`). Following
+> supervisor Meetings 1–2, the scope was sharpened to a **cost-matched,
+> fairness-controlled empirical study** of the feedback/repair step; the
+> self-adaptive framing is retained as a stretch goal (RQ4). This narrowing is
+> deliberate and supervisor-endorsed, not scope loss.
 
 ## Overview
 
@@ -17,9 +17,10 @@ A controlled empirical study of how the design of the feedback/repair step in a
 **fixed** multi-agent code-generation pipeline (Coder → Executor → Feedback →
 loop) affects repair success, iteration count, and token cost. Only the
 Feedback node varies between conditions (C0 best-of-k / C1 raw traceback /
-C3 structured RCA / optional C2, C4, C3-ablation), isolating feedback strategy
+C2 free-form self-diagnosis / C3 structured RCA), isolating feedback strategy
 as the single independent variable. Orchestrated with LangGraph; generated code
-executed in a Docker sandbox.
+executed in a sandboxed subprocess (Docker sandbox planned as a drop-in
+replacement).
 
 **Contribution type:** controlled empirical study with fairness controls
 (Kamoi et al., 2024; Olausson et al., 2024) — not a new repair system.
@@ -35,16 +36,21 @@ executed in a Docker sandbox.
 4. **RQ4 — Stretch.** Can a MAPE-K-style adaptive controller Pareto-dominate
    fixed strategies on the cost–accuracy frontier?
 
-Full statements and rationale: `docs/research_questions.md`.
+The condition-to-RQ mapping is maintained in `docs/planning/experiment_matrix.md`.
+Full RQ statements (`docs/research_questions.md`) and proposal v2 will be added
+once the RQs are confirmed by the supervisor.
 
 ## Status
 
 - [x] Initial proposal submitted (15 Jun) — archived
 - [x] Scope refined; one-page summary delivered (Meeting 2) — archived
 - [x] Scope endorsed by supervisor (Meeting 2, 2026-07-03)
-- [ ] RQs confirmed by supervisor (email, target: mid-Jul)
-- [ ] Minimal LangGraph substrate (Coder → Executor → Feedback)
-- [ ] Pilot: C0/C1/C3 on HumanEval+ (10–20 tasks, sanity check)
+- [x] Minimal LangGraph substrate: all four conditions (C0–C3) implemented
+      with shared generation/execution nodes; offline end-to-end tests
+      passing (7/7, MockLLM, no API required) — see `docs/architecture.md`
+- [ ] RQs confirmed by supervisor (email, target: mid-Jul) — proposal v2 and
+      `docs/research_questions.md` to follow confirmation
+- [ ] Pilot: C0/C1/C3 on HumanEval+ (10–20 tasks, real model, sanity check)
 - [ ] Main experiments: LiveCodeBench + SWE-bench subset
 - [ ] RQ4 adaptive controller (stretch)
 - [ ] Slide deck (14 Aug) · Demo (17–28 Aug) · Report, max 40 pp (1 Sep)
@@ -53,15 +59,44 @@ Full statements and rationale: `docs/research_questions.md`.
 
 ```
 docs/
-  proposal_v2.md          — current proposal (added once RQs are confirmed)
-  research_questions.md   — RQ statements + observation→insight rationale
+  architecture.md         — condition graphs (auto-generated Mermaid) + design invariants
   meetings/               — supervisor meeting minutes (one file per meeting)
-  archive/                — superseded documents, kept for provenance
+  planning/
+    experiment_matrix.md  — condition × RQ × benchmark mapping
+    gantt.md              — timeline against the 1 Sep deadline
+  proposal/
+    archive/              — superseded proposal v1, kept for provenance
 literature/
   reading_notes.md        — annotated bibliography (PDFs not tracked)
   references.bib          — exported from Zotero
-src/                      — pipeline source (added with the substrate)
-experiments/              — configs, logs, results (added with the pilot)
+data/
+  HumanEval.jsonl.gz      — base HumanEval fallback (HumanEval+ fetched via EvalPlus)
+src/repairlab/
+  state.py                — shared TaskState (per-attempt logging)
+  llm.py                  — provider-agnostic LLM client + MockLLM
+  data.py                 — benchmark loader (EvalPlus preferred, fallback recorded)
+  executor.py             — sandboxed execution + deterministic error taxonomy
+  conditions/             — one LangGraph per condition; common.py holds shared nodes
+  runner.py               — CLI; per-task JSONL + per-run config logging
+tests/
+  test_conditions.py      — offline end-to-end tests, all conditions (MockLLM)
+results/                  — run outputs (gitignored; curated runs promoted to experiments/)
+experiments/              — configs and result logs for report-grade runs
+```
+
+## Quickstart
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+
+# offline verification (no API key)
+PYTHONPATH=src python -m pytest tests/ -q          # expect: 7 passed
+
+# real-model run (any OpenAI-compatible provider; see .env.example)
+export $(grep -v '^#' .env | xargs)
+PYTHONPATH=src python -m repairlab.runner --condition c3 --n 10 \
+    --max-iterations 3 --temperature 0.6 --run-name pilot_c3
 ```
 
 ## Reproducibility commitments
