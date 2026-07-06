@@ -16,7 +16,8 @@ import pathlib
 import time
 from typing import List, Optional
 
-from .conditions import c0_best_of_k, c1_traceback, c2_selfdiag, c3_rca
+from .conditions import (c0_best_of_k, c1_traceback, c2_selfdiag,
+                         c3_self_rca, c4_indep_rca)
 from .data import load_problems
 from .llm import make_llm
 from .state import TaskState
@@ -27,7 +28,8 @@ CONDITIONS = {
     "c0": c0_best_of_k.build,
     "c1": c1_traceback.build,
     "c2": c2_selfdiag.build,
-    "c3": c3_rca.build,
+    "c3": c3_self_rca.build,
+    "c4": c4_indep_rca.build,
 }
 
 

@@ -1,16 +1,12 @@
-"""C2 — free-form self-diagnosis before repair (Self-Refine, Madaan et al. 2023).
+"""C2 — free-form SELF-diagnosis before repair (Self-Refine lineage;
+Madaan et al., 2023; Reflexion, Shinn et al., 2023).
 
-Graph:  generate ──> execute ──┬─(pass | budget)──> END
-                               └─(fail)──> diagnose ──> repair ──> execute ...
+Diagnoser information set: SELF. The diagnosis call happens inside the
+Coder's own conversation thread (same persona, full attempt history,
+second-person framing: "reflect on what went wrong in YOUR implementation").
+The repair call then continues the same thread with the reflection appended.
 
-The diagnose step sees the SAME information as C1's repair prompt (task, code,
-raw traceback) but is asked for an unconstrained natural-language critique
-before a separate repair call consumes it. C3 − C2 then isolates the value of
-*structure* in the diagnosis (fixed schema vs free text) at matched call count;
-C2 − C1 isolates the value of a separate diagnosis turn at all.
-
-The diagnosis text is logged per-attempt (reproducibility commitment) and is
-the raw material for the RQ1 qualitative error-class analysis.
+C2 - C1 isolates the value of a separate diagnosis turn at all.
 """
 from __future__ import annotations
 
@@ -18,74 +14,37 @@ from langgraph.graph import END, StateGraph
 
 from ..llm import BaseLLM, extract_code
 from ..state import TaskState
-from .common import REPAIR_SYSTEM, account, budget_router, make_execute, make_generate
+from .common import (CODER_SYSTEM, account, budget_router, coder_history,
+                     make_execute, make_generate)
 
-DIAG_SYSTEM = ("You are an expert Python debugger. Analyse why the given "
-               "implementation fails. Respond with a concise free-form "
-               "analysis in plain text. Do NOT write any code.")
+REFLECT_TURN = ("Before writing any code: reflect, in free-form plain text, "
+                "on what went wrong in your implementation above and why. "
+                "Do NOT write code in this reply.")
 
-DIAG_TEMPLATE = """## Task
-{prompt}
-
-## Current (incorrect) implementation
-```python
-{code}
-```
-
-## Execution output
-```
-{feedback}
-```
-
-Explain what is wrong with this implementation."""
-
-REPAIR_TEMPLATE = """The following function is incorrect.
-
-## Task
-{prompt}
-
-## Current (incorrect) implementation
-```python
-{code}
-```
-
-## Execution output
-```
-{feedback}
-```
-
-## Diagnosis
-{diagnosis}
-
-Using the diagnosis above, provide the fully corrected implementation in a \
-fenced Python code block."""
+FIX_TURN = ("Now, using your reflection, provide the fully corrected "
+            "implementation in a fenced Python code block.")
 
 
 def build(llm: BaseLLM):
-    pending = {"diagnosis": ""}  # carried into the next attempt record
+    pending = {"diagnosis": ""}
 
     def diagnose(state: TaskState) -> dict:
-        last = state["attempts"][-1]
-        resp = llm.chat(DIAG_SYSTEM,
-                        DIAG_TEMPLATE.format(prompt=state["prompt"],
-                                             code=last["code"],
-                                             feedback=last["feedback"]),
-                        temperature=state["temperature"])
+        msgs = coder_history(state) + [{"role": "user", "content": REFLECT_TURN}]
+        resp = llm.chat_messages(CODER_SYSTEM, msgs,
+                                 temperature=state["temperature"])
         pending["diagnosis"] = resp.text.strip()
         return account(state, resp)
 
     def repair(state: TaskState) -> dict:
-        last = state["attempts"][-1]
-        resp = llm.chat(REPAIR_SYSTEM,
-                        REPAIR_TEMPLATE.format(prompt=state["prompt"],
-                                               code=last["code"],
-                                               feedback=last["feedback"],
-                                               diagnosis=pending["diagnosis"]),
-                        temperature=state["temperature"])
-        out = {"current_code": extract_code(resp.text),
-               "iteration": state["iteration"] + 1}
-        out.update(account(state, resp))
-        return out
+        msgs = (coder_history(state)
+                + [{"role": "user", "content": REFLECT_TURN},
+                   {"role": "assistant", "content": pending["diagnosis"]},
+                   {"role": "user", "content": FIX_TURN}])
+        resp = llm.chat_messages(CODER_SYSTEM, msgs,
+                                 temperature=state["temperature"])
+        return {"current_code": extract_code(resp.text),
+                "iteration": state["iteration"] + 1,
+                **account(state, resp)}
 
     def take_diagnosis(state: TaskState) -> str:
         d, pending["diagnosis"] = pending["diagnosis"], ""

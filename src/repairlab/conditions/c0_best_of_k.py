@@ -18,12 +18,12 @@ from langgraph.graph import END, StateGraph
 
 from ..llm import BaseLLM, extract_code
 from ..state import TaskState
-from .common import GEN_SYSTEM, account, make_execute
+from .common import CODER_SYSTEM, account, make_execute
 
 
 def build(llm: BaseLLM):
     def sample(state: TaskState) -> dict:
-        resp = llm.chat(GEN_SYSTEM, state["prompt"],
+        resp = llm.chat(CODER_SYSTEM, state["prompt"],
                         temperature=state["temperature"])
         out = {"current_code": extract_code(resp.text),
                "iteration": state["iteration"] + 1}

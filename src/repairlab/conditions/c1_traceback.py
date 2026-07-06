@@ -1,11 +1,10 @@
-"""C1 — repair with raw execution feedback (Self-Debugging, Chen et al. 2023).
+"""C1 — repair with raw execution feedback, no diagnosis step.
 
-Graph:  generate ──> execute ──┬─(pass | budget)──> END
-                               └─(fail)──> repair ──> execute ...
+(Self-Debugging lineage; Chen et al., 2023.)
 
-The repair prompt contains the task, the failing code, and the raw traceback
-tail — nothing else. No diagnosis is requested. C3 − C1 therefore isolates
-the marginal value of the structured RCA step over the same execution signal.
+The Coder sees the full attempt history (uniform policy, common.coder_history)
+and is asked to fix directly. C1 - C0 isolates the value of execution feedback
+itself; C2 - C1 isolates the value of adding a diagnosis turn.
 """
 from __future__ import annotations
 
@@ -13,38 +12,22 @@ from langgraph.graph import END, StateGraph
 
 from ..llm import BaseLLM, extract_code
 from ..state import TaskState
-from .common import REPAIR_SYSTEM, account, budget_router, make_execute, make_generate
+from .common import (CODER_SYSTEM, account, budget_router, coder_history,
+                     make_execute, make_generate)
 
-REPAIR_TEMPLATE = """The following function is incorrect.
-
-## Task
-{prompt}
-
-## Current (incorrect) implementation
-```python
-{code}
-```
-
-## Execution output
-```
-{feedback}
-```
-
-Provide the fully corrected implementation in a fenced Python code block."""
+FIX_TURN = ("Your last implementation failed with the execution output above. "
+            "Provide the fully corrected implementation in a fenced Python "
+            "code block.")
 
 
 def build(llm: BaseLLM):
     def repair(state: TaskState) -> dict:
-        last = state["attempts"][-1]
-        resp = llm.chat(REPAIR_SYSTEM,
-                        REPAIR_TEMPLATE.format(prompt=state["prompt"],
-                                               code=last["code"],
-                                               feedback=last["feedback"]),
-                        temperature=state["temperature"])
-        out = {"current_code": extract_code(resp.text),
-               "iteration": state["iteration"] + 1}
-        out.update(account(state, resp))
-        return out
+        msgs = coder_history(state) + [{"role": "user", "content": FIX_TURN}]
+        resp = llm.chat_messages(CODER_SYSTEM, msgs,
+                                 temperature=state["temperature"])
+        return {"current_code": extract_code(resp.text),
+                "iteration": state["iteration"] + 1,
+                **account(state, resp)}
 
     g = StateGraph(TaskState)
     g.add_node("generate", make_generate(llm))

@@ -1,15 +1,16 @@
-"""Provider-agnostic LLM layer.
+"""Provider-agnostic LLM layer (ladder v3: multi-turn message support).
 
 Any OpenAI-compatible endpoint (Groq / OpenRouter / Gemini / DeepSeek / Ollama)
-is configured entirely by environment variables — reproducibility commitment
-"version-pinned models" is enforced by requiring an explicit model string:
+is configured entirely by environment variables:
 
     RL_BASE_URL   e.g. https://openrouter.ai/api/v1
     RL_API_KEY    provider key
     RL_MODEL      pinned string, e.g. deepseek/deepseek-chat-v3-0324
 
-MockLLM replays scripted responses so the entire pipeline (graph wiring,
-sandbox, metrics, all four conditions) is testable offline without a key.
+`chat_messages` is the primary interface: it takes a full message list, which
+is how stateful (full-history) conditions are implemented. `chat` remains as
+a single-turn convenience wrapper. MockLLM replays scripted responses so the
+entire pipeline is testable offline without a key.
 """
 from __future__ import annotations
 
@@ -17,7 +18,7 @@ import os
 import re
 import time
 from dataclasses import dataclass, field
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 CODE_FENCE = re.compile(r"```(?:python)?\s*\n(.*?)```", re.DOTALL)
 
@@ -36,9 +37,14 @@ class LLMResponse:
 
 
 class BaseLLM:
-    def chat(self, system: str, user: str, temperature: float = 0.0,
-             seed: Optional[int] = None) -> LLMResponse:
+    def chat_messages(self, system: str, messages: List[Dict[str, str]],
+                      temperature: float = 0.0) -> LLMResponse:
         raise NotImplementedError
+
+    def chat(self, system: str, user: str,
+             temperature: float = 0.0) -> LLMResponse:
+        return self.chat_messages(system, [{"role": "user", "content": user}],
+                                  temperature=temperature)
 
 
 class OpenAICompatibleLLM(BaseLLM):
@@ -48,14 +54,11 @@ class OpenAICompatibleLLM(BaseLLM):
         self.client = OpenAI(base_url=os.environ.get("RL_BASE_URL"),
                              api_key=os.environ["RL_API_KEY"])
 
-    def chat(self, system, user, temperature=0.0, seed=None) -> LLMResponse:
+    def chat_messages(self, system, messages, temperature=0.0) -> LLMResponse:
         t0 = time.time()
-        kwargs = dict(model=self.model, temperature=temperature,
-                      messages=[{"role": "system", "content": system},
-                                {"role": "user", "content": user}])
-        if seed is not None:
-            kwargs["seed"] = seed  # honoured by some providers; logged anyway
-        resp = self.client.chat.completions.create(**kwargs)
+        resp = self.client.chat.completions.create(
+            model=self.model, temperature=temperature,
+            messages=[{"role": "system", "content": system}, *messages])
         u = resp.usage
         return LLMResponse(resp.choices[0].message.content or "",
                            getattr(u, "prompt_tokens", 0) if u else 0,
@@ -67,11 +70,14 @@ class OpenAICompatibleLLM(BaseLLM):
 class MockLLM(BaseLLM):
     responses: List[str] = field(default_factory=list)
     _i: int = 0
+    calls: List[Dict] = field(default_factory=list)   # recorded for tests
 
-    def chat(self, system, user, temperature=0.0, seed=None) -> LLMResponse:
+    def chat_messages(self, system, messages, temperature=0.0) -> LLMResponse:
+        self.calls.append({"system": system, "messages": messages})
         text = self.responses[min(self._i, len(self.responses) - 1)]
         self._i += 1
-        return LLMResponse(text, len(user) // 4, len(text) // 4, 0.0)
+        n_in = sum(len(m["content"]) for m in messages) // 4
+        return LLMResponse(text, n_in, len(text) // 4, 0.0)
 
 
 def make_llm(mock_responses: Optional[List[str]] = None) -> BaseLLM:

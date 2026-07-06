@@ -14,13 +14,24 @@ University of Birmingham, 2025/26 — Supervisor: Dr. Chen Tao
 ## Overview
 
 A controlled empirical study of how the design of the feedback/repair step in a
-**fixed** multi-agent code-generation pipeline (Coder → Executor → Feedback →
-loop) affects repair success, iteration count, and token cost. Only the
-Feedback node varies between conditions (C0 best-of-k / C1 raw traceback /
-C2 free-form self-diagnosis / C3 structured RCA), isolating feedback strategy
-as the single independent variable. Orchestrated with LangGraph; generated code
-executed in a sandboxed subprocess (Docker sandbox planned as a drop-in
-replacement).
+**fixed** code-repair pipeline (Coder → Executor → Feedback → loop) affects
+repair success, iteration count, and token cost. Only the feedback strategy
+varies between conditions:
+
+| | Feedback | Diagnoser |
+|---|---|---|
+| **C0** | none — best-of-k resampling (cost-matched control) | — |
+| **C1** | raw traceback | — |
+| **C2** | free-form self-diagnosis | self (same thread, full history) |
+| **C3** | structured self-RCA (ERROR_CLASS/LOCATION/ROOT_CAUSE/FIX_PLAN) | self |
+| **C4** | structured independent RCA (multi-agent step) | isolated Analyzer (fresh context, artifact-only) |
+| C5 (stretch) | as C4, distinct base model | isolated, different model |
+
+The ladder prices each step of "multi-agent-ness" separately — feedback,
+diagnosis turn, diagnostic structure, diagnoser independence. Full design
+constitution: `docs/planning/experiment_matrix.md`. Orchestrated with
+LangGraph; generated code executed in a sandboxed subprocess (Docker planned
+as a drop-in replacement).
 
 **Contribution type:** controlled empirical study with fairness controls
 (Kamoi et al., 2024; Olausson et al., 2024) — not a new repair system.
@@ -45,12 +56,14 @@ once the RQs are confirmed by the supervisor.
 - [x] Initial proposal submitted (15 Jun) — archived
 - [x] Scope refined; one-page summary delivered (Meeting 2) — archived
 - [x] Scope endorsed by supervisor (Meeting 2, 2026-07-03)
-- [x] Minimal LangGraph substrate: all four conditions (C0–C3) implemented
-      with shared generation/execution nodes; offline end-to-end tests
-      passing (7/7, MockLLM, no API required) — see `docs/architecture.md`
-- [ ] RQs confirmed by supervisor (email, target: mid-Jul) — proposal v2 and
-      `docs/research_questions.md` to follow confirmation
-- [ ] Pilot: C0/C1/C3 on HumanEval+ (10–20 tasks, real model, sanity check)
+- [x] LangGraph substrate: condition ladder (C0–C4, frozen 2026-07-06) with uniform
+      full-history policy and isolated-Analyzer C4; offline end-to-end tests
+      passing (8/8, MockLLM, no API required) — see `docs/architecture.md`
+- [ ] RQs confirmed by supervisor (email sent; proposal v2 and
+      `docs/research_questions.md` to follow confirmation)
+- [ ] Pilot: real-model run on HumanEval+ (10–20 tasks, sanity check)
+- [ ] Oracle-leakage fix (visible-test feedback / hidden-test scoring) before
+      report-grade runs
 - [ ] Main experiments: LiveCodeBench + SWE-bench subset
 - [ ] RQ4 adaptive controller (stretch)
 - [ ] Slide deck (14 Aug) · Demo (17–28 Aug) · Report, max 40 pp (1 Sep)
@@ -59,10 +72,10 @@ once the RQs are confirmed by the supervisor.
 
 ```
 docs/
-  architecture.md         — condition graphs (auto-generated Mermaid) + design invariants
-  meetings/               — supervisor meeting minutes (one file per meeting)
+  architecture.md         — condition graphs + design invariants
+  meetings/               — supervisor meeting minutes
   planning/
-    experiment_matrix.md  — condition × RQ × benchmark mapping
+    experiment_matrix.md  — condition ladder: definitions, fairness rules, RQ mapping
     gantt.md              — timeline against the 1 Sep deadline
   proposal/
     archive/              — superseded proposal v1, kept for provenance
@@ -70,17 +83,18 @@ literature/
   reading_notes.md        — annotated bibliography (PDFs not tracked)
   references.bib          — exported from Zotero
 data/
-  HumanEval.jsonl.gz      — base HumanEval fallback (HumanEval+ fetched via EvalPlus)
+  HumanEval.jsonl.gz      — base HumanEval fallback (HumanEval+ via EvalPlus)
 src/repairlab/
   state.py                — shared TaskState (per-attempt logging)
-  llm.py                  — provider-agnostic LLM client + MockLLM
-  data.py                 — benchmark loader (EvalPlus preferred, fallback recorded)
+  llm.py                  — provider-agnostic client; multi-turn interface; MockLLM
+  data.py                 — benchmark loader (fallback recorded)
   executor.py             — sandboxed execution + deterministic error taxonomy
-  conditions/             — one LangGraph per condition; common.py holds shared nodes
+  conditions/             — one LangGraph per condition; common.py holds shared
+                            nodes and the uniform history policy
   runner.py               — CLI; per-task JSONL + per-run config logging
 tests/
-  test_conditions.py      — offline end-to-end tests, all conditions (MockLLM)
-results/                  — run outputs (gitignored; curated runs promoted to experiments/)
+  test_conditions.py      — offline tests incl. history & isolation invariants
+results/                  — run outputs (gitignored; curated runs → experiments/)
 experiments/              — configs and result logs for report-grade runs
 ```
 
@@ -91,7 +105,7 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
 # offline verification (no API key)
-PYTHONPATH=src python -m pytest tests/ -q          # expect: 7 passed
+PYTHONPATH=src python -m pytest tests/ -q          # expect: 8 passed
 
 # real-model run (any OpenAI-compatible provider; see .env.example)
 export $(grep -v '^#' .env | xargs)
@@ -101,13 +115,15 @@ PYTHONPATH=src python -m repairlab.runner --condition c3 --n 10 \
 
 ## Reproducibility commitments
 
-Version-pinned models; fixed temperature and seeds; identical history-passing
-across conditions; per-iteration logging (error class, diagnosis, diff,
-outcome); cost-matched comparisons throughout. Experiment configs and raw
-result logs are committed under `experiments/`.
+Version-pinned models; a single shared temperature across conditions; uniform
+full-history passing (`conditions/common.coder_history`); per-iteration
+logging (error class, diagnosis, outcome; diffs derivable from stored code);
+cost-matched comparisons at analysis time. Experiment configs and raw result
+logs for report-grade runs are committed under `experiments/`.
 
 ## Key references
 
 Olausson et al. (2024); Kamoi et al. (2024); Huang et al. (2024);
+Madaan et al. (2023); Shinn et al. (2023); Chen et al. (2023);
 Jain et al. (2024, LiveCodeBench); Jimenez et al. (2024, SWE-bench).
 Full list: `literature/reading_notes.md`.

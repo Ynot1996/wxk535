@@ -1,4 +1,8 @@
-"""Offline end-to-end tests for all four conditions (MockLLM, no API key).
+"""Offline end-to-end tests, ladder v3 (MockLLM, no API key).
+
+Verifies per condition: pass/fail flow, budget respect, diagnosis logging,
+and the v3 invariants — uniform full-history policy on the Coder side, and
+C4's artifact-only isolated Analyzer context.
 
     PYTHONPATH=src python -m pytest tests/ -q
 """
@@ -10,9 +14,9 @@ import json
 
 from repairlab.data import load_problems
 from repairlab.executor import classify_error
-from repairlab.runner import RESULTS_DIR, run
+from repairlab.llm import MockLLM
+from repairlab.runner import CONDITIONS, RESULTS_DIR, initial_state, run
 
-# HumanEval/0: has_close_elements
 CORRECT = """```python
 from typing import List
 
@@ -31,50 +35,81 @@ def has_close_elements(numbers: List[float], threshold: float) -> bool:
     return False  # deliberately wrong
 ```"""
 
-DIAG = "ERROR_CLASS: logic\nLOCATION: return False\nROOT_CAUSE: never compares elements.\nFIX_PLAN: compare all pairs against threshold."
+RCA = ("ERROR_CLASS: logic\nLOCATION: return False\n"
+       "ROOT_CAUSE: never compares elements.\n"
+       "FIX_PLAN: compare all pairs against threshold.")
 
 
-def test_c0_best_of_k_stops_at_first_pass():
-    s = run("c0", n=1, k=4, mock_responses=[BROKEN, CORRECT],
-            run_name="t_c0")
-    assert s["pass_rate"] == 1.0
+def _run_graph(condition, responses, max_iterations=3):
+    llm = MockLLM(responses=responses)
+    graph = CONDITIONS[condition](llm)
+    problem = load_problems(n=1)[0]
+    args = {"condition": condition, "max_iterations": max_iterations,
+            "k": 4, "temperature": 0.0}
+    final = graph.invoke(initial_state(problem, args),
+                         config={"recursion_limit": 20})
+    return final, llm
+
+
+def test_c0_stops_at_first_pass():
+    s = run("c0", n=1, k=4, mock_responses=[BROKEN, CORRECT], run_name="t_c0")
     rec = json.loads((RESULTS_DIR / "t_c0.jsonl").read_text().splitlines()[0])
-    assert rec["n_attempts"] == 2          # early exit: no 3rd/4th sample
+    assert s["pass_rate"] == 1.0 and rec["n_attempts"] == 2
 
 
-def test_c0_exhausts_k():
-    s = run("c0", n=1, k=3, mock_responses=[BROKEN] * 5, run_name="t_c0k")
-    rec = json.loads((RESULTS_DIR / "t_c0k.jsonl").read_text().splitlines()[0])
-    assert s["pass_rate"] == 0.0 and rec["n_attempts"] == 3
+def test_c1_repairs_and_sees_full_history():
+    final, llm = _run_graph("c1", [BROKEN, CORRECT])
+    assert final["passed"]
+    repair_call = llm.calls[-1]
+    joined = " ".join(m["content"] for m in repair_call["messages"])
+    assert "return False" in joined          # prior attempt visible
+    assert "Execution result" in joined      # prior outcome visible
 
 
-def test_c1_traceback_repair():
-    s = run("c1", n=1, max_iterations=3, mock_responses=[BROKEN, CORRECT],
-            run_name="t_c1")
-    assert s["pass_rate"] == 1.0
+def test_c2_self_reflection_in_same_thread():
+    final, llm = _run_graph("c2", [BROKEN, "I never compared elements.", CORRECT])
+    assert final["passed"]
+    diag_call = llm.calls[1]                  # generate, diagnose, repair
+    assert diag_call["system"].startswith("You are an expert Python programmer")
+    joined = " ".join(m["content"] for m in diag_call["messages"])
+    assert "your implementation" in joined    # second-person self framing
+    assert final["attempts"][1]["diagnosis"] == "I never compared elements."
 
 
-def test_c2_diagnose_then_repair_logs_diagnosis():
-    s = run("c2", n=1, max_iterations=3,
-            mock_responses=[BROKEN, "It never compares any elements.", CORRECT],
-            run_name="t_c2")
-    assert s["pass_rate"] == 1.0
-    rec = json.loads((RESULTS_DIR / "t_c2.jsonl").read_text().splitlines()[0])
-    assert rec["attempts"][1]["diagnosis"] == "It never compares any elements."
+def test_c3_self_rca_schema_and_history():
+    final, llm = _run_graph("c3", [BROKEN, RCA, CORRECT])
+    assert final["passed"]
+    assert "ROOT_CAUSE:" in final["attempts"][1]["diagnosis"]
+    rca_call = llm.calls[1]
+    assert rca_call["system"].startswith("You are an expert Python programmer")
+    assert any("Execution result" in m["content"]
+               for m in rca_call["messages"])  # self diagnoser has history
 
 
-def test_c3_rca_schema_logged():
-    s = run("c3", n=1, max_iterations=3,
-            mock_responses=[BROKEN, DIAG, CORRECT], run_name="t_c3")
-    assert s["pass_rate"] == 1.0
-    rec = json.loads((RESULTS_DIR / "t_c3.jsonl").read_text().splitlines()[0])
-    assert "ROOT_CAUSE:" in rec["attempts"][1]["diagnosis"]
+def test_c4_analyzer_is_isolated_artifact_only():
+    final, llm = _run_graph("c4", [BROKEN, RCA, CORRECT])
+    assert final["passed"]
+    analyze_call = llm.calls[1]
+    assert "independent" in analyze_call["system"]        # distinct persona
+    assert len(analyze_call["messages"]) == 1             # fresh context
+    assert "not yours" in analyze_call["messages"][0]["content"]
+    repair_call = llm.calls[2]
+    assert any("independent reviewer" in m["content"]
+               for m in repair_call["messages"])
+    assert any("Execution result" in m["content"]
+               for m in repair_call["messages"])          # coder keeps history
+
+
+def test_budget_respected():
+    final, _ = _run_graph("c1", [BROKEN, BROKEN, BROKEN, BROKEN],
+                          max_iterations=2)
+    assert not final["passed"] and final["iteration"] == 2
 
 
 def test_error_classification():
     assert classify_error("AssertionError: ...", False) == "assertion_failure"
     assert classify_error("SyntaxError: invalid syntax", False) == "syntax_error"
-    assert classify_error("TypeError: unsupported operand", False) == "exception:TypeError"
+    assert classify_error("TypeError: bad", False) == "exception:TypeError"
     assert classify_error("", True) == "timeout"
 
 

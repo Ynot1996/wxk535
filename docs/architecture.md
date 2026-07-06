@@ -2,135 +2,167 @@
 
 This document records the structure of the experimental substrate. It will
 evolve into the *System Design* subsection of the Methodology chapter.
+Design rationale and fairness rules live in `planning/experiment_matrix.md`.
 
-## Design invariant (internal validity)
+## Design invariants (internal validity)
 
-All four conditions share the **same** generation node, execution node, budget
-check, and token accounting, defined once in `src/repairlab/conditions/common.py`.
-Each condition module contributes **only** its feedback/repair construction.
-The feedback strategy is therefore the single independent variable; any change
-to `common.py` invalidates cross-condition comparability and requires re-running
-all conditions.
+1. All conditions share the same generation node, execution node, budget
+   check, token accounting, and Coder-side history policy, defined once in
+   `src/repairlab/conditions/common.py`. Each condition module contributes
+   only its diagnosis construction.
+2. **Uniform history policy:** every repair call (C1–C4) sees the full
+   attempt history via `common.coder_history` — identical reconstruction
+   across conditions.
+3. **Executor = deterministic measuring instrument** (fixed tests, timeout,
+   error taxonomy); never an agent.
 
 ## Condition graphs
 
-Generated from the compiled LangGraph objects
-(`graph.get_graph().draw_mermaid()`), i.e. these reflect the executable code,
-not a hand-drawn idealisation.
+Structure verified against the compiled LangGraph objects; redrawn in
+GitLab-compatible Mermaid, left-to-right, with the same three role domains
+in every figure so the conditions are visually comparable:
+**Coder agent** (LLM) / **Analyzer agent** (LLM, C4 only) / **Executor**
+(deterministic sandbox, no LLM). Where the diagnosis node sits — inside the
+Coder's own thread (C2/C3) or in a separate isolated agent (C4) — *is* the
+independent variable.
 
 ### C0 — best-of-k resampling (cost-matched control)
 
-No information flows between samples; each is an independent draw at
-temperature T. Stops at first pass or when k samples are exhausted.
+Independent draws at temperature T; no information flows between samples
+(the Coder keeps no history in this condition by definition).
 
 ```mermaid
-graph TD;
-    __start__([__start__]):::first
-    sample(sample)
-    execute(execute)
-    __end__([__end__]):::last
-    __start__ --> sample;
-    execute -. done .-> __end__;
-    execute -. resample .-> sample;
-    sample --> execute;
+graph LR
+    START([start]) --> sample
+    subgraph Coder["Coder agent (independent samples, no history)"]
+        sample
+    end
+    subgraph Executor["Executor (deterministic sandbox, no LLM)"]
+        execute
+    end
+    sample --> execute
+    execute -- "resample" --> sample
+    execute -- "done: pass or k exhausted" --> FINISH([end])
 ```
 
-### C1 — raw traceback repair (Self-Debugging; Chen et al., 2023)
-
-The repair prompt receives task + failing code + raw traceback tail. No
-diagnosis step.
+### C1 — raw-feedback repair (no diagnosis)
 
 ```mermaid
-graph TD;
-    __start__([__start__]):::first
-    generate(generate)
-    execute(execute)
-    repair(repair)
-    __end__([__end__]):::last
-    __start__ --> generate;
-    execute -. done .-> __end__;
-    execute -. repair .-> repair;
-    generate --> execute;
-    repair --> execute;
+graph LR
+    START([start]) --> generate
+    subgraph Coder["Coder agent (full history)"]
+        generate
+        repair
+    end
+    subgraph Executor["Executor (deterministic sandbox, no LLM)"]
+        execute
+    end
+    generate --> execute
+    execute -- "fail" --> repair
+    repair --> execute
+    execute -- "done: pass or budget" --> FINISH([end])
 ```
 
-### C2 — free-form self-diagnosis (Self-Refine; Madaan et al., 2023)
-
-Identical information access to C1, but an unconstrained diagnosis call
-precedes each repair call.
+### C2 — free-form self-diagnosis (diagnosis inside the Coder's thread)
 
 ```mermaid
-graph TD;
-    __start__([__start__]):::first
-    generate(generate)
-    execute(execute)
-    diagnose(diagnose)
-    repair(repair)
-    __end__([__end__]):::last
-    __start__ --> generate;
-    diagnose --> repair;
-    execute -. done .-> __end__;
-    execute -. repair .-> diagnose;
-    generate --> execute;
-    repair --> execute;
+graph LR
+    START([start]) --> generate
+    subgraph Coder["Coder agent (full history) — self-diagnosis"]
+        generate
+        diagnose["diagnose (free text)"]
+        repair
+    end
+    subgraph Executor["Executor (deterministic sandbox, no LLM)"]
+        execute
+    end
+    generate --> execute
+    execute -- "fail" --> diagnose
+    diagnose --> repair
+    repair --> execute
+    execute -- "done: pass or budget" --> FINISH([end])
 ```
 
-### C3 — structured RCA (core treatment)
-
-Identical call structure to C2; the diagnosis is constrained to a fixed
-schema (ERROR_CLASS / LOCATION / ROOT_CAUSE / FIX_PLAN).
+### C3 — structured self-RCA (schema-constrained, still inside the Coder)
 
 ```mermaid
-graph TD;
-    __start__([__start__]):::first
-    generate(generate)
-    execute(execute)
-    rca(rca)
-    repair(repair)
-    __end__([__end__]):::last
-    __start__ --> generate;
-    execute -. done .-> __end__;
-    execute -. repair .-> rca;
-    generate --> execute;
-    rca --> repair;
-    repair --> execute;
+graph LR
+    START([start]) --> generate
+    subgraph Coder["Coder agent (full history) — self-RCA"]
+        generate
+        rca["rca (fixed schema)"]
+        repair
+    end
+    subgraph Executor["Executor (deterministic sandbox, no LLM)"]
+        execute
+    end
+    generate --> execute
+    execute -- "fail" --> rca
+    rca --> repair
+    repair --> execute
+    execute -- "done: pass or budget" --> FINISH([end])
 ```
+
+### C4 — independent structured RCA (diagnosis leaves the Coder: multi-agent)
+
+```mermaid
+graph LR
+    START([start]) --> generate
+    subgraph Coder["Coder agent (full history)"]
+        generate
+        repair
+    end
+    subgraph Analyzer["Analyzer agent (fresh context, artifact-only)"]
+        analyze["analyze (fixed schema)"]
+    end
+    subgraph Executor["Executor (deterministic sandbox, no LLM)"]
+        execute
+    end
+    generate --> execute
+    execute -- "fail" --> analyze
+    analyze --> repair
+    repair --> execute
+    execute -- "done: pass or budget" --> FINISH([end])
+```
+
+Reading the five figures as a sequence: the diagnosis box first does not
+exist (C0/C1), then appears inside the Coder domain (C2), gains structure
+(C3), and finally moves out into its own isolated agent (C4). The ladder is
+the migration of that one box.
 
 ## Contrast structure
 
 | Contrast | Isolates | Held constant |
 |---|---|---|
-| C1 − C0 | value of *any* execution feedback vs equal-budget resampling | model, prompts, budget accounting |
-| C2 − C1 | value of a *separate diagnosis turn* | information shown (task, code, traceback) |
-| C3 − C2 | value of diagnostic *structure* (schema vs free text) | call count per iteration, information shown |
-| C3 − C0 | headline cost-matched RQ2 comparison | token budget (matched at analysis time) |
+| C1 − C0 | execution feedback vs equal-budget resampling | model, prompts, accounting |
+| C2 − C1 | a separate diagnosis turn | information access, history |
+| C3 − C2 | diagnostic structure (schema vs free text) | information set (self), call count |
+| C4 − C3 | diagnoser independence (multi-agent step) | schema, model, call count |
+| C3/C4 − C0 | headline cost-matched RQ2 comparisons | token budget (analysis-time matching) |
 
 ## Module responsibilities
 
-| File | Responsibility (one line) |
+| File | Responsibility |
 |---|---|
-| `state.py` | `TaskState`: the single shared state every node reads/writes; carries per-attempt logs |
-| `llm.py` | Provider-agnostic LLM client (env-configured OpenAI-compatible endpoint) + `MockLLM` for offline tests |
-| `data.py` | Benchmark loader: HumanEval+ via EvalPlus, base HumanEval fallback; records `source` per task |
-| `executor.py` | Sandboxed subprocess execution + deterministic error taxonomy (syntax / assertion / exception:Type / timeout / name_error) |
-| `conditions/common.py` | Shared generate/execute nodes, budget router, token accounting — the fairness guarantee |
-| `conditions/c0–c3_*.py` | One graph per condition; each contributes only its feedback construction |
-| `runner.py` | CLI; writes `results/<run>.jsonl` (per-task records incl. per-attempt error class & diagnosis) + `<run>.config.json` |
-| `tests/test_conditions.py` | Offline end-to-end tests for all four conditions via MockLLM (7 tests) |
+| `state.py` | shared `TaskState`; per-attempt logs (code, error class, diagnosis, latency) |
+| `llm.py` | provider-agnostic client; `chat_messages` multi-turn interface; `MockLLM` (records calls for invariant tests) |
+| `data.py` | benchmark loader (EvalPlus preferred; fallback recorded per task) |
+| `executor.py` | sandboxed execution + deterministic error taxonomy |
+| `conditions/common.py` | shared nodes, budget router, `coder_history` (uniform history policy) |
+| `conditions/c0–c4_*.py` | one graph per condition; contributes only its diagnosis construction |
+| `runner.py` | CLI; per-task JSONL + per-run config |
+| `tests/test_conditions.py` | offline tests incl. history-policy and C4-isolation invariants (8 tests) |
 
 ## Logging schema (reproducibility commitment)
 
-Each JSONL record: `task_id`, `benchmark_source`, full run config (condition,
-model, temperature, budgets), `passed`, `iterations`, token counts, wall time,
-and an `attempts` array with per-iteration `error_class`, `feedback`,
-`diagnosis`, `latency_s`, plus `final_code`. Diffs between consecutive
-attempts are derivable offline from stored code.
+Each JSONL record: `task_id`, `benchmark_source`, full run config, `passed`,
+`iterations`, token counts, wall time, `attempts[]` (per-iteration
+`error_class`, `feedback`, `diagnosis`, `latency_s`), `final_code`.
 
 ## Known pilot-scope limitations
 
-- Sandbox is subprocess + hard timeout; the Docker sandbox replaces the
-  `subprocess.run` call behind the same `run_tests` signature.
-- Base-HumanEval fallback inflates pass rates (Liu et al., 2023); final
-  numbers must be re-scored with `evalplus.evaluate`.
-- Temperature must be a single value shared by all conditions (C0 degenerates
-  at T=0); the value is a pending methodological decision.
+- Sandbox is subprocess + timeout; Docker replaces it behind `run_tests`.
+- Base-HumanEval fallback inflates pass rates; re-score with `evalplus.evaluate`.
+- Oracle leakage (feedback from hidden tests) — fix scheduled before
+  report-grade runs; see experiment_matrix.md, fairness rule 5.
+- T = 0.6 proposed as the shared design constant, pending supervisor reply.
