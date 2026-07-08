@@ -33,96 +33,96 @@ Independent draws at temperature T; no information flows between samples
 
 ```mermaid
 graph LR
-    START([start]) --> sample
-    subgraph Coder["Coder agent (independent samples, no history)"]
+    START((start)) --> sample
+    subgraph CoderAgent [Coder agent - independent samples, no history]
         sample
     end
-    subgraph Executor["Executor (deterministic sandbox, no LLM)"]
+    subgraph ExecutorTool [Executor - deterministic sandbox, no LLM]
         execute
     end
     sample --> execute
-    execute -- "resample" --> sample
-    execute -- "done: pass or k exhausted" --> FINISH([end])
+    execute -->|resample| sample
+    execute -->|done: pass or k exhausted| FINISH((end))
 ```
 
 ### C1 — raw-feedback repair (no diagnosis)
 
 ```mermaid
 graph LR
-    START([start]) --> generate
-    subgraph Coder["Coder agent (full history)"]
+    START((start)) --> generate
+    subgraph CoderAgent [Coder agent - full history]
         generate
         repair
     end
-    subgraph Executor["Executor (deterministic sandbox, no LLM)"]
+    subgraph ExecutorTool [Executor - deterministic sandbox, no LLM]
         execute
     end
     generate --> execute
-    execute -- "fail" --> repair
+    execute -->|fail| repair
     repair --> execute
-    execute -- "done: pass or budget" --> FINISH([end])
+    execute -->|done: pass or budget| FINISH((end))
 ```
 
 ### C2 — free-form self-diagnosis (diagnosis inside the Coder's thread)
 
 ```mermaid
 graph LR
-    START([start]) --> generate
-    subgraph Coder["Coder agent (full history) — self-diagnosis"]
+    START((start)) --> generate
+    subgraph CoderAgent [Coder agent, full history - self-diagnosis]
         generate
-        diagnose["diagnose (free text)"]
+        diagnose[diagnose - free text]
         repair
     end
-    subgraph Executor["Executor (deterministic sandbox, no LLM)"]
+    subgraph ExecutorTool [Executor - deterministic sandbox, no LLM]
         execute
     end
     generate --> execute
-    execute -- "fail" --> diagnose
+    execute -->|fail| diagnose
     diagnose --> repair
     repair --> execute
-    execute -- "done: pass or budget" --> FINISH([end])
+    execute -->|done: pass or budget| FINISH((end))
 ```
 
 ### C3 — structured self-RCA (schema-constrained, still inside the Coder)
 
 ```mermaid
 graph LR
-    START([start]) --> generate
-    subgraph Coder["Coder agent (full history) — self-RCA"]
+    START((start)) --> generate
+    subgraph CoderAgent [Coder agent, full history - self-RCA]
         generate
-        rca["rca (fixed schema)"]
+        rca[rca - fixed schema]
         repair
     end
-    subgraph Executor["Executor (deterministic sandbox, no LLM)"]
+    subgraph ExecutorTool [Executor - deterministic sandbox, no LLM]
         execute
     end
     generate --> execute
-    execute -- "fail" --> rca
+    execute -->|fail| rca
     rca --> repair
     repair --> execute
-    execute -- "done: pass or budget" --> FINISH([end])
+    execute -->|done: pass or budget| FINISH((end))
 ```
 
 ### C4 — independent structured RCA (diagnosis leaves the Coder: multi-agent)
 
 ```mermaid
 graph LR
-    START([start]) --> generate
-    subgraph Coder["Coder agent (full history)"]
+    START((start)) --> generate
+    subgraph CoderAgent [Coder agent - full history]
         generate
         repair
     end
-    subgraph Analyzer["Analyzer agent (fresh context, artifact-only)"]
-        analyze["analyze (fixed schema)"]
+    subgraph AnalyzerAgent [Analyzer agent - fresh context, artifact-only]
+        analyze[analyze - fixed schema]
     end
-    subgraph Executor["Executor (deterministic sandbox, no LLM)"]
+    subgraph ExecutorTool [Executor - deterministic sandbox, no LLM]
         execute
     end
     generate --> execute
-    execute -- "fail" --> analyze
+    execute -->|fail| analyze
     analyze --> repair
     repair --> execute
-    execute -- "done: pass or budget" --> FINISH([end])
+    execute -->|done: pass or budget| FINISH((end))
 ```
 
 Reading the five figures as a sequence: the diagnosis box first does not
