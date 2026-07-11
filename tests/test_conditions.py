@@ -115,3 +115,38 @@ def test_error_classification():
 
 def test_loader_returns_n():
     assert len(load_problems(n=10)) == 10
+
+
+def test_resume_skips_completed_and_appends():
+    """Idempotency: rerunning the same run_name only executes missing tasks."""
+    name = "t_resume"
+    out = RESULTS_DIR / f"{name}.jsonl"
+    out.unlink(missing_ok=True)
+    (RESULTS_DIR / f"{name}.config.json").unlink(missing_ok=True)
+
+    # first run: 2 tasks complete
+    run("c0", n=2, k=1, mock_responses=[CORRECT], run_name=name)
+    assert len(out.read_text().splitlines()) == 2
+
+    # simulate post-crash rerun over a larger set: only 1 new task runs
+    llm_probe = MockLLM(responses=[CORRECT])
+    s = run("c0", n=3, k=1, mock_responses=[CORRECT], run_name=name)
+    lines = out.read_text().splitlines()
+    assert len(lines) == 3                      # appended, not truncated
+    assert s["newly_run"] == 1                  # two were skipped
+    ids = [json.loads(l)["task_id"] for l in lines]
+    assert len(ids) == len(set(ids))            # no duplicates
+
+
+def test_resume_tolerates_truncated_final_line():
+    name = "t_resume_trunc"
+    out = RESULTS_DIR / f"{name}.jsonl"
+    out.unlink(missing_ok=True)
+    (RESULTS_DIR / f"{name}.config.json").unlink(missing_ok=True)
+    run("c0", n=2, k=1, mock_responses=[CORRECT], run_name=name)
+    with open(out, "a") as f:
+        f.write('{"task_id": "HumanEval/2", "pas')   # crash mid-write
+    s = run("c0", n=3, k=1, mock_responses=[CORRECT], run_name=name)
+    good = [l for l in out.read_text().splitlines()
+            if l.strip().endswith("}")]
+    assert s["newly_run"] == 1                  # corrupt line ignored -> rerun

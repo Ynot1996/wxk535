@@ -55,10 +55,22 @@ class OpenAICompatibleLLM(BaseLLM):
                              api_key=os.environ["RL_API_KEY"])
 
     def chat_messages(self, system, messages, temperature=0.0) -> LLMResponse:
+        import openai
         t0 = time.time()
-        resp = self.client.chat.completions.create(
-            model=self.model, temperature=temperature,
-            messages=[{"role": "system", "content": system}, *messages])
+        delay = 15
+        for attempt in range(5):
+            try:
+                resp = self.client.chat.completions.create(
+                    model=self.model, temperature=temperature,
+                    messages=[{"role": "system", "content": system}, *messages])
+                break
+            except openai.RateLimitError as e:
+                if attempt == 4:
+                    raise
+                print(f"[llm] 429 rate limit; retry {attempt + 1}/4 "
+                      f"in {delay}s ({e})")
+                time.sleep(delay)
+                delay = min(delay * 2, 120)
         u = resp.usage
         return LLMResponse(resp.choices[0].message.content or "",
                            getattr(u, "prompt_tokens", 0) if u else 0,
