@@ -38,3 +38,14 @@ Purpose: pipeline verification. Numbers are NOT evidential.
 - Third incident arguing for checkpoint/resume + explicit 429 backoff.
 - Runner opens results files in "w" (truncate) mode — resume implementation
   must switch to read-existing + skip-completed + append ("a"); never truncate.
+
+## 2026-07-11 — pilot complete (C0–C4 × 10 tasks, offset 125)
+- pass: c0 8/10, c1 8/10, c2 7/10, c3 7/10, c4 8/10 — pipeline checks only, NOT evidential
+- repair events 4–5 per condition (~45% initial-failure rate): difficulty
+  window confirmed; extrapolates to ~60–80 repair events/condition at full scale
+- schema compliance: c3 11/11, c4 9/9 (c2 free-form, schema N/A by design)
+  — manipulation valid; analysis code must scope this metric per condition
+- cost structure: c0/c1 ~1.1–1.3k, c4 ~2.2k, c2/c3 ~3.2–3.4k tokens/task
+  (self-diagnosis carries full history; C4's analyzer is artifact-only) —
+  first empirical input to RQ2 cost axis; main-run budget ~5.4M tokens ≈ $4–5
+- single-seed noise re-confirmed (task 125 repaired in one run, not another)
