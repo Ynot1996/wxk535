@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from typing import Dict, List
 
-from ..executor import run_tests
+from ..executor import run_tests, run_visible
 from ..llm import BaseLLM, extract_code
 from ..state import TaskState
 
@@ -60,12 +60,24 @@ def make_generate(llm: BaseLLM):
 
 
 def make_execute(diagnosis_getter=None):
-    """Execution/monitor node — identical for every condition."""
+    """Execution/monitor node — identical for every condition.
+
+    Oracle-leakage control (fairness rule 5): the HIDDEN suite scores the
+    attempt (passed, error_class) but its output never enters `feedback`;
+    the feedback shown to models is derived from the VISIBLE channel only
+    (docstring examples / the candidate's own crash / a binary message).
+    """
     def execute(state: TaskState) -> dict:
         r = run_tests(state["current_code"], state["test"], state["entry_point"])
+        if r.passed:
+            feedback, source = "", ""
+        else:
+            feedback, source = run_visible(state["current_code"], state["prompt"])
         attempt = {
             "code": state["current_code"], "passed": r.passed,
-            "error_class": r.error_class, "feedback": r.feedback,
+            "error_class": r.error_class,          # measurement (hidden run)
+            "feedback": feedback,                  # prompt-safe (visible only)
+            "feedback_source": source,
             "diagnosis": diagnosis_getter(state) if diagnosis_getter else "",
             "latency_s": r.latency_s,
         }

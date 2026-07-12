@@ -56,9 +56,11 @@ of "multi-agent-ness" separately — which is the study's contribution.
 4. **Cost matching at analysis time**: iteration/sample budgets at run time;
    token-level matching in analysis (log per-call tokens; compare conditions
    at equal cumulative token spend), per Olausson et al.
-5. **Known threat (backlog):** feedback currently derives from the hidden
-   evaluation tests (oracle leakage). Fix before report-grade runs: visible
-   tests (docstring examples) generate feedback; hidden suite scores outcomes.
+5. **Oracle-leakage control (implemented 2026-07-12):** the hidden
+   evaluation suite scores outcomes only; repair feedback derives exclusively
+   from the visible channel (docstring examples, the candidate's own crash
+   output, or a content-free binary message). `feedback_source` is logged per
+   attempt; a no-leakage invariant test guards every prompt.
 
 ## RQ mapping
 

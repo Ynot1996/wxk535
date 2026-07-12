@@ -12,7 +12,8 @@ class Attempt(TypedDict):
     code: str
     passed: bool
     error_class: str       # taxonomy from executor.classify_error; "" if passed
-    feedback: str          # raw traceback tail shown to (some) conditions
+    feedback: str          # prompt-safe feedback (VISIBLE channel only)
+    feedback_source: str   # self_error | visible | binary | "" (passed)
     diagnosis: str         # C2/C3 only: the model's own diagnosis text
     latency_s: float
 

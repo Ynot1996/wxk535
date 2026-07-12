@@ -150,3 +150,24 @@ def test_resume_tolerates_truncated_final_line():
     good = [l for l in out.read_text().splitlines()
             if l.strip().endswith("}")]
     assert s["newly_run"] == 1                  # corrupt line ignored -> rerun
+
+
+def test_no_oracle_leakage_in_any_prompt():
+    """Invariant: hidden-suite content never appears in any LLM prompt."""
+    problem = load_problems(n=1)[0]
+    hidden = problem["test"]
+    # a distinctive line from the hidden suite (first assert-bearing line)
+    marker = next(l.strip() for l in hidden.splitlines() if "assert" in l)
+    final, llm = _run_graph("c1", [BROKEN, BROKEN, CORRECT])
+    for call in llm.calls:
+        joined = call["system"] + " ".join(m["content"] for m in call["messages"])
+        assert marker not in joined
+        assert "__RL_PASS__" not in joined
+
+
+def test_feedback_comes_from_visible_examples():
+    final, llm = _run_graph("c1", [BROKEN, CORRECT])
+    failing_attempt = final["attempts"][0]
+    assert failing_attempt["feedback_source"] in ("visible", "binary", "self_error")
+    if failing_attempt["feedback_source"] == "visible":
+        assert "example" in failing_attempt["feedback"].lower()
