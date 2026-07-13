@@ -102,39 +102,81 @@ def run_tests(code: str, test: str, entry_point: str) -> ExecResult:
 
 # --------------------------- visible channel ---------------------------
 
-def extract_visible_examples(prompt: str) -> List[Tuple[str, str]]:
-    """Doctest examples from the task docstring -> [(expression, expected)].
+_ARROW_RE_TMPL = r"^\s*({entry}\(.*\))\s*(?:➞|==>|=>|→)\s*(.+?)\s*$"
+_EQ_RE_TMPL = r"^\s*({entry}\(.*\))\s*==\s*(.+?)\s*$"
 
-    Only single-expression examples are kept (evaluable with eval); anything
-    else is skipped. Deterministic, identical for every condition.
+
+def _compiles(text):
+    try:
+        compile(text, "<visible>", "eval")
+        return True
+    except SyntaxError:
+        return False
+
+
+def extract_visible_examples(prompt, entry_point):
+    """Examples from the task docstring -> [(expr, expected, expected_is_expr)].
+
+    Handles the notation zoo across HumanEval docstrings, deterministically
+    and identically for every condition:
+      1. doctest:            >>> f(x)  newline  result
+      2. doctest-equality:   >>> f(x) == result        (no want line)
+      3. arrow lines:        f(x) followed by an arrow and the result
+      4. equality lines:     f(x) == result
+    Only single-line, eval-compilable expressions are kept; tasks with no
+    extractable examples fall back to the binary message downstream.
     """
+    seen = set()
     examples = []
+
+    def add(expr, want):
+        expr, want = expr.strip(), want.strip()
+        if not expr or not want or chr(10) in expr or expr in seen:
+            return
+        if not _compiles(expr):
+            return
+        seen.add(expr)
+        examples.append((expr, want, _compiles(want)))
+
     for ex in doctest.DocTestParser().get_examples(prompt):
         src = ex.source.strip()
-        # doctest can swallow the closing docstring quotes into `want`;
-        # the expected value is always the first line only
         want_lines = ex.want.strip().splitlines()
         want = want_lines[0].strip() if want_lines else ""
-        if not want or want.startswith('"' * 3) or want.startswith("'" * 3):
-            continue
-        if "\n" in src:
-            continue                      # single-line expressions only
-        try:
-            compile(src, "<visible>", "eval")
-        except SyntaxError:
-            continue
-        examples.append((src, want))
+        if want and not want.startswith('"' * 3) and not want.startswith("'" * 3):
+            add(src, want)                                   # form 1
+        elif " == " in src:
+            left, right = src.split(" == ", 1)
+            add(left, right)                                 # form 2
+
+    arrow_re = re.compile(_ARROW_RE_TMPL.format(entry=re.escape(entry_point)))
+    eq_re = re.compile(_EQ_RE_TMPL.format(entry=re.escape(entry_point)))
+    for line in prompt.splitlines():
+        m = arrow_re.match(line) or eq_re.match(line)
+        if m:
+            add(m.group(1), m.group(2))                      # forms 3, 4
     return examples
 
 
-VISIBLE_CHECK = """\
-try:
-    _r = {expr}
-    if repr(_r) != {want!r} and str(_r) != {want!r}:
-        _failures.append("Example: {expr_esc}\\nExpected: {want_esc}\\nGot: " + repr(_r))
-except Exception as _e:
-    _failures.append("Example: {expr_esc}\\nRaised: " + type(_e).__name__ + ": " + str(_e))
-"""
+def _build_check(expr, want, want_is_expr):
+    """One try-block per example; repr-injection makes escaping bug-proof."""
+    if want_is_expr:
+        compare = ("    _w = (" + want + ")" + chr(10) +
+                   "    _ok = (_r == _w) or (repr(_r) == repr(_w))" + chr(10))
+    else:
+        compare = ("    _ok = (repr(_r) == " + repr(want) +
+                   ") or (str(_r) == " + repr(want) + ")" + chr(10))
+    return (
+        "try:" + chr(10) +
+        "    _r = " + expr + chr(10) +
+        compare +
+        "    if not _ok:" + chr(10) +
+        "        _failures.append('Example: ' + " + repr(expr) + " + chr(10) + "
+        "'Expected: ' + " + repr(want) + " + chr(10) + 'Got: ' + repr(_r))" + chr(10) +
+        "except Exception as _e:" + chr(10) +
+        "    _failures.append('Example: ' + " + repr(expr) + " + chr(10) + "
+        "'Raised: ' + type(_e).__name__ + ': ' + str(_e))" + chr(10)
+    )
+
 
 VISIBLE_HARNESS = """\
 {code}
@@ -151,21 +193,17 @@ else:
 """
 
 
-def run_visible(code: str, prompt: str) -> Tuple[str, str]:
+def run_visible(code, prompt, entry_point):
     """Generate repair feedback from the visible channel only.
 
     -> (feedback_text, feedback_source in {self_error, visible, binary})
     """
-    examples = extract_visible_examples(prompt)
+    examples = extract_visible_examples(prompt, entry_point)
     if not examples:
         return ("The implementation failed the test suite. No further "
                 "details are available; re-examine the specification.",
                 "binary")
-    checks = "".join(
-        VISIBLE_CHECK.format(expr=src, want=want,
-                             expr_esc=src.replace("\\", "\\\\").replace('"', '\\"'),
-                             want_esc=want.replace("\\", "\\\\").replace('"', '\\"'))
-        for src, want in examples)
+    checks = "".join(_build_check(e, w, ie) for e, w, ie in examples)
     out, err, timed_out = _run_program(
         VISIBLE_HARNESS.format(code=code, checks=checks))
     if timed_out:

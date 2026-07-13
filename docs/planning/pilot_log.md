@@ -49,3 +49,13 @@ Purpose: pipeline verification. Numbers are NOT evidential.
   (self-diagnosis carries full history; C4's analyzer is artifact-only) —
   first empirical input to RQ2 cost axis; main-run budget ~5.4M tokens ≈ $4–5
 - single-seed noise re-confirmed (task 125 repaired in one run, not another)
+
+## 2026-07-12 — oracle-leakage fix verified (resmoke c1/c3/c4, n=5, offset 125)
+- Prediction CONFIRMED: c4 "oracle disputation" disappeared post-fix —
+  all three 127 diagnoses now hypothesise code defects; none question the
+  tests. Supports: disputation was an artefact of oracle leakage.
+- BUG found by resmoke: feedback_source=binary on ALL failures — visible
+  example extraction not firing on tasks 125–129. Diagnosis in progress;
+  MUST fix before main runs (C1's manipulation depends on example-level
+  feedback). Lesson: smoke checks must verify both "nothing leaks" AND
+  "the intended signal is present".

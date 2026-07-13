@@ -72,7 +72,7 @@ def make_execute(diagnosis_getter=None):
         if r.passed:
             feedback, source = "", ""
         else:
-            feedback, source = run_visible(state["current_code"], state["prompt"])
+            feedback, source = run_visible(state["current_code"], state["prompt"], state["entry_point"])
         attempt = {
             "code": state["current_code"], "passed": r.passed,
             "error_class": r.error_class,          # measurement (hidden run)

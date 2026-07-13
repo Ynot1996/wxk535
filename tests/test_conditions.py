@@ -171,3 +171,13 @@ def test_feedback_comes_from_visible_examples():
     assert failing_attempt["feedback_source"] in ("visible", "binary", "self_error")
     if failing_attempt["feedback_source"] == "visible":
         assert "example" in failing_attempt["feedback"].lower()
+
+
+def test_visible_extractor_handles_notation_zoo():
+    """Regression: extractor must cover doctest, doctest-eq, and arrow forms."""
+    from repairlab.executor import extract_visible_examples
+    expectations = {125: 1, 126: 1, 127: 1, 128: 1}   # at least one example
+    for offset, minimum in expectations.items():
+        p = load_problems(n=1, offset=offset)[0]
+        found = extract_visible_examples(p["prompt"], p["entry_point"])
+        assert len(found) >= minimum, f"{p['task_id']}: no examples extracted"
