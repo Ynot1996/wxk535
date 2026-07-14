@@ -16,7 +16,11 @@ Feedback policy (deterministic, condition-independent):
   (expression / expected / got);
 - all visible examples pass but the hidden suite fails (or no examples could
   be extracted): a binary message with no test content.
-Each attempt records `feedback_source` in {self_error, visible, binary}.
+Each attempt records `feedback_source`:
+    self_error           - candidate code crashed on its own
+    visible              - >=1 docstring example fails (report shown)
+    binary_no_examples   - task has no extractable examples
+    binary_examples_pass - examples all pass; hidden suite still fails
 
 Error taxonomy (from the HIDDEN run; measurement only):
     syntax_error / assertion_failure / exception:<Type> / timeout / name_error
@@ -202,7 +206,7 @@ def run_visible(code, prompt, entry_point):
     if not examples:
         return ("The implementation failed the test suite. No further "
                 "details are available; re-examine the specification.",
-                "binary")
+                "binary_no_examples")
     checks = "".join(_build_check(e, w, ie) for e, w, ie in examples)
     out, err, timed_out = _run_program(
         VISIBLE_HARNESS.format(code=code, checks=checks))
@@ -216,7 +220,7 @@ def run_visible(code, prompt, entry_point):
     if "__RL_VIS_PASS__" in out:
         return ("The implementation passes all examples shown in the task "
                 "description but fails additional tests. Re-examine the "
-                "specification for unstated edge cases.", "binary")
+                "specification for unstated edge cases.", "binary_examples_pass")
     # candidate code crashed before any check ran: its own traceback is safe
     raw = (err or out).strip()
     tail = "\n".join(raw.splitlines()[-15:])

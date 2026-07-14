@@ -59,3 +59,33 @@ Purpose: pipeline verification. Numbers are NOT evidential.
   MUST fix before main runs (C1's manipulation depends on example-level
   feedback). Lesson: smoke checks must verify both "nothing leaks" AND
   "the intended signal is present".
+
+## 2026-07-13 — visible-channel fix verified in production (resmoke2 c1/c3/c4, n=5, offset 125)
+- Root cause of the resmoke bug: extractor only recognised doctest ">>>"
+  notation; HumanEval docstrings use a notation zoo (doctest / ">>> f(x) ==
+  result" / arrow forms "➞, ==>, =>"). Extractor rewritten to cover all
+  four; harness generation switched to repr-injection (escaping bugs
+  structurally eliminated). Regression test added for tasks 125–128.
+- Benchmark-wide coverage: 123/164 tasks (75%) yield example-level
+  feedback; remaining 41 fall back to the binary message. This ratio is a
+  measurement-instrument property → goes into the Methodology description.
+- resmoke2 confirms the channel in production: 127 failures all
+  source=visible with Expected/Got reports; zero hidden-test content.
+- New insight from 125: model passes all printed examples yet fails hidden
+  edge cases → feedback is honestly uninformative. This is the TRUE repair
+  difficulty under a leak-free setup; repair rates will be lower than
+  leakage-era literature numbers — a feature, not a bug (Discussion
+  material).
+- c3/c4 resmoke2 pass 0.6 (vs 0.8 earlier): n=5 single-seed noise; no
+  conclusions drawn.
+
+## 2026-07-14 — hardening: feedback_source split; EvalPlus + billing next
+- DONE: feedback_source "binary" split into binary_no_examples (task has no
+  extractable examples) vs binary_examples_pass (examples pass, hidden
+  suite fails) — the two are different information conditions and must be
+  distinguishable in analysis. 13/13 tests passing.
+- IN PROGRESS: Groq Developer Plan upgrade (removes TPD cap; pay-as-you-go,
+  projected total spend $4–5 for main runs); EvalPlus download diagnosis —
+  two-stage rescoring (feedback pipeline untouched; final_code re-scored
+  against HumanEval+ suites) to be built once data access works.
+- Remaining before main runs: rescore script, prompt freeze.

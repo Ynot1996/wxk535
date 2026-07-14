@@ -168,7 +168,8 @@ def test_no_oracle_leakage_in_any_prompt():
 def test_feedback_comes_from_visible_examples():
     final, llm = _run_graph("c1", [BROKEN, CORRECT])
     failing_attempt = final["attempts"][0]
-    assert failing_attempt["feedback_source"] in ("visible", "binary", "self_error")
+    assert failing_attempt["feedback_source"] in (
+        "visible", "binary_no_examples", "binary_examples_pass", "self_error")
     if failing_attempt["feedback_source"] == "visible":
         assert "example" in failing_attempt["feedback"].lower()
 
