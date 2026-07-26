@@ -89,3 +89,32 @@ Purpose: pipeline verification. Numbers are NOT evidential.
   two-stage rescoring (feedback pipeline untouched; final_code re-scored
   against HumanEval+ suites) to be built once data access works.
 - Remaining before main runs: rescore script, prompt freeze.
+
+## 2026-07-26 — resumed after break; HumanEval+ rescoring implemented
+- Official evalplus.evaluate unusable on this platform: it calls
+  resource.setrlimit(RLIMIT_AS), unsupported on macOS, and its CLI requires
+  all 164 tasks to be present. Replaced with an own differential-testing
+  rescorer using the official EvalPlus data (base_input / plus_input / atol /
+  canonical_solution) executed in the existing sandbox.
+- Deviation recorded as a threat to validity. Mitigation scheduled: cross-
+  validate against the official tool inside a Linux Docker container (which
+  also discharges the Docker-sandbox commitment) before writing the results
+  chapter.
+- Bug found and fixed during verification: strict JSON comparison rejected
+  numerically equal int/float outputs (HumanEval/130 returns floats from the
+  canonical solution). Comparison is now numeric-tolerant; a standing
+  pipeline-vs-base disagreement counter was added as a consistency check.
+- Pilot rescoring, all five conditions (n=10, offset 125), disagreements = 0:
+    c0 base 0.8 / plus 0.6
+    c1 base 0.8 / plus 0.6
+    c2 base 0.7 / plus 0.5
+    c3 base 0.7 / plus 0.5
+    c4 base 0.8 / plus 0.6
+  Uniform 0.2 gap: ~20% of "passes" under the original HumanEval tests do not
+  survive the hardened suites. Report-grade numbers must therefore be plus-scored.
+- Scope decision: HumanEval+ is the primary benchmark (164 x 5 conditions x
+  3 seeds); LiveCodeBench retained for RQ3 task-realism (its explicit
+  public/private test split maps directly onto the visible/hidden channel);
+  model-capability factor via llama-3.1-8b-instant; SWE-bench moved to Future
+  Work on cost-benefit grounds. To be raised at the next supervisor meeting.
+- Prompts frozen 2026-07-26.

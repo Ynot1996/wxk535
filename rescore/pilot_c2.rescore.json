@@ -1,0 +1,81 @@
+{
+  "run": "pilot_c2.jsonl",
+  "condition": "c2",
+  "n_scored": 10,
+  "base_pass_at_1": 0.7,
+  "plus_pass_at_1": 0.5,
+  "max_plus_inputs": 200,
+  "n_pipeline_base_disagreements": 0,
+  "per_task": [
+    {
+      "task_id": "HumanEval/125",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/126",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/127",
+      "pipeline_passed": false,
+      "base": false,
+      "plus": false,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/128",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/129",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": false,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/130",
+      "pipeline_passed": false,
+      "base": false,
+      "plus": false,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/131",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/132",
+      "pipeline_passed": false,
+      "base": false,
+      "plus": false,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/133",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/134",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": false,
+      "pipeline_base_disagreement": false
+    }
+  ]
+}

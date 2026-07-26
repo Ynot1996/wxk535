@@ -61,6 +61,9 @@ of "multi-agent-ness" separately — which is the study's contribution.
    from the visible channel (docstring examples, the candidate's own crash
    output, or a content-free binary message). `feedback_source` is logged per
    attempt; a no-leakage invariant test guards every prompt.
+6. **Prompts frozen 2026-07-26.** All condition prompts, the RCA schema, and
+   the feedback policy are fixed from this date. Any subsequent change
+   invalidates every run made before it and requires a dated revision note here.
 
 ## RQ mapping
 
