@@ -118,3 +118,36 @@ Purpose: pipeline verification. Numbers are NOT evidential.
   model-capability factor via llama-3.1-8b-instant; SWE-bench moved to Future
   Work on cost-benefit grounds. To be raised at the next supervisor meeting.
 - Prompts frozen 2026-07-26.
+
+## 2026-07-27 — main experiment complete + HumanEval+ rescoring
+- 164 tasks x 5 conditions x 3 repetitions = 2460 task-runs; all files complete.
+- Terminology: s1/s2/s3 are three INDEPENDENT REPETITIONS at T=0.6, not seeded
+  replications (the provider API is not given a seed).
+- Scoring is two-stage: the EvalPlus distribution ships the original HumanEval
+  check() in its `test` field (used for the in-loop verdict and the hidden
+  channel); HumanEval+ hardened scoring is applied post-hoc by scripts/rescore.py.
+
+| condition | base mean | plus mean |
+|---|---|---|
+| c0 best-of-k     | 0.9065 | 0.8252 |
+| c1 raw feedback  | 0.9492 | 0.8639 |
+| c2 free-form     | 0.9492 | 0.8659 |
+| c3 self-RCA      | 0.9553 | 0.8720 |
+| c4 independent   | 0.9451 | 0.8537 |
+
+- Within-condition spread across repetitions ~0.01. C0 is below every repair
+  condition in every repetition (base gap ~0.04, plus gap ~0.03-0.05). Gaps
+  AMONG c1-c4 (0.01-0.02) are within repetition noise; paired tests required.
+- Base->plus drop is uniform (~0.08-0.09) across all conditions, so the
+  hardened tests do not differentially penalise resampling.
+- Data-quality issues identified during consistency checking (NOT pre-specified):
+  * HumanEval/32 (find_zero): reference check accepts ANY valid root; the
+    output-equality rescorer rejects alternative-but-correct roots. Pipeline
+    verdict is authoritative; rescorer wrong by construction.
+  * HumanEval/38 (decode_cyclic): reference check uses unseeded randomness,
+    so its verdict is unstable across repetitions.
+  Both excluded from rescored analysis; 2/164 = 1.2%, reported in the
+  data-quality table.
+- Next: analysis script (repair-rate contrasts, McNemar, bootstrap CIs,
+  error-class stratification, pass@budget curves); weaker-model run
+  (llama-3.1-8b-instant) to enlarge the repair-episode sample and serve RQ3.
