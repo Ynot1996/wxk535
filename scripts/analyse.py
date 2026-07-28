@@ -1,0 +1,304 @@
+"""Analysis for the feedback-strategy study.
+
+    PYTHONPATH=src python scripts/analyse.py                 # all runs
+    PYTHONPATH=src python scripts/analyse.py --prefix main   # 70B only
+    PYTHONPATH=src python scripts/analyse.py --prefix main8b # 8B only
+
+Computes, per model and condition (pooled over repetitions):
+  RQ1  solve rate; repair rate conditional on initial failure; per-error-class
+       repair rate; schema-compliance (manipulation check)
+  RQ2  token cost per task and pass@budget curves
+  Statistics: paired McNemar exact tests on adjacent contrasts, bootstrap 95%
+       CIs on solve-rate differences (tasks resampled, repetitions averaged)
+
+Outputs analysis/summary.json, analysis/tables.md and analysis/passatbudget.csv.
+Plus-scored outcomes are merged from rescore/*.rescore.json when present.
+"""
+from __future__ import annotations
+
+import argparse
+import glob
+import json
+import math
+import pathlib
+import random
+import re
+from collections import defaultdict
+
+RESULTS = pathlib.Path("results")
+RESCORE = pathlib.Path("rescore")
+OUT = pathlib.Path("analysis")
+
+# identified during data-quality checks (see pilot_log 2026-07-27)
+EXCLUDED_TASKS = {
+    "HumanEval/32": "reference check accepts any valid root; output-equality "
+                    "rescoring invalid",
+    "HumanEval/38": "reference check uses unseeded randomness; verdict unstable",
+}
+
+RUN_RE = re.compile(r"^(?P<prefix>main8b|main)_s(?P<rep>\d+)_(?P<cond>c\d)$")
+LADDER = ["c0", "c1", "c2", "c3", "c4"]
+CONTRASTS = [("c0", "c1"), ("c1", "c2"), ("c2", "c3"), ("c3", "c4"),
+             ("c0", "c3"), ("c0", "c4")]
+
+
+# ----------------------------------------------------------------- loading
+def load_runs(prefix_filter=None):
+    runs = {}
+    for path in sorted(RESULTS.glob("main*_s*_c*.jsonl")):
+        m = RUN_RE.match(path.stem)
+        if not m:
+            continue
+        if prefix_filter and m["prefix"] != prefix_filter:
+            continue
+        recs = {}
+        for line in path.read_text().splitlines():
+            try:
+                r = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if r["task_id"] in EXCLUDED_TASKS:
+                continue
+            recs[r["task_id"]] = r
+        plus = {}
+        rp = RESCORE / f"{path.stem}.rescore.json"
+        if rp.exists():
+            for row in json.loads(rp.read_text())["per_task"]:
+                if row["task_id"] not in EXCLUDED_TASKS:
+                    plus[row["task_id"]] = row["plus"]
+        runs[(m["prefix"], int(m["rep"]), m["cond"])] = (recs, plus)
+    return runs
+
+
+# ------------------------------------------------------------- descriptives
+def describe(runs, model):
+    out = {}
+    for cond in LADDER:
+        reps = [(rep, d, p) for (mo, rep, c), (d, p) in runs.items()
+                if mo == model and c == cond]
+        if not reps:
+            continue
+        solve, plus_solve, rep_rate, tokens, iters = [], [], [], [], []
+        err_num, err_den = defaultdict(int), defaultdict(int)
+        schema_ok = schema_tot = 0
+        fb_src = defaultdict(int)
+        for rep, recs, plus in sorted(reps):
+            vals = list(recs.values())
+            solve.append(sum(r["passed"] for r in vals) / len(vals))
+            if plus:
+                plus_solve.append(sum(plus.get(t, False) for t in recs) / len(recs))
+            # repair episodes: initial attempt failed
+            eps = [r for r in vals if r["attempts"]
+                   and not r["attempts"][0]["passed"]]
+            if eps:
+                rep_rate.append(sum(r["passed"] for r in eps) / len(eps))
+            for r in eps:
+                ec = r["attempts"][0]["error_class"] or "unknown"
+                err_den[ec] += 1
+                err_num[ec] += bool(r["passed"])
+            tokens.append(sum(r["prompt_tokens"] + r["completion_tokens"]
+                              for r in vals) / len(vals))
+            iters.append(sum(r["iterations"] for r in vals) / len(vals))
+            for r in vals:
+                for a in r["attempts"]:
+                    if a.get("feedback_source"):
+                        fb_src[a["feedback_source"]] += 1
+                    d = a.get("diagnosis") or ""
+                    if d:
+                        schema_tot += 1
+                        schema_ok += "ROOT_CAUSE:" in d
+        out[cond] = {
+            "n_repetitions": len(reps),
+            "solve_rate_mean": round(sum(solve) / len(solve), 4),
+            "solve_rate_per_rep": [round(x, 4) for x in solve],
+            "plus_solve_rate_mean": (round(sum(plus_solve) / len(plus_solve), 4)
+                                     if plus_solve else None),
+            "repair_episodes_per_rep": [
+                len([r for r in d.values()
+                     if r["attempts"] and not r["attempts"][0]["passed"]])
+                for _, d, _ in sorted(reps)],
+            "repair_rate_mean": (round(sum(rep_rate) / len(rep_rate), 4)
+                                 if rep_rate else None),
+            "repair_rate_by_error_class": {
+                k: {"n": err_den[k], "repaired": err_num[k],
+                    "rate": round(err_num[k] / err_den[k], 4)}
+                for k in sorted(err_den, key=lambda x: -err_den[x])},
+            "schema_compliance": (f"{schema_ok}/{schema_tot}"
+                                  if schema_tot else "n/a"),
+            "feedback_source_counts": dict(fb_src),
+            "mean_tokens_per_task": round(sum(tokens) / len(tokens)),
+            "mean_iterations_per_task": round(sum(iters) / len(iters), 3),
+        }
+    return out
+
+
+# --------------------------------------------------------------- statistics
+def binom_two_sided(b: int, c: int) -> float:
+    """Exact McNemar (binomial, p=0.5) two-sided p-value on discordant pairs."""
+    n = b + c
+    if n == 0:
+        return 1.0
+    k = min(b, c)
+    tail = sum(math.comb(n, i) for i in range(k + 1)) / (2 ** n)
+    return min(1.0, 2 * tail)
+
+
+def mcnemar(runs, model, a, b, key="passed"):
+    """Pooled over repetitions: outcome of task t under condition a vs b."""
+    b_wins = c_wins = concordant = 0
+    for (mo, rep, cond), (recs, plus) in runs.items():
+        if mo != model or cond != a:
+            continue
+        other = runs.get((mo, rep, b))
+        if not other:
+            continue
+        o_recs, o_plus = other
+        for t in recs:
+            if t not in o_recs:
+                continue
+            if key == "passed":
+                x, y = bool(recs[t]["passed"]), bool(o_recs[t]["passed"])
+            else:
+                if t not in plus or t not in o_plus:
+                    continue
+                x, y = bool(plus[t]), bool(o_plus[t])
+            if x == y:
+                concordant += 1
+            elif y and not x:
+                b_wins += 1                    # b better than a
+            else:
+                c_wins += 1
+    return {"pairs": concordant + b_wins + c_wins,
+            f"{b}_only": b_wins, f"{a}_only": c_wins,
+            "p_value": round(binom_two_sided(b_wins, c_wins), 5),
+            "odds_ratio": (round(b_wins / c_wins, 3) if c_wins else None)}
+
+
+def bootstrap_diff(runs, model, a, b, key="passed", n_boot=2000, seed=0):
+    """95% CI on solve-rate difference (b - a); tasks resampled, reps averaged."""
+    rng = random.Random(seed)
+    per_task = defaultdict(list)
+    for (mo, rep, cond), (recs, plus) in runs.items():
+        if mo != model or cond not in (a, b):
+            continue
+        for t, r in recs.items():
+            val = bool(r["passed"]) if key == "passed" else plus.get(t)
+            if val is None:
+                continue
+            per_task[t].append((cond, val))
+    tasks = [t for t, v in per_task.items()
+             if any(c == a for c, _ in v) and any(c == b for c, _ in v)]
+    if not tasks:
+        return None
+
+    def diff(sample):
+        av = [v for t in sample for c, v in per_task[t] if c == a]
+        bv = [v for t in sample for c, v in per_task[t] if c == b]
+        return (sum(bv) / len(bv)) - (sum(av) / len(av))
+
+    point = diff(tasks)
+    boots = sorted(diff([rng.choice(tasks) for _ in tasks])
+                   for _ in range(n_boot))
+    lo, hi = boots[int(0.025 * n_boot)], boots[int(0.975 * n_boot) - 1]
+    return {"diff": round(point, 4), "ci95": [round(lo, 4), round(hi, 4)],
+            "excludes_zero": bool(lo > 0 or hi < 0), "n_tasks": len(tasks)}
+
+
+# ------------------------------------------------------------ pass@budget
+def pass_at_budget(runs, model, n_points=40):
+    curves = {}
+    maxb = 0
+    per_cond = {}
+    for cond in LADDER:
+        pts = []
+        for (mo, rep, c), (recs, plus) in runs.items():
+            if mo != model or c != cond:
+                continue
+            for t, r in recs.items():
+                pts.append((r["prompt_tokens"] + r["completion_tokens"],
+                            bool(r["passed"])))
+        if pts:
+            per_cond[cond] = pts
+            maxb = max(maxb, max(p[0] for p in pts))
+    if not per_cond:
+        return curves
+    grid = [round(maxb * (i + 1) / n_points) for i in range(n_points)]
+    for cond, pts in per_cond.items():
+        curves[cond] = [
+            {"budget": g,
+             "solved_fraction": round(
+                 sum(1 for tok, ok in pts if ok and tok <= g) / len(pts), 4)}
+            for g in grid]
+    return curves
+
+
+# ------------------------------------------------------------------- main
+def main(prefix_filter=None):
+    runs = load_runs(prefix_filter)
+    if not runs:
+        print("no runs found under results/"); return
+    models = sorted({k[0] for k in runs})
+    OUT.mkdir(exist_ok=True)
+    summary = {"excluded_tasks": EXCLUDED_TASKS, "models": {}}
+    lines = ["# Analysis summary", "",
+             f"Excluded tasks (data quality): {', '.join(EXCLUDED_TASKS)}", ""]
+
+    for model in models:
+        desc = describe(runs, model)
+        stats = {}
+        for a, b in CONTRASTS:
+            if a in desc and b in desc:
+                stats[f"{b}_vs_{a}"] = {
+                    "mcnemar_base": mcnemar(runs, model, a, b, "passed"),
+                    "bootstrap_base": bootstrap_diff(runs, model, a, b, "passed"),
+                    "mcnemar_plus": mcnemar(runs, model, a, b, "plus"),
+                    "bootstrap_plus": bootstrap_diff(runs, model, a, b, "plus"),
+                }
+        summary["models"][model] = {
+            "descriptives": desc, "contrasts": stats,
+            "pass_at_budget": pass_at_budget(runs, model),
+        }
+
+        lines += [f"## {model}", "",
+                  "| cond | solve (base) | solve (plus) | repair episodes | "
+                  "repair rate | tokens/task | schema |",
+                  "|---|---|---|---|---|---|---|"]
+        for c in LADDER:
+            if c not in desc:
+                continue
+            d = desc[c]
+            lines.append(
+                f"| {c} | {d['solve_rate_mean']} | {d['plus_solve_rate_mean']} "
+                f"| {sum(d['repair_episodes_per_rep'])} | {d['repair_rate_mean']} "
+                f"| {d['mean_tokens_per_task']} | {d['schema_compliance']} |")
+        lines += ["", "### Adjacent contrasts (pooled over repetitions)", "",
+                  "| contrast | McNemar p (base) | diff (base) | 95% CI | "
+                  "McNemar p (plus) | diff (plus) | 95% CI |",
+                  "|---|---|---|---|---|---|---|"]
+        for name, s in stats.items():
+            bb, bp = s["bootstrap_base"], s["bootstrap_plus"]
+            lines.append(
+                f"| {name} | {s['mcnemar_base']['p_value']} | "
+                f"{bb['diff'] if bb else '-'} | {bb['ci95'] if bb else '-'} | "
+                f"{s['mcnemar_plus']['p_value']} | {bp['diff'] if bp else '-'} "
+                f"| {bp['ci95'] if bp else '-'} |")
+        lines.append("")
+
+    (OUT / "summary.json").write_text(json.dumps(summary, indent=2))
+    (OUT / "tables.md").write_text("\n".join(lines))
+
+    with open(OUT / "passatbudget.csv", "w") as f:
+        f.write("model,condition,budget_tokens,solved_fraction\n")
+        for model, blk in summary["models"].items():
+            for cond, curve in blk["pass_at_budget"].items():
+                for p in curve:
+                    f.write(f"{model},{cond},{p['budget']},{p['solved_fraction']}\n")
+
+    print("\n".join(lines))
+    print(f"\nwritten: {OUT}/summary.json, {OUT}/tables.md, {OUT}/passatbudget.csv")
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--prefix", default=None, help="main | main8b")
+    main(ap.parse_args().prefix)
