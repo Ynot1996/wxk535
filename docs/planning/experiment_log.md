@@ -189,3 +189,34 @@ execution feedback itself, and only when the model is capable of exploiting it.
 ### Methodological note for the report
 pass@budget curves are computed post-hoc from realised per-task expenditure;
 they characterise anytime behaviour, NOT budget-constrained re-execution.
+
+## 2026-07-29 — mechanism analysis: fixation NOT supported; error-class stratification
+
+### Fixation hypothesis REJECTED as the explanation for F3
+Fixation rates near zero across all conditions (max 0.051, 70B/c4). P1
+(weaker model more fixated) is contradicted: 8B/c3 mean similarity 0.422 
+70B/c3 0.464. The F4 mechanism claim must be revised.
+Measurement caveats: (a) c2 similarity (0.08) is NOT comparable to c3/c4
+because free-form diagnoses have no ROOT_CAUSE field and the whole text is
+compared; (b) the 0.80 threshold is too strict to be informative.
+Weak signal consistent with design: on the continuous measure self-diagnosis
+repeats itself more than isolated diagnosis (70B 0.464 vs 0.380; 8B 0.422 vs
+0.394) — the isolated analyser structurally cannot see its own prior output.
+Report as a directional observation, not as the mechanism.
+
+### Error-class stratification: the effect is concentrated in logic errors
+assertion_failure dominates (70B 315/356 episodes; 8B 696/787).
+70B repair rate on assertion_failure: c0 0.40 -> c1 0.66 -> c3 0.72.
+8B on the same class: c0 0.40 -> c1 0.36 -> c3 0.28 (reversal).
+Exception classes are repaired at high rates regardless of condition
+(70B 0.77-0.89), i.e. they need no semantic diagnosis.
+=> The feedback-strategy effect lives in errors that require understanding
+   intent, which is exactly where diagnosis quality should matter.
+
+### New mechanism hypothesis (pre-specified metric, not yet computed)
+Misdiagnosis, not fixation: RCA's value is conditional on diagnosis accuracy.
+Testable with existing logs via the pre-registered "diagnosis accuracy"
+metric (model-asserted ERROR_CLASS vs executor taxonomy):
+  H1 8B diagnosis accuracy << 70B
+  H2 within a model, repair rate is higher when the diagnosis agrees with the
+     executor's classification than when it disagrees
