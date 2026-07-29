@@ -1,4 +1,7 @@
-# Pilot Log
+# Experiment Log
+Dated record of every run, failure, and decision. Began as a pilot log
+(2026-07-09) and continued through the main experiments; earlier sections
+retain their original pilot framing.
 
 ## 2026-07-09 — smoke + pilot round 1 (llama-3.3-70b-versatile @ Groq, T=0.6, single seed, offset 125)
 Purpose: pipeline verification. Numbers are NOT evidential.
@@ -151,3 +154,41 @@ Purpose: pipeline verification. Numbers are NOT evidential.
 - Next: analysis script (repair-rate contrasts, McNemar, bootstrap CIs,
   error-class stratification, pass@budget curves); weaker-model run
   (llama-3.1-8b-instant) to enlarge the repair-episode sample and serve RQ3.
+
+## 2026-07-28 — HEADLINE FINDINGS (main experiment, both models, complete)
+
+Scale: 164 tasks x 5 conditions x 3 repetitions x 2 models = 4920 task-runs.
+Excluded: HumanEval/32, HumanEval/38 (data-quality, see 2026-07-27).
+
+### F1 — All gain is concentrated at the first rung of the ladder (70B)
+c1-c0 = +4.5pp (p=0.0003, 95% CI [0.014, 0.078]); every subsequent rung is
+null: c2-c1 -0.4pp (p=0.84), c3-c2 +0.6pp (p=0.65), c4-c3 -1.0pp (p=0.38).
+Execution feedback pays; adding a diagnosis turn, structuring it, or
+delegating it to an independent agent does not.
+
+### F2 — Under cost matching the diagnosis step is a regression, not a wash
+C0 needs ~2696 tokens/task to reach its final rate (0.9115). C1 reaches that
+rate at 1498 tokens (~55% of C0's cost). C3/C4 need 2397 and C2 needs 2696 —
+i.e. adding diagnosis costs ~60% more tokens to return to where C1 already is.
+Efficiency order: C1 >> C3 ~ C4 > C2 > C0.
+
+### F3 — The relationship reverses for the weaker model (8B)
+c3-c0 = -4.7pp (p=0.011), c4-c0 = -3.7pp (p=0.036), c3-c2 = -4.1pp (p=0.029).
+On the cost axis the domination is total: NO repair condition reaches C0's
+final rate at ANY budget. Structured RCA is actively harmful when the model
+cannot produce reliable diagnoses.
+
+### F4 — Interaction: model capability x feedback strategy
+The value of a diagnosis step is conditional on the diagnoser's competence.
+Mechanism candidate (from pilot observations): diagnosis fixation — an
+incorrect diagnosis anchors subsequent repair attempts, whereas resampling
+discards the failed hypothesis entirely. To be evidenced qualitatively from
+the 8B diagnosis texts.
+
+### Answer to the title question
+On function-level tasks, measured in tokens, RCA never pays off. What pays is
+execution feedback itself, and only when the model is capable of exploiting it.
+
+### Methodological note for the report
+pass@budget curves are computed post-hoc from realised per-task expenditure;
+they characterise anytime behaviour, NOT budget-constrained re-execution.
