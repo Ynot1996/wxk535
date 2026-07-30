@@ -1,4 +1,8 @@
-# Pilot Log
+# Experiment Log
+
+Dated record of every run, failure, and decision. Began as a pilot log
+(2026-07-09) and continued through the main experiments; earlier sections
+retain their original pilot framing.
 
 ## 2026-07-09 — smoke + pilot round 1 (llama-3.3-70b-versatile @ Groq, T=0.6, single seed, offset 125)
 Purpose: pipeline verification. Numbers are NOT evidential.
@@ -181,6 +185,7 @@ Mechanism candidate (from pilot observations): diagnosis fixation — an
 incorrect diagnosis anchors subsequent repair attempts, whereas resampling
 discards the failed hypothesis entirely. To be evidenced qualitatively from
 the 8B diagnosis texts.
+[SUPERSEDED 2026-07-29: fixation was tested and rejected; see that entry.]
 
 ### Answer to the title question
 On function-level tasks, measured in tokens, RCA never pays off. What pays is
@@ -194,7 +199,7 @@ they characterise anytime behaviour, NOT budget-constrained re-execution.
 
 ### Fixation hypothesis REJECTED as the explanation for F3
 Fixation rates near zero across all conditions (max 0.051, 70B/c4). P1
-(weaker model more fixated) is contradicted: 8B/c3 mean similarity 0.422 
+(weaker model more fixated) is contradicted: 8B/c3 mean similarity 0.422 <
 70B/c3 0.464. The F4 mechanism claim must be revised.
 Measurement caveats: (a) c2 similarity (0.08) is NOT comparable to c3/c4
 because free-form diagnoses have no ROOT_CAUSE field and the whole text is
