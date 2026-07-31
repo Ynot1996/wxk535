@@ -323,3 +323,62 @@ models (70B/8B) or 70B-only given time budget to 9/1, and whether all five
 conditions or a reduced subset (e.g. c0/c1/c4 only) given LCB's cost per
 task is higher than HumanEval+ (longer prompts, larger private tests).
 To be decided before the next LCB run, not implicitly by just running one.
+
+## 2026-07-31 (cont. 2) — LCB paused; methodology correction on initial-generation independence
+
+Raised externally (GPT collaborator) and verified: Groq's chat completions
+API DOES support an optional `seed` parameter (best-effort, not guaranteed —
+confirmed against https://console.groq.com/docs/api-reference#chat-create).
+The completed HumanEval+ main experiment never supplied one, so C0–C4's
+first generation per task are independent draws, not a shared starting
+failure. `docs/research_questions.md` previously claimed the opposite
+("initial generation is identical across conditions... isolates repair
+ability from generation ability") — that claim was false and has been
+retracted in place (not silently edited) with the reasoning preserved.
+
+Decision (rejected two alternatives first):
+1. Rejected: retrofitting matched-seed generation into the completed main
+   experiment. The 4920 task-runs are frozen and already analysed (F1-F4);
+   this would mean discarding completed work one day before the deadline
+   for no proportionate benefit.
+2. Rejected: reclassifying LiveCodeBench as the primary experiment. LCB has
+   3 smoke-tested tasks under 1 condition; HumanEval+ has a complete,
+   analysed 5-condition x 3-repetition x 164-task dataset. Scope was frozen
+   2026-07-26 with HumanEval+ primary / LCB as RQ3 supplementary evidence;
+   nothing found today changes that calculus, and there is no time to
+   rebuild a primary dataset from zero before 9/1.
+3. Adopted: reframe the methodology instead of the data. `research_questions.md`
+   RQ1 now states explicitly that each condition is evaluated as a complete
+   pipeline (generation + repair) under a shared generation *procedure*, not
+   a shared initial candidate. Final solve rate (the primary outcome) is
+   unaffected by this — it was always a task-level paired comparison across
+   whole pipelines. Repair rate is reclassified from "isolates repair
+   ability" to a secondary, descriptive, within-condition metric. NO
+   report-grade numbers change; only their interpretation is corrected.
+   A limitation statement was added recommending deterministic seeding or
+   shared initial candidates as future work, explicitly scoped to a
+   separate future study, never a replacement of the completed dataset.
+
+LCB pilot execution is paused pending this write-up; to be resumed with the
+open pilot-scope decisions above (task count, model(s), condition subset)
+once the corrected RQ1/Methodology text is stable.
+
+## 2026-07-31 (cont. 3) — research_questions.md fully rewritten (methodology fix finalised)
+
+Replaced the whole file (not just RQ1) with a version co-drafted with the
+GPT collaborator, reviewed and checked against `experiment_matrix.md` and
+existing F1-F4 findings for contradictions — none found. Substantive
+content is the same correction as the previous entry (initial-generation
+independence; final solve rate primary, repair rate secondary/descriptive)
+but now includes ready-to-reuse Methodology/Limitations prose: Benchmark
+Scoring and Outcome Construction, Repetitions and Unit of Analysis,
+Fairness and Experimental Controls, Logging Requirements, Pre-specified
+Exclusions, Interpretation Boundaries, Threats to Validity, Reporting
+Principles. RQ2's decision rule was clarified (not changed): C1 is the
+baseline for assessing diagnosis's incremental value, C0 the baseline for
+resampling-vs-repair — this makes explicit the logic F2 was already using,
+no numbers affected. No conflicts found with the frozen condition ladder or
+completed analysis. This is now the authoritative RQ/metrics document;
+next actions are to resume the LCB pilot-scope decisions (task count,
+model(s), condition subset) and/or begin Methodology chapter drafting,
+which can lift prose directly from this document.
