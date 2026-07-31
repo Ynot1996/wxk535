@@ -225,3 +225,68 @@ metric (model-asserted ERROR_CLASS vs executor taxonomy):
   H1 8B diagnosis accuracy << 70B
   H2 within a model, repair rate is higher when the diagnosis agrees with the
      executor's classification than when it disagrees
+
+## 2026-07-30 — mechanism located by elimination: diagnosis-execution gap
+
+### H1 (low 8B diagnosis accuracy) — REJECTED
+Diagnosis accuracy is high for BOTH models: 70B 0.929, 8B 0.878 (n=1083).
+The 5pp gap cannot explain the -4.7pp reversal in F3. 8B CAN diagnose.
+
+### H2 (repair follows diagnosis correctness) — REJECTED
+Repair rate is essentially identical whether the first diagnosis agreed with
+the executor or not (70B/c3 0.719 vs 0.714; 8B/c4 0.324 vs 0.250, unstable
+direction). Diagnostic correctness does not drive repair success.
+(Script caveat: the H2 groups are unpaired; the printed p-value is invalid and
+must be ignored — report rate differences only. Fix the test in the script.)
+
+### Surviving mechanism: the diagnosis-execution gap
+Three candidate mechanisms have now been tested and two rejected (fixation
+07-29, misdiagnosis 07-30). The remaining explanation, consistent with all
+data: 8B can correctly IDENTIFY the fault (diagnosis is an easy classification
+task) but cannot ACT on it (repair is a harder generation task). The RCA step
+therefore spends tokens and context without converting "knowing the fault"
+into "fixing it", so cost-matched resampling (C0) wins. Confusion matrix
+supports this: 8B correctly labels 693 assertion_failures yet repairs few of
+them. This is the F4 mechanism — arrived at by elimination, the strongest form
+available here.
+
+## 2026-07-31 — LiveCodeBench loader built and validated (RQ3 substrate)
+
+Reversed a prior stop-loss decision: LCB is back in scope, not Future Work.
+Built `src/repairlab/benchmarks/livecodebench.py` behind the same task-dict
+interface as `data.load_problems` (task_id / prompt / entry_point / test /
+source). No changes to `executor.py` were needed: LCB's public/private test
+split maps directly onto the existing visible/hidden feedback channel —
+public tests are embedded as real doctest `>>> ` examples inside `prompt`
+(existing `run_visible()` extraction consumes them unmodified), private
+tests are compiled into a `check(candidate)` function inside `test`
+(existing `HIDDEN_HARNESS` / `run_tests()` consumes it unmodified). Scope:
+call-based problems only (rows with non-empty `starter_code`); stdin-style
+problems are dropped so pass/fail semantics stay uniform with the rest of
+the ladder (fairness-checklist requirement — conditions must differ only in
+the feedback step, never in what "passing" means per task).
+
+Validation:
+- `lcb_probe.py` re-run against a live download (`test6.jsonl`, 175 rows,
+  63 call-based) confirmed the schema: question_content, metadata,
+  public_test_cases (plain JSON), private_test_cases (base64+zlib+pickle),
+  contest_date range 2025-01-04 to 2025-04-06 (post-training-cutoff for the
+  candidate models — relevant to the contamination argument in Methodology).
+- Bug found via that live probe and fixed: `metadata` ships as a JSON
+  *string* (e.g. '{"func_name": "zigzagTraversal"}'), not a dict as the
+  original probe printout implied. `_entry_point()` now `json.loads()`s it
+  when it's a string, falls back to dict access, and falls back further to
+  a regex over `starter_code` (`def name(self, ...)`) when metadata is
+  empty or unparseable.
+- `tests/test_livecodebench.py`: 6 offline tests (synthetic fixture, no
+  network) — entry-point/prompt shape, hidden-channel scoring of a correct
+  vs. a buggy candidate, visible-channel doctest extraction, stdin-row
+  filtering, and the two metadata-shape regressions above. All pass.
+- End-to-end against the live dataset: `load_problems(n=63)` returns
+  exactly 63 tasks, matching the probe's call-based count — confirms the
+  parser drops no valid call-based row and admits no stdin row.
+
+Not yet done: no repair runs against LCB tasks yet (this is loader +
+scoring substrate only); no manual spot-check of a task's synthesized
+prompt/test by eye. Numbers from this loader are not evidential until a
+smoke test (n=3, one condition) is run through `runner.py`.
