@@ -3,6 +3,13 @@
     python -m repairlab.runner --condition c3 --n 10 --offset 125 \
         --max-iterations 3 --temperature 0.6 --run-name pilot_c3
 
+`--benchmark` selects the task source (default: humaneval); both loaders
+share the same task-dict interface (task_id/prompt/entry_point/test/source),
+so conditions never know which benchmark they are running on:
+
+    python -m repairlab.runner --condition c1 --n 3 --benchmark livecodebench \
+        --max-iterations 3 --temperature 0.6 --run-name lcb_smoke_c1
+
 Resume semantics: if results/<run_name>.jsonl already exists, its completed
 task_ids are loaded and skipped, and new records are APPENDED. The results
 file is never truncated. Re-running the same command after a crash (rate
@@ -20,11 +27,14 @@ from typing import List, Optional, Set
 
 from .conditions import (c0_best_of_k, c1_traceback, c2_selfdiag,
                          c3_self_rca, c4_indep_rca)
-from .data import load_problems
+from .data import load_problems as load_humaneval
+from .benchmarks.livecodebench import load_problems as load_livecodebench
 from .llm import make_llm
 from .state import TaskState
 
 RESULTS_DIR = pathlib.Path(__file__).resolve().parents[2] / "results"
+
+BENCHMARKS = {"humaneval": load_humaneval, "livecodebench": load_livecodebench}
 
 CONDITIONS = {
     "c0": c0_best_of_k.build,
@@ -66,10 +76,11 @@ def completed_task_ids(out_path: pathlib.Path) -> Set[str]:
 def run(condition: str, n: int, max_iterations: int = 3, k: int = 4,
         temperature: float = 0.6, offset: int = 0,
         mock_responses: Optional[List[str]] = None,
-        run_name: Optional[str] = None) -> dict:
+        run_name: Optional[str] = None,
+        benchmark: str = "humaneval") -> dict:
     llm = make_llm(mock_responses)
     graph = CONDITIONS[condition](llm)
-    problems = load_problems(n=n, offset=offset)
+    problems = BENCHMARKS[benchmark](n=n, offset=offset)
 
     run_name = run_name or f"{condition}_{time.strftime('%Y%m%d_%H%M%S')}"
     RESULTS_DIR.mkdir(exist_ok=True)
@@ -83,7 +94,7 @@ def run(condition: str, n: int, max_iterations: int = 3, k: int = 4,
 
     config = {"condition": condition, "n": n, "offset": offset,
               "max_iterations": max_iterations, "k": k,
-              "temperature": temperature,
+              "temperature": temperature, "benchmark": benchmark,
               "model": os.environ.get("RL_MODEL", "mock"),
               "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S")}
     config_path = RESULTS_DIR / f"{run_name}.config.json"
@@ -93,7 +104,7 @@ def run(condition: str, n: int, max_iterations: int = 3, k: int = 4,
         old = json.loads(config_path.read_text())
         drift = {p: (old.get(p), config[p])
                  for p in ("condition", "offset", "max_iterations", "k",
-                           "temperature", "model")
+                           "temperature", "model", "benchmark")
                  if old.get(p) != config[p]}
         if drift:
             print(f"[resume][WARNING] config drift vs original run: {drift}")
@@ -160,9 +171,10 @@ def main():
     ap.add_argument("--k", type=int, default=4)
     ap.add_argument("--temperature", type=float, default=0.6)
     ap.add_argument("--run-name", default=None)
+    ap.add_argument("--benchmark", choices=BENCHMARKS, default="humaneval")
     a = ap.parse_args()
     run(a.condition, a.n, a.max_iterations, a.k, a.temperature,
-        offset=a.offset, run_name=a.run_name)
+        offset=a.offset, run_name=a.run_name, benchmark=a.benchmark)
 
 
 if __name__ == "__main__":

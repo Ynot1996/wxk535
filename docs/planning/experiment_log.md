@@ -290,3 +290,36 @@ Not yet done: no repair runs against LCB tasks yet (this is loader +
 scoring substrate only); no manual spot-check of a task's synthesized
 prompt/test by eye. Numbers from this loader are not evidential until a
 smoke test (n=3, one condition) is run through `runner.py`.
+
+## 2026-07-31 (cont.) — real-model LCB smoke test (c1, n=3): pipeline confirmed working
+
+`runner.py` given a `--benchmark {humaneval,livecodebench}` flag (default
+humaneval; both loaders share the task-dict interface, so CONDITIONS code
+is untouched). Ran:
+    PYTHONPATH=src python -m repairlab.runner --condition c1 --n 3 \
+      --benchmark livecodebench --max-iterations 3 --temperature 0.6 \
+      --run-name lcb_smoke_c1
+against the real provider (llama-3.3-70b-versatile, T=0.6). Result: 0/3
+passed (lcb/3674 timeout, lcb/3677 and lcb/3687 assertion_failure).
+
+pass_rate = 0.0 is NOT evidential (n=3, single condition, hardest available
+condition ladder rung with no diagnosis step) but is not evidence of a
+harness bug either — spot-checked both directions:
+- `check(candidate)` for lcb/3674 (countNonDecreasingSubarrays) calls
+  candidate with a genuine large-scale private test case (long randomised
+  int array); args/expected parsing via `_literal` looks correct.
+- final_code for lcb/3674 is a real O(n^3) brute force (nested loop +
+  per-step subarray slicing) — timing out against that large private case
+  is the CORRECT executor verdict, not a false negative from our harness.
+
+Conclusion: the full pipeline (HF download -> parse -> embed public tests
+as doctest examples in prompt -> compile private tests into check() ->
+real LLM call -> execute -> classify) works end to end with no exceptions
+and produces judgments that match manual inspection. LCB is confirmed
+usable substrate, not just "loads without crashing."
+
+Not yet decided: pilot task count/offset for LCB, whether to run both
+models (70B/8B) or 70B-only given time budget to 9/1, and whether all five
+conditions or a reduced subset (e.g. c0/c1/c4 only) given LCB's cost per
+task is higher than HumanEval+ (longer prompts, larger private tests).
+To be decided before the next LCB run, not implicitly by just running one.
