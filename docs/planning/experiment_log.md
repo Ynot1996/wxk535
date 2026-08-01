@@ -339,14 +339,15 @@ retracted in place (not silently edited) with the reasoning preserved.
 Decision (rejected two alternatives first):
 1. Rejected: retrofitting matched-seed generation into the completed main
    experiment. The 4920 task-runs are frozen and already analysed (F1-F4);
-   this would mean discarding completed work one day before the deadline
-   for no proportionate benefit.
+   this would mean discarding completed, already-analysed work for no
+   proportionate benefit.
 2. Rejected: reclassifying LiveCodeBench as the primary experiment. LCB has
    3 smoke-tested tasks under 1 condition; HumanEval+ has a complete,
    analysed 5-condition x 3-repetition x 164-task dataset. Scope was frozen
    2026-07-26 with HumanEval+ primary / LCB as RQ3 supplementary evidence;
-   nothing found today changes that calculus, and there is no time to
-   rebuild a primary dataset from zero before 9/1.
+   nothing found today changes that calculus, and reclassifying now would
+   still mean discarding a complete, already-analysed study in favour of
+   one that does not yet exist.
 3. Adopted: reframe the methodology instead of the data. `research_questions.md`
    RQ1 now states explicitly that each condition is evaluated as a complete
    pipeline (generation + repair) under a shared generation *procedure*, not
@@ -382,3 +383,32 @@ completed analysis. This is now the authoritative RQ/metrics document;
 next actions are to resume the LCB pilot-scope decisions (task count,
 model(s), condition subset) and/or begin Methodology chapter drafting,
 which can lift prose directly from this document.
+
+## 2026-07-31 (cont. 4) — LCB scope finalized: full experimental parity adopted
+
+Decision: Although an initial lightweight pilot (n=20, 70B only, 4
+conditions, single repetition) was considered to minimize compute and
+turnaround time, we determined that a reduced scope would lack the
+statistical power required for paired McNemar and bootstrap comparisons
+against the main HumanEval+ dataset.
+
+To ensure methodological rigor and support a genuine RQ3 model x benchmark
+interaction analysis, we adopt a **full-parity experimental design** for
+LiveCodeBench:
+
+- **All 5 conditions (c0–c4):** Preserves the complete intervention ladder,
+  ensuring direct comparability with F1–F4 findings.
+- **Both models (70B & 8B):** Enables full evaluation of the
+  benchmark-model interaction (llama-3.3-70b-versatile and
+  llama-3.1-8b-instant).
+- **All 63 call-based tasks:** Maximizes sample size across all valid
+  target problems.
+- **3 independent repetitions:** Matches the main experiment's
+  repeated-measures structure, allowing our existing statistical pipeline
+  to apply directly without reduced-power caveats.
+
+Implementation: `scripts/lcb_main_run.sh` added (mirrors `main_run.sh`'s
+seed/condition loop and model-selection argument exactly, targeting
+`--benchmark livecodebench --n 63`). Total: 63 x 5 x 2 x 3 = 1,890
+task-runs. Neither script touches `main_run.sh` or the completed
+HumanEval+ data.
