@@ -70,7 +70,11 @@ def load():
     with open(RAW / "task_runs.csv") as f:
         for r in csv.DictReader(f):
             cell = cell_of(r["run_name"])
-            if cell is None or not r["rep"]:
+            # Same pre-specified exclusions as scripts/analyse.py, via the
+            # shared definition in repairlab.exclusions. Figures and tables
+            # must be computed over the same denominator or the report
+            # disagrees with itself in a way no reader can diagnose.
+            if cell is None or not r["rep"] or int(r["excluded"]):
                 continue
             outcome = int(r["passed_plus"]) if r["passed_plus"] else int(r["passed"])
             by_rep[(cell, r["condition"], r["rep"])].append(outcome)

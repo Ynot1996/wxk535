@@ -153,16 +153,79 @@ the migration of that one box.
 | `runner.py` | CLI; per-task JSONL + per-run config |
 | `tests/test_conditions.py` | offline tests incl. history-policy and C4-isolation invariants (8 tests) |
 
+## Benchmark layer
+
+`data.py` (HumanEval+) and `benchmarks/livecodebench.py` return the same task
+dict — `task_id`, `prompt`, `entry_point`, `test`, `source` — so no condition
+can tell which benchmark it is running on. `runner.py --benchmark` selects the
+loader.
+
+LiveCodeBench maps onto the existing two-channel executor without changing it:
+public tests are embedded in `prompt` as doctest examples (picked up unmodified
+by `run_visible`), private tests are compiled into a `check(candidate)`
+function (consumed unmodified by `run_tests`). Only call-based problems are
+included; stdin-style problems would require a different I/O protocol, which
+would mean the conditions differed in what "passing" means per task.
+
+**Harness invariant.** A task enters the study only if its emitted scoring
+program is known to compile (`_to_task` compiles it and drops the task
+otherwise). A harness-side compile failure is indistinguishable, after the
+fact, from a candidate syntax error; excluding at construction time turns an
+invisible false negative into a recorded, reportable loss of n. The emitted
+`check()` is data-driven — cases are a runtime value iterated by a fixed loop,
+carried inside a single `repr()`-produced string literal — so its
+compilability cannot depend on test-case content.
+
+## Time budgets
+
+Two different things, deliberately separated (2026-08-02):
+
+| | what it measures | value |
+|---|---|---|
+| `livecodebench.PER_CASE_TIMEOUT_S` | is this candidate too slow on this input | 6 s, LCB's own convention |
+| `executor.TIMEOUT_S` | backstop against infinite loops / runaway memory | 15 s HumanEval+, 120 s LCB via `REPAIRLAB_TIMEOUT_S` |
+
+Charging one whole-program budget to a suite of ~40 LiveCodeBench cases makes
+`timeout` a function of case count rather than of the candidate. Budgeting per
+case restores the intended meaning and, because the loop fails fast on the
+first breach, also costs less wall time than the previous scheme.
+
 ## Logging schema (reproducibility commitment)
 
-Each JSONL record: `task_id`, `benchmark_source`, full run config, `passed`,
-`iterations`, token counts, wall time, `attempts[]` (per-iteration
-`error_class`, `feedback`, `diagnosis`, `latency_s`), `final_code`.
+Each JSONL record carries the grouping keys — `task_id`, `benchmark_source`,
+`benchmark`, `condition`, `model`, `rep`, `run_name`, `timeout_s` and the rest
+of the run config — then `passed`, `iterations`, token totals, wall time, and
+two raw per-event lists:
 
-## Known pilot-scope limitations
+- `attempts[]`: per iteration, the full `code`, `error_class`, `feedback`,
+  `feedback_source`, `diagnosis`, `latency_s`.
+- `llm_calls[]`: per model call, `iteration`, `role` (coder | diagnoser),
+  `step` (generate | sample | repair | diagnose), tokens, latency.
 
-- Sandbox is subprocess + timeout; Docker replaces it behind `run_tests`.
-- Base-HumanEval fallback inflates pass rates; re-score with `evalplus.evaluate`.
-- Oracle leakage (feedback from hidden tests) — fix scheduled before
-  report-grade runs; see experiment_matrix.md, fairness rule 5.
-- T = 0.6 proposed as the shared design constant, pending supervisor reply.
+Nothing is pre-aggregated: all means, SDs and test statistics are computed
+downstream. `llm_calls` exists because task-level totals cannot price the
+diagnosis step, which is the quantity RQ2's cost-matched comparison needs.
+`tests/test_logging_contract.py` asserts these properties, including that C4's
+diagnoser cost is non-zero and C1's is exactly zero, and that the per-call
+sums reconcile with the task-level totals.
+
+## Analysis layer
+
+`export_raw.py` flattens `results/*.jsonl` into three long-format tables in
+`analysis/raw/`; `analyse.py`, `plot_results.py` and any ad-hoc analysis read
+those, so one definition of the grouping keys and exclusions serves every
+number in the report. Task exclusions live once in `repairlab/exclusions.py`
+and are imported by both the tables and the figures.
+
+## Known limitations (report-grade, as run)
+
+- Sandbox is subprocess + timeout, not a container; generated code inherits
+  the process environment. Docker would drop in behind `run_tests`.
+- Sampling has no provider seed, so runs are not bit-reproducible; the
+  committed raw runs are the evidence for the reported numbers.
+- HumanEval+ records predate per-call logging, so the cost *decomposition*
+  and repair-trajectory diff are reported on LiveCodeBench only.
+- LiveCodeBench's discriminating sample is small (9 of 63 tasks vary at all
+  for 70B, 13 for 8B); its condition contrasts are descriptive.
+- C2–C4 spend an extra call per repair iteration and therefore run at ~1.6x
+  the call budget of C0/C1 (see experiment_matrix.md, fairness rule 4).

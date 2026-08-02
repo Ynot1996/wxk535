@@ -56,12 +56,42 @@ of "multi-agent-ness" separately — which is the study's contribution.
 4. **Cost matching at analysis time**: iteration/sample budgets at run time;
    token-level matching in analysis (log per-call tokens; compare conditions
    at equal cumulative token spend), per Olausson et al.
+
+   **Disclosed asymmetry (measured 2026-08-02, LCB).** Mean LLM calls per
+   task: C0 3.33, C1 3.28, C2–C4 5.4–6.4. C0 and C1 are call-matched by
+   construction (k samples vs 1 generation + k−1 repairs), but each diagnosis
+   condition buys an *extra call per repair iteration*, so C2–C4 run at
+   roughly 1.6× the call budget. This must be stated wherever the ladder is
+   described. It does not undermine the result, it sharpens it: the diagnosis
+   conditions fail to beat C0 on cost-per-solve in all four cells *despite*
+   the larger budget. Diagnoser calls account for 36–42% of tokens in C2–C4.
+   The primary cost comparison is therefore **tokens per problem solved**,
+   which is budget-agnostic, rather than solve rate at a fixed call count.
 5. **Oracle-leakage control (implemented 2026-07-12):** the hidden
    evaluation suite scores outcomes only; repair feedback derives exclusively
    from the visible channel (docstring examples, the candidate's own crash
    output, or a content-free binary message). `feedback_source` is logged per
    attempt; a no-leakage invariant test guards every prompt.
-6. **Prompts frozen 2026-07-26.** All condition prompts, the RCA schema, and
+6. **Outcome vs stopping rule (HumanEval+).** The repair loop's early exit is
+   driven by the suite `data.py` supplies at run time (EvalPlus's `test`
+   field, i.e. the BASE HumanEval assertions), while the reported primary
+   outcome is the plus-scored verdict from `scripts/rescore.py`. A candidate
+   that passes base but fails plus therefore stops early and is scored as a
+   failure. This is applied identically in every condition, so it cannot
+   favour any of them, but it means the plus-scored results are conditioned
+   on a base-scored stopping rule and the repair loop never sees the plus
+   inputs. Disclose in Methodology; both `passed` (base) and `passed_plus`
+   are carried as separately named columns in `analysis/raw/task_runs.csv`
+   so no analysis can silently use the wrong one.
+
+7. **Task exclusions are condition-blind** and defined once, in
+   `src/repairlab/exclusions.py`, imported by both the tables and the
+   figures. A task is excluded only when the instrument cannot return a
+   trustworthy verdict for it (HumanEval/32: multiple valid roots defeat
+   output-equality rescoring; HumanEval/38: unseeded randomness in the
+   reference check), never because of how a condition performed on it.
+
+8. **Prompts frozen 2026-07-26.** All condition prompts, the RCA schema, and
    the feedback policy are fixed from this date. Any subsequent change
    invalidates every run made before it and requires a dated revision note here.
 

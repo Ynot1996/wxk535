@@ -47,24 +47,54 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from repairlab.exclusions import EXCLUDED_TASKS   # noqa: E402
+
 RESULTS = ROOT / "results"
 RESCORE = ROOT / "rescore"
 _REP_RE = re.compile(r"_s(\d+)(?:_|$)")
 
+# Report-grade run-name namespaces. Everything else is exploratory or
+# quarantined and must never enter a reported statistic.
+REPORT_PREFIXES = ("main_s", "main8b_s", "lcb_v2_s", "lcb_v2_8b_s")
+
+# Runs withdrawn from analysis, with the reason. They are exported and
+# labelled rather than deleted: the harness audit is computed from them, and
+# a quarantine that leaves no trace is indistinguishable from data that never
+# existed.
+QUARANTINED = {
+    "lcb_main": "2026-08-02: scored by the defective LCB check() builder; "
+                "16/63 tasks failed for every candidate regardless of output",
+}
+
+
+def run_class(run_name: str) -> str:
+    """-> report | quarantined | exploratory.
+
+    Exported on every row so that an ad-hoc `groupby` over the raw CSV cannot
+    silently mix quarantined or pilot runs into a reported number. Filtering
+    on `run_class == 'report'` is the intended default for every analysis.
+    """
+    for prefix, _ in QUARANTINED.items():
+        if run_name.startswith(prefix):
+            return "quarantined"
+    return "report" if run_name.startswith(REPORT_PREFIXES) else "exploratory"
+
+
 TASK_RUN_COLS = [
-    "run_name", "model", "benchmark", "benchmark_source", "rep", "condition",
-    "task_id", "passed", "passed_plus", "iterations", "n_attempts",
+    "run_name", "run_class", "model", "benchmark", "benchmark_source",
+    "rep", "condition",
+    "task_id", "excluded", "passed", "passed_plus", "iterations", "n_attempts",
     "final_error_class",
     "prompt_tokens", "completion_tokens", "total_tokens", "wall_time_s",
     "temperature", "k", "max_iterations", "timeout_s", "timestamp",
 ]
 ATTEMPT_COLS = [
-    "run_name", "model", "benchmark", "rep", "condition", "task_id",
+    "run_name", "run_class", "model", "benchmark", "rep", "condition", "task_id",
     "attempt_index", "passed", "error_class", "feedback_source",
     "has_diagnosis", "diagnosis_chars", "exec_latency_s", "code_chars",
 ]
 CALL_COLS = [
-    "run_name", "model", "benchmark", "rep", "condition", "task_id",
+    "run_name", "run_class", "model", "benchmark", "rep", "condition", "task_id",
     "call_index", "iteration", "role", "step",
     "prompt_tokens", "completion_tokens", "latency_s",
 ]
@@ -98,6 +128,7 @@ def _benchmark(rec: dict):
 def _keys(rec: dict, stem: str) -> dict:
     return {
         "run_name": rec.get("run_name") or stem,
+        "run_class": run_class(rec.get("run_name") or stem),
         "model": rec.get("model"),
         "benchmark": _benchmark(rec),
         "rep": _rep(rec, stem),
@@ -147,6 +178,11 @@ def export(out_dir: pathlib.Path, pattern: str = "*.jsonl") -> dict:
             task_rows.append({
                 **k,
                 "benchmark_source": rec.get("benchmark_source"),
+                # Flagged, not dropped: the row stays so the exclusion is
+                # auditable and its effect measurable, but every downstream
+                # statistic filters on it. Silently dropping rows here would
+                # make the exclusion invisible in the exported data.
+                "excluded": int(rec.get("task_id") in EXCLUDED_TASKS),
                 "passed": int(bool(rec.get("passed"))),
                 "passed_plus": plus.get(rec.get("task_id")),
                 "iterations": rec.get("iterations"),

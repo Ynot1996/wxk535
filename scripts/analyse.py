@@ -29,14 +29,26 @@ RESULTS = pathlib.Path("results")
 RESCORE = pathlib.Path("rescore")
 OUT = pathlib.Path("analysis")
 
-# identified during data-quality checks (see pilot_log 2026-07-27)
-EXCLUDED_TASKS = {
-    "HumanEval/32": "reference check accepts any valid root; output-equality "
-                    "rescoring invalid",
-    "HumanEval/38": "reference check uses unseeded randomness; verdict unstable",
-}
+import sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
+from repairlab.exclusions import EXCLUDED_TASKS   # noqa: E402
 
-RUN_RE = re.compile(r"^(?P<prefix>main8b|main)_s(?P<rep>\d+)_(?P<cond>c\d)$")
+# Report-grade run-name namespaces. Alternation is longest-first so
+# `lcb_v2_8b_s1_c0` is not captured by the `lcb_v2` branch. Exploratory runs
+# (pilots, smoke tests, and the quarantined `lcb_main_*` set) match nothing and
+# are therefore never mixed into analysis by accident.
+RUN_RE = re.compile(
+    r"^(?P<prefix>lcb_v2_8b|lcb_v2|main8b|main)_s(?P<rep>\d+)_(?P<cond>c\d)$")
+
+# Which benchmark each namespace belongs to, and whether a plus rescoring
+# exists for it. LiveCodeBench has a single hidden suite, so `passed` IS the
+# final outcome there and no plus-scored variant is defined.
+NAMESPACE = {
+    "main":       {"benchmark": "humaneval",      "model": "70b", "plus": True},
+    "main8b":     {"benchmark": "humaneval",      "model": "8b",  "plus": True},
+    "lcb_v2":     {"benchmark": "livecodebench",  "model": "70b", "plus": False},
+    "lcb_v2_8b":  {"benchmark": "livecodebench",  "model": "8b",  "plus": False},
+}
 LADDER = ["c0", "c1", "c2", "c3", "c4"]
 CONTRASTS = [("c0", "c1"), ("c1", "c2"), ("c2", "c3"), ("c3", "c4"),
              ("c0", "c3"), ("c0", "c4")]
@@ -45,7 +57,7 @@ CONTRASTS = [("c0", "c1"), ("c1", "c2"), ("c2", "c3"), ("c3", "c4"),
 # ----------------------------------------------------------------- loading
 def load_runs(prefix_filter=None):
     runs = {}
-    for path in sorted(RESULTS.glob("main*_s*_c*.jsonl")):
+    for path in sorted(RESULTS.glob("*_s*_c*.jsonl")):
         m = RUN_RE.match(path.stem)
         if not m:
             continue
@@ -244,22 +256,31 @@ def main(prefix_filter=None):
              f"Excluded tasks (data quality): {', '.join(EXCLUDED_TASKS)}", ""]
 
     for model in models:
+        ns = NAMESPACE.get(model, {})
+        # LiveCodeBench has one hidden suite, so `passed` is already the final
+        # outcome. Emitting an empty "plus" test for it would print p = 1.0 from
+        # zero discordant pairs — a number that looks like a result and is not.
+        has_plus = ns.get("plus", True)
         desc = describe(runs, model)
         stats = {}
         for a, b in CONTRASTS:
             if a in desc and b in desc:
-                stats[f"{b}_vs_{a}"] = {
+                s = {
                     "mcnemar_base": mcnemar(runs, model, a, b, "passed"),
                     "bootstrap_base": bootstrap_diff(runs, model, a, b, "passed"),
-                    "mcnemar_plus": mcnemar(runs, model, a, b, "plus"),
-                    "bootstrap_plus": bootstrap_diff(runs, model, a, b, "plus"),
                 }
+                if has_plus:
+                    s["mcnemar_plus"] = mcnemar(runs, model, a, b, "plus")
+                    s["bootstrap_plus"] = bootstrap_diff(runs, model, a, b, "plus")
+                stats[f"{b}_vs_{a}"] = s
         summary["models"][model] = {
             "descriptives": desc, "contrasts": stats,
             "pass_at_budget": pass_at_budget(runs, model),
         }
 
-        lines += [f"## {model}", "",
+        title = (f"{ns['benchmark']} · {ns['model']}  (`{model}_*`)"
+                 if ns else model)
+        lines += [f"## {title}", "",
                   "| cond | solve (base) | solve (plus) | repair episodes | "
                   "repair rate | tokens/task | schema |",
                   "|---|---|---|---|---|---|---|"]
@@ -276,12 +297,15 @@ def main(prefix_filter=None):
                   "McNemar p (plus) | diff (plus) | 95% CI |",
                   "|---|---|---|---|---|---|---|"]
         for name, s in stats.items():
-            bb, bp = s["bootstrap_base"], s["bootstrap_plus"]
+            bb = s["bootstrap_base"]
+            bp = s.get("bootstrap_plus")
+            mp = s.get("mcnemar_plus")
             lines.append(
                 f"| {name} | {s['mcnemar_base']['p_value']} | "
                 f"{bb['diff'] if bb else '-'} | {bb['ci95'] if bb else '-'} | "
-                f"{s['mcnemar_plus']['p_value']} | {bp['diff'] if bp else '-'} "
-                f"| {bp['ci95'] if bp else '-'} |")
+                f"{mp['p_value'] if mp else 'n/a'} | "
+                f"{bp['diff'] if bp else 'n/a'} "
+                f"| {bp['ci95'] if bp else 'n/a'} |")
         lines.append("")
 
     (OUT / "summary.json").write_text(json.dumps(summary, indent=2))

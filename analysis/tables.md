@@ -2,7 +2,49 @@
 
 Excluded tasks (data quality): HumanEval/32, HumanEval/38
 
-## main
+## livecodebench · 70b  (`lcb_v2_*`)
+
+| cond | solve (base) | solve (plus) | repair episodes | repair rate | tokens/task | schema |
+|---|---|---|---|---|---|---|
+| c0 | 0.254 | None | 152 | 0.0717 | 2612 | n/a |
+| c1 | 0.2857 | None | 150 | 0.0993 | 3917 | n/a |
+| c2 | 0.2963 | None | 144 | 0.0764 | 8225 | 0/417 |
+| c3 | 0.2804 | None | 155 | 0.1217 | 7589 | 435/435 |
+| c4 | 0.2804 | None | 147 | 0.0748 | 6877 | 426/426 |
+
+### Adjacent contrasts (pooled over repetitions)
+
+| contrast | McNemar p (base) | diff (base) | 95% CI | McNemar p (plus) | diff (plus) | 95% CI |
+|---|---|---|---|---|---|---|
+| c1_vs_c0 | 0.10938 | 0.0317 | [0.0, 0.0741] | n/a | n/a | n/a |
+| c2_vs_c1 | 0.77441 | 0.0106 | [-0.0265, 0.0529] | n/a | n/a | n/a |
+| c3_vs_c2 | 0.45312 | -0.0159 | [-0.0476, 0.0106] | n/a | n/a | n/a |
+| c4_vs_c3 | 1.0 | 0.0 | [-0.0423, 0.037] | n/a | n/a | n/a |
+| c3_vs_c0 | 0.22656 | 0.0265 | [-0.0212, 0.0794] | n/a | n/a | n/a |
+| c4_vs_c0 | 0.17969 | 0.0265 | [-0.0106, 0.0688] | n/a | n/a | n/a |
+
+## livecodebench · 8b  (`lcb_v2_8b_*`)
+
+| cond | solve (base) | solve (plus) | repair episodes | repair rate | tokens/task | schema |
+|---|---|---|---|---|---|---|
+| c0 | 0.1587 | None | 173 | 0.0809 | 3189 | n/a |
+| c1 | 0.127 | None | 175 | 0.0571 | 5147 | n/a |
+| c2 | 0.1481 | None | 176 | 0.0852 | 10122 | 0/509 |
+| c3 | 0.127 | None | 173 | 0.0462 | 9500 | 511/511 |
+| c4 | 0.1005 | None | 173 | 0.0171 | 8515 | 514/514 |
+
+### Adjacent contrasts (pooled over repetitions)
+
+| contrast | McNemar p (base) | diff (base) | 95% CI | McNemar p (plus) | diff (plus) | 95% CI |
+|---|---|---|---|---|---|---|
+| c1_vs_c0 | 0.146 | -0.0317 | [-0.0688, 0.0] | n/a | n/a | n/a |
+| c2_vs_c1 | 0.48068 | 0.0212 | [-0.0265, 0.0688] | n/a | n/a | n/a |
+| c3_vs_c2 | 0.28906 | -0.0212 | [-0.0476, 0.0] | n/a | n/a | n/a |
+| c4_vs_c3 | 0.30176 | -0.0265 | [-0.0582, 0.0053] | n/a | n/a | n/a |
+| c3_vs_c0 | 0.17957 | -0.0317 | [-0.0741, 0.0106] | n/a | n/a | n/a |
+| c4_vs_c0 | 0.01273 | -0.0582 | [-0.1058, -0.0159] | n/a | n/a | n/a |
+
+## humaneval · 70b  (`main_*`)
 
 | cond | solve (base) | solve (plus) | repair episodes | repair rate | tokens/task | schema |
 |---|---|---|---|---|---|---|
@@ -23,7 +65,7 @@ Excluded tasks (data quality): HumanEval/32, HumanEval/38
 | c3_vs_c0 | 0.00012 | 0.0473 | [0.0165, 0.0802] | 0.00061 | 0.0473 | [0.0144, 0.0844] |
 | c4_vs_c0 | 0.00294 | 0.037 | [0.0062, 0.07] | 0.02882 | 0.0288 | [0.0021, 0.0597] |
 
-## main8b
+## humaneval · 8b  (`main8b_*`)
 
 | cond | solve (base) | solve (plus) | repair episodes | repair rate | tokens/task | schema |
 |---|---|---|---|---|---|---|

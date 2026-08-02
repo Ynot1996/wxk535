@@ -829,3 +829,64 @@ Reminder for the write-up: LCB's effective n is 9 (70B) and 13 (8B)
 discriminating tasks out of 63; the condition contrasts remain descriptive.
 The cost-per-solve and error-class/feedback-source analyses rest on thousands
 of attempts and are the well-powered claims.
+
+## 2026-08-02 (cont. 4) — full-repository audit before the writing phase
+
+Data collection is closed. Audit of the whole substrate before analysis and
+writing begin; four defects found, all in the ANALYSIS path rather than the
+experiment, so no run is affected and nothing needs re-running.
+
+1. **Figures and tables were computed over different denominators.** The
+   pre-specified exclusions (HumanEval/32, /38) lived as a private constant in
+   `scripts/analyse.py`, and `export_raw.py` / `plot_results.py` knew nothing
+   about them: 164 tasks in the figures, 162 in the tables. The gap was
+   0.4-0.7pp and in the same direction for every condition, which is precisely
+   what makes it dangerous — nothing would have looked wrong, the report would
+   simply have contradicted itself. Fixed by moving the definition to
+   `src/repairlab/exclusions.py`, imported by all three. Verified: all 20
+   model x condition cells now agree between `analysis/tables.md` and
+   `analysis/results_summary.csv`.
+
+2. **`analyse.py` could not read the LiveCodeBench runs at all.** Its run-name
+   regex matched only `main|main8b`, so every LCB statistic quoted so far came
+   from ad-hoc one-liners rather than a versioned script — unacceptable for
+   numbers that will appear in a report. Extended to the `lcb_v2` and
+   `lcb_v2_8b` namespaces (longest-first alternation so `lcb_v2_8b_*` is not
+   captured by the `lcb_v2` branch), with a `NAMESPACE` table recording which
+   benchmark and model each namespace is and whether a plus rescoring exists.
+   LCB has a single hidden suite, so its plus contrasts are suppressed rather
+   than printed as p = 1.0 from zero discordant pairs — a number that looks
+   like a result and is not.
+
+3. **The tidy export silently included the quarantined data.** `export_raw.py`
+   globbed every JSONL, so `analysis/raw/*.csv` contained the 945 defective
+   `lcb_main_*` rows with nothing to distinguish them. The figures were safe
+   (they filter by namespace) but any ad-hoc groupby over the raw CSV would
+   have mixed them in. Fixed with a `run_class` column
+   (report | quarantined | exploratory) written on every row of all three
+   tables. Labelled rather than dropped: the harness audit is computed from
+   the quarantined data, and a quarantine that leaves no trace is
+   indistinguishable from data that never existed. Current counts: 6,810
+   report rows (4,920 HumanEval+ and 1,890 LCB), 945 quarantined, 109
+   exploratory, 60 rows flagged `excluded`.
+
+4. **Two design facts were recorded only in this log, not in the design
+   constitution.** Added to `experiment_matrix.md` as fairness rules: the
+   call-budget asymmetry (C0/C1 ~3.3 calls, C2-C4 5.4-6.4, so the primary cost
+   measure is tokens per problem solved rather than solve rate at a fixed call
+   count), and the fact that the repair loop's early exit is driven by the
+   BASE HumanEval suite while the reported outcome is plus-scored — applied
+   identically in every condition, so not a confound, but it means the
+   plus-scored results are conditioned on a base-scored stopping rule and must
+   be disclosed.
+
+`README.md` and `docs/architecture.md` brought up to date: status through both
+main experiments, headline results, the benchmark layer, the two-level time
+budget, the logging schema, the analysis layer, and the limitations as run.
+SWE-bench is recorded as dropped (repository-level setup would have made the
+conditions differ in more than the feedback step) and RQ4 / C5 as not
+attempted, both declared future work rather than left as open checkboxes.
+
+Full offline suite: 37 tests. Two `test_conditions.py` resume tests write into
+`results/`; their artefacts are gitignored so the committed evidence cannot be
+polluted, but they should be moved to a temporary directory as hygiene.
