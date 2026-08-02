@@ -1,0 +1,10 @@
+{
+  "condition": "c0",
+  "n": 164,
+  "offset": 0,
+  "max_iterations": 3,
+  "k": 4,
+  "temperature": 0.6,
+  "model": "llama-3.1-8b-instant",
+  "timestamp": "2026-07-28T00:57:47"
+}

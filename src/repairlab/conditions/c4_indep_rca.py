@@ -62,7 +62,7 @@ def build(llm: BaseLLM):
                                  [{"role": "user", "content": user}],
                                  temperature=state["temperature"])
         pending["diagnosis"] = resp.text.strip()
-        return account(state, resp)
+        return account(state, resp, "diagnoser", "diagnose")
 
     def repair(state: TaskState) -> dict:
         fix_turn = FIX_TURN_TEMPLATE.format(diagnosis=pending["diagnosis"])
@@ -71,7 +71,7 @@ def build(llm: BaseLLM):
                                  temperature=state["temperature"])
         return {"current_code": extract_code(resp.text),
                 "iteration": state["iteration"] + 1,
-                **account(state, resp)}
+                **account(state, resp, "coder", "repair")}
 
     def take_diagnosis(state: TaskState) -> str:
         d, pending["diagnosis"] = pending["diagnosis"], ""

@@ -55,7 +55,7 @@ def make_generate(llm: BaseLLM):
                                  [{"role": "user", "content": state["prompt"]}],
                                  temperature=state["temperature"])
         return {"current_code": extract_code(resp.text),
-                **account(state, resp)}
+                **account(state, resp, "coder", "generate")}
     return generate
 
 
@@ -91,8 +91,30 @@ def budget_router(state: TaskState) -> str:
     return "repair"
 
 
-def account(state: TaskState, resp) -> dict:
+def account(state: TaskState, resp, role: str, step: str) -> dict:
+    """Token/latency accounting — identical for every condition (invariant 1).
+
+    Records the call individually as well as adding it to the running totals.
+    The totals alone cannot price the diagnosis step: C3 and C4 buy a
+    diagnosis that C1 does not, and a cost-matched comparison must be able to
+    say how much of the extra spend that step is. `role` separates the Coder
+    from the diagnoser; `step` separates initial generation from repair. Both
+    are labels on an existing call — no prompt, call count or control flow
+    changes, so the frozen ladder is untouched.
+
+    Exactly one account() call per graph node: nodes see their own input
+    state, so appending to `state["llm_calls"]` cannot drop a concurrent call.
+    """
+    call = {
+        "iteration": state["iteration"],
+        "role": role,
+        "step": step,
+        "prompt_tokens": resp.prompt_tokens,
+        "completion_tokens": resp.completion_tokens,
+        "latency_s": round(resp.latency_s, 4),
+    }
     return {
         "total_prompt_tokens": state["total_prompt_tokens"] + resp.prompt_tokens,
         "total_completion_tokens": state["total_completion_tokens"] + resp.completion_tokens,
+        "llm_calls": state["llm_calls"] + [call],
     }

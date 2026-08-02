@@ -1,0 +1,14 @@
+{
+  "condition": "c4",
+  "n": 63,
+  "offset": 0,
+  "max_iterations": 3,
+  "k": 4,
+  "temperature": 0.6,
+  "benchmark": "livecodebench",
+  "model": "llama-3.1-8b-instant",
+  "run_name": "lcb_v2_8b_s3_c4",
+  "rep": 3,
+  "timeout_s": 120,
+  "timestamp": "2026-08-02T14:18:26"
+}

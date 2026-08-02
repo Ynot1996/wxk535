@@ -1,0 +1,14 @@
+{
+  "condition": "c3",
+  "n": 63,
+  "offset": 0,
+  "max_iterations": 3,
+  "k": 4,
+  "temperature": 0.6,
+  "benchmark": "livecodebench",
+  "model": "llama-3.3-70b-versatile",
+  "run_name": "lcb_v2_s1_c3",
+  "rep": 1,
+  "timeout_s": 120,
+  "timestamp": "2026-08-02T02:21:44"
+}

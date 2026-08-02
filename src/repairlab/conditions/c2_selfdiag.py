@@ -33,7 +33,7 @@ def build(llm: BaseLLM):
         resp = llm.chat_messages(CODER_SYSTEM, msgs,
                                  temperature=state["temperature"])
         pending["diagnosis"] = resp.text.strip()
-        return account(state, resp)
+        return account(state, resp, "diagnoser", "diagnose")
 
     def repair(state: TaskState) -> dict:
         msgs = (coder_history(state)
@@ -44,7 +44,7 @@ def build(llm: BaseLLM):
                                  temperature=state["temperature"])
         return {"current_code": extract_code(resp.text),
                 "iteration": state["iteration"] + 1,
-                **account(state, resp)}
+                **account(state, resp, "coder", "repair")}
 
     def take_diagnosis(state: TaskState) -> str:
         d, pending["diagnosis"] = pending["diagnosis"], ""

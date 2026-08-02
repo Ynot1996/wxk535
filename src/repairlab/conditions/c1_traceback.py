@@ -27,7 +27,7 @@ def build(llm: BaseLLM):
                                  temperature=state["temperature"])
         return {"current_code": extract_code(resp.text),
                 "iteration": state["iteration"] + 1,
-                **account(state, resp)}
+                **account(state, resp, "coder", "repair")}
 
     g = StateGraph(TaskState)
     g.add_node("generate", make_generate(llm))

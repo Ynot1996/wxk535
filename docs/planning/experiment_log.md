@@ -412,3 +412,420 @@ seed/condition loop and model-selection argument exactly, targeting
 `--benchmark livecodebench --n 63`). Total: 63 x 5 x 2 x 3 = 1,890
 task-runs. Neither script touches `main_run.sh` or the completed
 HumanEval+ data.
+## 2026-08-02 — LCB harness defects: the 70B run is quarantined, instrument rebuilt
+
+The completed LCB 70B run (945 task-runs, `lcb_main_*`, 2026-07-31) is
+**quarantined and excluded from all analysis**. Two independent defects in
+the LCB hidden channel were confirmed to determine outcomes that the
+condition ladder is supposed to measure. HumanEval+ is unaffected: both
+defects live in `benchmarks/livecodebench.py`, and the main experiment's
+4,920 task-runs use `data.py` with the EvalPlus suites.
+
+**Defect 1 — data-dependent codegen (false `syntax_error`).**
+`_build_check()` interpolated `repr(args)` / `repr(expected)` into a nested
+f-string used as the assert message. Any expected value whose repr contained
+a brace or a quote produced a `check()` that failed to compile, so the task
+was scored `syntax_error` for every candidate in every condition. This is
+not merely a false negative: because the outcome is fixed by the harness, it
+is *identical across repetitions*, and so manufactures the run-to-run
+agreement that would otherwise be read as low sampling variance. 7 of 10
+adversarial value shapes reproduce it offline.
+
+**Defect 2 — whole-suite time budget (`timeout` measures the instrument).**
+`executor.TIMEOUT_S = 15` was charged to the entire private suite. LCB
+suites are one to two orders of magnitude larger than HumanEval's, so a task
+could exhaust the budget through case count rather than through any property
+of the candidate. In the quarantined data 73% of `timeout` attempts had
+passed every visible example — the signature of that confound rather than of
+a wrong candidate.
+
+**Evidence (`scripts/lcb_harness_audit.py`, offline, part A).** 27 of 63
+tasks (42.9%) returned an identical terminal error in all 15 condition x
+repetition cells: 16 always `syntax_error`, 6 always `timeout`, 5 always
+`assertion_failure`. Attempt-level error mix was 30.7% timeout / 29.1%
+syntax_error. A ceiling of 57.1% of tasks was therefore free to vary, and
+the between-condition differences (pass rates 0.175-0.222) were being read
+off a sample where over two fifths of the units were constants.
+
+**Decisions.**
+
+1. *Scoring programs are data-independent.* The rebuilt `check()` is
+   data-driven: cases are a runtime value iterated by a fixed loop, and the
+   entire payload is carried inside a single `repr()`-produced string
+   literal, which is escaping-safe for any content. Compilability no longer
+   depends on the test data. `ast.literal_eval` is preferred for
+   debuggability with a base64+pickle fallback for values it cannot
+   round-trip; both are validated at build time.
+
+2. *A task enters the study only if its scoring program is known to compile.*
+   `_to_task()` compiles the emitted harness and drops the task otherwise.
+   Rationale: a harness-side compile failure is indistinguishable post hoc
+   from a candidate `syntax_error`, so it must be excluded at construction
+   time rather than corrected during analysis. Dropping shrinks n, which is
+   recorded and reportable; the alternative injects deterministic false
+   negatives into every condition.
+
+3. *Candidates are judged per test case, not per suite.* Budget moved into
+   the LCB `check()` (`PER_CASE_TIMEOUT_S = 6.0`, matching LCB's own
+   per-test convention), enforced with SIGALRM and failing fast on the first
+   breach. `timeout` again means "this candidate is too slow on this input",
+   which for competitive programming is a legitimate verdict that must be
+   preserved rather than engineered away. `executor.TIMEOUT_S` is retained
+   only as a whole-program backstop and is raised to 120s for LCB runs via
+   `REPAIRLAB_TIMEOUT_S` in `scripts/lcb_main_run.sh`; the HumanEval+
+   default stays at 15s so every completed run remains comparable.
+   Fail-fast means a slow candidate now costs one 6s budget rather than 15s,
+   so wall time should fall despite the looser backstop.
+
+4. *Exclusions are decided on rebuilt data, not on quarantined flags.* The
+   16 always-`syntax_error` tasks are expected to become scorable and are
+   not pre-excluded. The exclusion set is instead defined operationally: a
+   task is dropped if a no-op candidate cannot pass it (`--dataset`, part B
+   of the audit), which is checkable without reference to any model output.
+   Final n and the exclusion list are reported.
+
+5. *New run-name namespace.* The runner resumes by run-name, so `lcb_v2_*`
+   replaces `lcb_main_*`. The quarantined files remain on disk as the record
+   the audit is computed from and are never merged into analysis.
+
+**Consequence for RQ3.** Even after the rebuild, n=63 paired tasks at a base
+rate near 0.2 cannot support a powered test of a few-point difference
+between conditions. LCB is therefore pre-declared as a *descriptive external
+-validity probe*: point estimates with bootstrap CIs, no hypothesis test,
+and an explicit statement that the CI width does not exclude effects of the
+size seen on HumanEval+. Reporting an underpowered null as evidence of
+absence is precisely the inferential error this dissertation criticises in
+the self-correction literature (Huang et al. 2024; Kamoi et al. 2024), and
+the constraint is stated in advance rather than discovered in the viva.
+
+**Validation.** `tests/test_livecodebench.py` extended from 6 to 16 offline
+tests: adversarial expected-value shapes (dict, nested dict, braces in
+strings, single and double quotes, backslash/newline, mixed containers,
+tuples, empty string) for both compilability and value-exact round trip;
+pickle fallback for non-literal values; end-to-end scoring of a
+brace-and-quote task through `executor.run_tests`; the drop invariant;
+per-case timeout classification, fail-fast cost, and non-interference with
+the pass path. All pass.
+
+**Next.** Run `PYTHONPATH=src python3 scripts/lcb_harness_audit.py --dataset`
+to fix the exclusion list and final n, then a c1 n=3 smoke test, then
+`./scripts/lcb_main_run.sh 70b`. Task-level parallelism in the runner is the
+outstanding throughput item and is safe by construction (tasks are
+independent; the executor is deterministic), but is deliberately not bundled
+with this correctness fix.
+
+### 2026-08-02 (addendum) — rebuild verified; n=63 retained, no exclusions
+
+Audit part B against the live dataset, post-fix: **63/63 call-based tasks are
+retained, 0 dropped by the compile invariant.** The 16 tasks that returned
+`syntax_error` in all 15 cells of the quarantined run are scorable again, so
+the defect was wholly in the emitted scoring program and cost no real tasks.
+No task times out for a no-op candidate, so the exclusion set is empty and
+n=63 stands. Private suites are 31-40 cases (median 40) — the earlier
+"multi-megabyte suite" conjecture was wrong: per-case *inputs* are large, the
+case *counts* are not.
+
+Decision: part C (oracle pass-through) added, because part B is too weak to
+license a report-grade run. A no-op candidate fails on case 1 and therefore
+says nothing about cases 2..n, nor about whether a correct solution's full
+traversal fits the time budget. LCB code_generation_lite ships no reference
+solutions, so the standard check ("the known-correct answer must score as
+passing") has no ground truth; part C substitutes an oracle candidate that
+returns each case's expected value in order. It traverses the whole suite and
+must pass on every task. This is falsifiable in the right direction: it is
+verified against a deliberately corrupted harness (negative control) so that
+a probe which cannot fail is not mistaken for evidence. It catches wrong
+comparison semantics, cases lost or reordered in decoding, and suites too
+slow to complete; it cannot catch an incorrect expected value upstream in
+LCB itself, which remains a stated limitation.
+
+Encoding performance: `LITERAL_MAX_BYTES` routes large payloads to pickle
+rather than `ast.literal_eval`. This is an encoding boundary only — both
+branches are value-exact and validated at build time — but it removes a
+per-load decode cost that would otherwise be paid on every attempt of every
+condition of every repetition. Observed no-op scoring cost before the guard
+peaked at 5.95s, none of which was test execution.
+
+### 2026-08-02 (addendum 2) — instrument validated; defect 2 restated precisely
+
+Audit part C: **oracle pass-through 63/63**, full-suite traversal median
+0.04s, max 0.31s. Every task is passable and a correct solution's traversal
+is far inside any plausible budget. `pytest tests/ -q`: 29 passed, so the
+frozen ladder invariants (history-visibility, C4 isolation) survive the
+executor change. Final n = 63, no exclusions.
+
+Correction to the defect-2 description above. Because harness overhead is
+negligible (0.04s to decode and traverse a 40-case suite), `timeout` was not
+caused by instrument *overhead*. The defect was budget *allocation*: one 15s
+whole-program budget shared across ~40 cases is an effective per-case
+allowance of ~0.375s, against LCB's own ~6s per-test convention. A candidate
+was therefore judged under a limit roughly 16x tighter than the benchmark
+intends, and tighter in proportion to the task's case count rather than to
+anything about the candidate. The per-case budget restores the intended
+comparison. The prediction this makes is testable and should be checked at
+the smoke stage rather than assumed: a substantial share of the quarantined
+run's `timeout` attempts — particularly the 73% that had passed every visible
+example — should reappear as `pass` or as genuine `assertion_failure`. If the
+timeout share does not fall materially, the diagnosis was wrong and the cause
+must be re-sought before committing to a full run.
+
+Residual (not blocking): task construction costs 42.9s per runner invocation
+(median 0.030s/task, max 4.797s), paid 15 times across a full run. Caching
+the built task set is an obvious optimisation but is deliberately deferred so
+that this correctness fix is not entangled with a performance change.
+
+## 2026-08-02 (cont.) — logging contract tightened to the supervisor's requirement
+
+Supervisor instruction (Dr. Chen Tao, email 2026-08-02): record the raw data
+such that any mean or standard deviation can be computed from it, and such
+that statistical tests can be run later. Audit of the current schema against
+that requirement found three gaps, all write-time — a field not written at run
+time cannot be recovered by any later analysis, only by re-running.
+
+1. **Repetition index was not a field.** It existed only in the file name
+   (`main_s2_c3`). `analyse.py` parses it, but any other consumer that
+   concatenates the JSONL files loses it, and the between-repetition
+   mean/std the supervisor asked for is exactly the quantity that grouping
+   key supports. `rep` and `run_name` are now written into every record;
+   `--rep` overrides the inference for run names not following the
+   convention, and `parse_rep` returns None rather than guessing, so an
+   unidentifiable repetition fails loudly instead of merging into another.
+
+2. **Cost was aggregated to the task, so the intervention could not be
+   priced.** C3 and C4 buy a diagnosis step that C1 does not. A single token
+   total per task cannot say how much of the difference that step accounts
+   for, which is precisely what a cost-matched comparison (Olausson et al.,
+   2024) must be able to state. `llm_calls` now logs every model call with
+   `role` (coder | diagnoser), `step` (generate | sample | repair |
+   diagnose), tokens and latency. The change is a label on an existing call:
+   no prompt, call count, or control-flow change, so the frozen ladder and
+   the "conditions differ only in the feedback step" invariant are untouched.
+
+3. **Per-attempt code was discarded at write time,** which silently
+   falsified state.py's own reproducibility claim that diffs are derivable
+   from consecutive attempts. Only `final_code` survived, so what a diagnosis
+   actually changed was unrecoverable. Attempts are now written in full.
+
+`executor.TIMEOUT_S` is also recorded per run, since it is now benchmark-
+dependent and a scoring parameter that varies between runs must be in the
+record rather than in a script.
+
+**Existing HumanEval+ data: no re-run.** The same three gaps apply to the
+completed 4,920 task-runs, but the consequences differ. Gap 1 is fully
+recoverable — the file-name to (model, rep, condition) mapping is
+deterministic and lossless, and `analyse.py` already relies on it, so
+between-repetition means and standard deviations are computable today. Gaps 2
+and 3 are unrecoverable but affect only secondary analyses: the primary
+outcome (final solve rate, McNemar, bootstrap) needs task_id, condition,
+model, rep and passed, all of which are present, and condition-level cost
+comparison works from task-level totals. Call *counts* are also exactly
+reconstructible from the ladder structure (C1: 1 + iterations; C2-C4: 1 +
+2 x iterations). Re-running 4,920 task-runs to recover a cost decomposition
+and a trajectory diff was judged a poor trade with four weeks remaining.
+Decision: the decomposition and diff analyses are reported on LiveCodeBench
+only, and the granularity limitation is disclosed in Methodology rather than
+worked around.
+
+**Deliverables.** `scripts/export_raw.py` writes three long-format tables
+(`analysis/raw/{task_runs,attempts,llm_calls}.csv`), one row per observation
+and no aggregation, so every statistic in the report is computed downstream
+from them. `tests/test_logging_contract.py` (8 tests, MockLLM, offline)
+asserts the contract: required keys present, repetition index a field,
+attempts raw and code retained, per-call log carrying role and step, C4's
+diagnoser cost non-zero and C1's exactly zero, per-call sums reconciling with
+the task-level totals, and call counts matching the ladder structure. A
+schema nobody checks is a schema that drifts, and drift discovered after a
+multi-hour run costs the run.
+
+Two data-integrity defects surfaced while building the export and are worth
+recording because both would have produced plausible-looking wrong tables
+rather than errors:
+
+- The `benchmark` field postdates the main experiment, so it is null for all
+  4,920 HumanEval+ records. Any groupby on it silently drops the primary
+  results. The exporter normalises it from `benchmark_source`.
+- HumanEval+ (plus) scores live in `rescore/`, not in the run JSONL: the
+  `passed` written at run time is the BASE suite. The export carries `passed`
+  and `passed_plus` as separately named columns rather than one ambiguous
+  `passed`, so an analysis cannot be run against the wrong measure without
+  saying so. Verified: plus merged for 35 runs; between-repetition SDs are
+  0.003-0.034 across conditions and models.
+
+### 2026-08-02 (addendum 3) — rebuilt run confirms the diagnosis; parallelism deferred with a hazard on record
+
+First 45 tasks of `lcb_v2_s1_c0`, against the quarantined `lcb_main_*_c0`
+(189 records, 3 reps):
+
+| | quarantined | rebuilt |
+|---|---|---|
+| `syntax_error` share of attempts | 29.0% | 0.7% (1 of 147) |
+| c0 pass rate | 0.175 | 0.267 |
+| wall time per task (mean) | 89.9s | 14.7s |
+
+Of the 16 always-`syntax_error` tasks, 11 have been reached and 4 now pass
+outright; the rest fail with substantive error classes. The prediction
+recorded above — that the timeout and syntax shares should fall materially if
+the diagnosis was right — holds, so the correction is confirmed rather than
+assumed. Throughput improved ~6x as a side effect of fail-fast per-case
+budgeting, contrary to the expectation that a looser backstop would cost time.
+
+Decision: task-level parallelism remains deferred until the 70B run
+completes. Recorded hazard for whoever implements it: `build()` in
+c2/c3/c4 closes over a single `pending = {"diagnosis": ""}` dict shared by the
+whole compiled graph, and `runner.run` builds ONE graph for all tasks. This is
+correct under sequential execution (each `take_diagnosis` clears it) but is a
+data race under concurrency — one task's diagnosis could be handed to another
+task's Coder. It would not raise; it would silently contaminate C2-C4 with
+cross-task information, violating the diagnoser-information-set manipulation
+that the entire study rests on. Any parallel runner must therefore build a
+graph per worker (or make `pending` thread-local) and ship a concurrency
+isolation test before use. Introducing a new contamination mechanism
+immediately after removing one is not a trade worth making under time
+pressure.
+
+## 2026-08-02 (cont. 2) — LCB 70B rebuilt run complete (945 task-runs, lcb_v2_*)
+
+Instrument checks all pass. `syntax_error` fell from 29.0% of attempts to
+below 0.5%. Repetitions now vary as sampling noise should: c0 17/16/15,
+c1 18/19/17, c2 17/20/19, c3 16/20/17, c4 17/17/19 (SD 0.016-0.033); the
+quarantined run's identical repetition counts are gone. `timeout` is 36.0% of
+attempts, but under a 6s per-case budget it is now a substantive time-limit
+verdict rather than a budget-allocation artefact.
+
+**Results (pass rate, mean +- SD over 3 repetitions, n=63):**
+c0 0.254+-0.016, c1 0.286+-0.016, c2 0.296+-0.024, c3 0.280+-0.033,
+c4 0.280+-0.018.
+
+Paired task-level bootstrap (resampling tasks, 20,000 draws):
+
+| contrast | difference | 95% CI |
+|---|---|---|
+| c1 - c0 (feedback vs none) | +3.2pp | [-0.0, +7.4] |
+| pooled c2-c4 - c1 (diagnosis vs raw traceback) | +0.0pp | [-2.8, +3.2] |
+| pooled c3,c4 - c2 (schema vs free-form) | -1.6pp | [-4.5, +1.1] |
+
+Every interval contains zero. The shape replicates HumanEval+ qualitatively:
+feedback may buy a little, and diagnosis on top of feedback buys nothing.
+
+**Effective sample size is 9, not 63.** 54 of 63 tasks return an identical
+outcome in all 15 condition x repetition cells (41 always fail, 13 always
+pass), so only 9 tasks can discriminate between conditions at all. This is a
+floor/ceiling effect of task difficulty, not a harness defect — verified after
+the instrument was validated. It is decisive for interpretation: a +-2pp
+difference across 63 tasks is one task moving. The pre-declared treatment of
+LCB as a descriptive external-validity probe rather than a powered test is
+therefore not a retreat from a disappointing result but the correct reading of
+the design, and the effective n is reported alongside the nominal one.
+
+NOT reported as a result: pass rates restricted to the 9 varying tasks. That
+subset is defined by having seen the outcomes, so any contrast computed on it
+is post-hoc selection.
+
+**Substantive finding — feedback-channel observability bounds diagnosis.**
+Cross-tabulating the error class a candidate was scored on against the
+feedback it received (c1-c4, all attempts):
+
+| scored as | dominant feedback source |
+|---|---|
+| timeout (n=886) | `binary_examples_pass` 71.1% |
+| assertion_failure (n=1023) | `visible` 81.5% |
+
+The dominant failure mode on LCB is excessive running time (36% of attempts),
+and in 71% of those cases the model was told only that its code "passes all
+examples shown but fails additional tests". It was never informed that the
+problem was speed. The diagnosers in C2-C4 are therefore analysing an
+artifact that does not contain the cause of failure.
+
+This proposes a mechanism for the null rather than merely reporting it: the
+value of root-cause analysis is bounded above by the observability of the
+failure mode through the feedback channel. It complements Huang et al. (2024)
+— they show a model cannot locate its own errors unaided; this shows that even
+with external execution feedback, the channel itself may be blind to the
+operative failure mode. Crucially this analysis rests on ~3,000 attempts, not
+on the 9 discriminating tasks, so it is the best-powered part of the LCB study.
+
+The mechanism makes a testable prediction: if slowness is made observable, the
+repair conditions should improve on time-limited tasks. An exploratory
+observability condition is specified (public-example inputs deterministically
+scaled, timed on the VISIBLE channel only, so no hidden-suite outcome enters
+any prompt and fairness rule 5 holds) but is deliberately NOT scheduled ahead
+of the 8B run and the report draft. Writing time is the binding constraint at
+four weeks out; the extension is contingent on the draft being complete.
+
+**Next: 8B.** Expected pass rate 10-18%, so it will have even fewer than 9
+discriminating tasks and essentially no power for condition contrasts. It is
+run anyway because (a) the 2x2 model x benchmark design was fixed in advance
+and dropping a cell after seeing the 70B result would be post-hoc, and (b) the
+observability analysis depends on the distribution of failure modes and
+feedback types, not on pass rate, so a second model replicates the
+best-powered claim in the study.
+
+## 2026-08-02 (cont. 3) — LCB 8B complete: the 2x2 replicates and the result is not null
+
+Data integrity first. 8B shows c0 = 10/10/10 and c1 = 8/8/8 passes across the
+three repetitions, SD exactly 0.000 — the signature that quarantined the
+previous run. Checked before interpreting: the pass SETS differ between
+repetitions (6/63 tasks change status in each of c0 and c1) and the generated
+programs are byte-distinct in 62-63 of 63 tasks per condition. The equal
+totals are a coincidence of counts, not a fixed outcome. Recording this
+because the surface pattern is indistinguishable from the defect and will look
+alarming to any later reader of the raw numbers.
+
+**Final solve rate, all four cells (mean over 3 repetitions):**
+
+| | c0 | c1 | c2 | c3 | c4 | best |
+|---|---|---|---|---|---|---|
+| HumanEval+ 70B | 0.825 | 0.864 | 0.866 | 0.872 | 0.854 | c3 |
+| HumanEval+ 8B | 0.717 | 0.693 | 0.701 | 0.671 | 0.677 | **c0** |
+| LCB 70B | 0.254 | 0.286 | 0.296 | 0.280 | 0.280 | c2 |
+| LCB 8B | 0.159 | 0.127 | 0.148 | 0.127 | 0.101 | **c0** |
+
+The capability interaction replicates across both benchmarks: with the strong
+model, repair beats cost-matched resampling; with the weak model, resampling
+beats every repair strategy and structured independent RCA is the worst of
+them. This is a finding, not a null.
+
+LCB 8B, paired task-level bootstrap (20,000 draws, resampling tasks):
+c4 - c0 = -5.8pp, 95% CI [-10.6, -1.6] (excludes zero); c1 - c0 = -3.2pp
+[-6.9, -0.0]; c3 - c2 = -2.1pp [-4.8, -0.0]. C4 is significantly worse than
+best-of-k for the weak model.
+
+**Cost per problem solved (total tokens / pass rate):**
+
+| | c0 | c1 | c2 | c3 | c4 |
+|---|---|---|---|---|---|
+| LCB 70B | **10,282** | 13,695 | 27,785 | 27,104 | 24,562 |
+| LCB 8B | **20,054** | 40,527 | 68,391 | 74,806 | 84,311 |
+
+c0 wins on cost-efficiency in every cell. For 8B, C4 costs 2.7x more per task
+and solves 37% fewer problems: 4.2x the tokens per solve. Even where repair
+wins on solve rate (70B), C2 costs 2.7x per solve versus C0. Answering the
+title question in the terms it was posed — per unit of compute, root-cause
+analysis does not pay off in any cell of this design.
+
+**Disclosed asymmetry in the ladder.** Mean LLM calls per task: c0 3.33,
+c1 3.28, c2-c4 5.4-6.4. C0 and C1 are call-matched by construction, but the
+diagnosis conditions spend an extra call per repair iteration and therefore
+run at ~1.6x the call budget. This must be stated prominently, and it
+strengthens rather than weakens the conclusion: the diagnosis conditions fail
+to win despite a 60% larger compute budget. Reporting a diagnosis advantage
+without matching cost is the specific error Olausson et al. (2024) identify;
+here there is no advantage to report even unmatched. Diagnoser calls account
+for 36-42% of tokens in C2-C4, so diagnosis is close to half the spend, not a
+cheap addition.
+
+**Two distinct ceilings, one per model.** 8B: timeout is only 12.9% of
+attempts and assertion_failure 67.8%, with 94.9% of those failures receiving
+concrete `visible` feedback (expression / expected / got). The failure mode is
+fully observable and diagnosis still degrades performance — the binding
+constraint is the model's diagnostic competence, consistent with Huang et al.
+(2024). 70B on LCB: timeout is 36.0% of attempts and 71.1% of those receive
+only the binary "passes all examples, fails additional tests" message — the
+failure mode is invisible to the channel, so the diagnoser is analysing an
+artifact that does not contain the cause. Different mechanisms, each with its
+own evidence, and neither inferred from the other.
+
+Reminder for the write-up: LCB's effective n is 9 (70B) and 13 (8B)
+discriminating tasks out of 63; the condition contrasts remain descriptive.
+The cost-per-solve and error-class/feedback-source analyses rest on thousands
+of attempts and are the well-powered claims.

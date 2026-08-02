@@ -1,0 +1,10 @@
+{
+  "condition": "c2",
+  "n": 164,
+  "offset": 0,
+  "max_iterations": 3,
+  "k": 4,
+  "temperature": 0.6,
+  "model": "llama-3.3-70b-versatile",
+  "timestamp": "2026-07-26T18:01:59"
+}

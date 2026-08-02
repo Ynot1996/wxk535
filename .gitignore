@@ -9,10 +9,28 @@
 *.pdf
 
 # ── Experiment outputs ───────────────────────────
-# Raw run logs are regenerable; commit curated runs manually
+# Exploratory runs (pilots, smoke tests, quarantined data) stay local.
 results/*.jsonl
 results/*.config.json
 !results/.gitkeep
+
+# Report-grade runs ARE committed. The earlier note that raw run logs are
+# "regenerable" was wrong: these are non-deterministic samples from a paid API
+# at a pinned model version, so a re-run produces different data, not the same
+# data. They are the primary evidence for every number in the report and must
+# not exist only on one laptop. JSON compresses well in git; the whole set is a
+# few MB packed.
+!results/main_s*.jsonl
+!results/main_s*.config.json
+!results/main8b_s*.jsonl
+!results/main8b_s*.config.json
+!results/lcb_v2_s*.jsonl
+!results/lcb_v2_s*.config.json
+!results/lcb_v2_8b_s*.jsonl
+!results/lcb_v2_8b_s*.config.json
+
+# Analysis-ready exports: small, and the form every statistic is computed from.
+!analysis/raw/*.csv
 
 # ── Python ───────────────────────────────────────
 __pycache__/

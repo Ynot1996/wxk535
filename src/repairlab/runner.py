@@ -22,6 +22,7 @@ import argparse
 import json
 import os
 import pathlib
+import re
 import time
 from typing import List, Optional, Set
 
@@ -29,6 +30,7 @@ from .conditions import (c0_best_of_k, c1_traceback, c2_selfdiag,
                          c3_self_rca, c4_indep_rca)
 from .data import load_problems as load_humaneval
 from .benchmarks.livecodebench import load_problems as load_livecodebench
+from .executor import TIMEOUT_S
 from .llm import make_llm
 from .state import TaskState
 
@@ -52,8 +54,26 @@ def initial_state(problem: dict, args) -> TaskState:
         condition=args["condition"], max_iterations=args["max_iterations"],
         k=args["k"], temperature=args["temperature"],
         attempts=[], current_code=None, passed=False, iteration=0,
-        total_prompt_tokens=0, total_completion_tokens=0,
+        total_prompt_tokens=0, total_completion_tokens=0, llm_calls=[],
     )
+
+
+_REP_RE = re.compile(r"_s(\d+)(?:_|$)")
+
+
+def parse_rep(run_name: str) -> Optional[int]:
+    """Recover the repetition index from a run name (`..._s2_c3` -> 2).
+
+    The repetition index is the unit the repeated-measures analysis groups on,
+    so it must be a field in every record rather than something an analyst
+    reconstructs from a filename: once files are concatenated into one frame
+    the filename is gone, and a run whose repetition cannot be identified
+    cannot contribute to a between-repetition mean or standard deviation.
+    Parsed by default so existing run-name conventions keep working;
+    overridable with --rep for run names that do not follow it.
+    """
+    m = _REP_RE.search(run_name or "")
+    return int(m.group(1)) if m else None
 
 
 def completed_task_ids(out_path: pathlib.Path) -> Set[str]:
@@ -77,7 +97,8 @@ def run(condition: str, n: int, max_iterations: int = 3, k: int = 4,
         temperature: float = 0.6, offset: int = 0,
         mock_responses: Optional[List[str]] = None,
         run_name: Optional[str] = None,
-        benchmark: str = "humaneval") -> dict:
+        benchmark: str = "humaneval",
+        rep: Optional[int] = None) -> dict:
     llm = make_llm(mock_responses)
     graph = CONDITIONS[condition](llm)
     problems = BENCHMARKS[benchmark](n=n, offset=offset)
@@ -96,6 +117,9 @@ def run(condition: str, n: int, max_iterations: int = 3, k: int = 4,
               "max_iterations": max_iterations, "k": k,
               "temperature": temperature, "benchmark": benchmark,
               "model": os.environ.get("RL_MODEL", "mock"),
+              "run_name": run_name,
+              "rep": rep if rep is not None else parse_rep(run_name),
+              "timeout_s": TIMEOUT_S,
               "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S")}
     config_path = RESULTS_DIR / f"{run_name}.config.json"
     if not config_path.exists():
@@ -136,8 +160,16 @@ def run(condition: str, n: int, max_iterations: int = 3, k: int = 4,
                 "prompt_tokens": final["total_prompt_tokens"],
                 "completion_tokens": final["total_completion_tokens"],
                 "wall_time_s": round(time.time() - t0, 2),
-                "attempts": [{k2: v for k2, v in a.items() if k2 != "code"}
-                             for a in final["attempts"]],
+                # Per-attempt code is retained. It was previously stripped,
+                # which silently falsified state.py's reproducibility claim
+                # that "diffs are derivable offline from the stored code of
+                # consecutive attempts": with only final_code kept, what a
+                # diagnosis actually changed cannot be recovered, and no
+                # amount of later analysis can put it back.
+                "attempts": final["attempts"],
+                # Raw per-call log; prompt_tokens/completion_tokens above are
+                # sums over it and are kept only for convenience.
+                "llm_calls": final["llm_calls"],
                 "final_code": final["current_code"],
             }
             f.write(json.dumps(record) + "\n")
@@ -172,9 +204,13 @@ def main():
     ap.add_argument("--temperature", type=float, default=0.6)
     ap.add_argument("--run-name", default=None)
     ap.add_argument("--benchmark", choices=BENCHMARKS, default="humaneval")
+    ap.add_argument("--rep", type=int, default=None,
+                    help="repetition index; inferred from --run-name (_sN_) "
+                         "when omitted")
     a = ap.parse_args()
     run(a.condition, a.n, a.max_iterations, a.k, a.temperature,
-        offset=a.offset, run_name=a.run_name, benchmark=a.benchmark)
+        offset=a.offset, run_name=a.run_name, benchmark=a.benchmark,
+        rep=a.rep)
 
 
 if __name__ == "__main__":

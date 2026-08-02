@@ -28,6 +28,7 @@ Error taxonomy (from the HIDDEN run; measurement only):
 from __future__ import annotations
 
 import doctest
+import os
 import re
 import subprocess
 import sys
@@ -36,7 +37,25 @@ import time
 from dataclasses import dataclass
 from typing import List, Tuple
 
-TIMEOUT_S = 15
+# Hard backstop for the whole scoring program (infinite loops, runaway memory).
+#
+# This is NOT the time limit a candidate is judged against. For HumanEval+ the
+# two coincide: its suites are small, so the whole-program budget is effectively
+# per-case and 15s has been used for every completed main-experiment run — do
+# not change the default, it would invalidate cross-run comparability.
+#
+# LiveCodeBench suites are one to two orders of magnitude larger, so a
+# whole-program budget there measures case count rather than candidate speed.
+# The per-case budget lives inside the LCB check() itself
+# (benchmarks/livecodebench.PER_CASE_TIMEOUT_S); this value only has to be
+# loose enough not to pre-empt it, and is raised for LCB runs via the env var
+# below (set in scripts/lcb_main_run.sh) so the HumanEval path is untouched.
+TIMEOUT_S = int(os.environ.get("REPAIRLAB_TIMEOUT_S", "15"))
+
+# Raised inside the LCB hidden harness when one test case exceeds its budget.
+# Reported as `timeout` rather than `exception:...` so the error taxonomy means
+# the same thing on both benchmarks.
+_PER_CASE_TIMEOUT_MARKER = "RepairLabCaseTimeoutError"
 
 HIDDEN_HARNESS = """\
 {code}
@@ -52,6 +71,8 @@ _EXC_RE = re.compile(r"^(\w+(?:Error|Exception|Warning|Interrupt))\b", re.M)
 
 def classify_error(stderr: str, timed_out: bool) -> str:
     if timed_out:
+        return "timeout"
+    if _PER_CASE_TIMEOUT_MARKER in stderr:
         return "timeout"
     if "SyntaxError" in stderr or "IndentationError" in stderr:
         return "syntax_error"

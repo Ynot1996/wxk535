@@ -155,20 +155,134 @@ def _build_prompt(question_content: str, starter_code: str,
     return "\n".join(lines)
 
 
+# Per-case wall budget for the hidden suite (seconds).
+#
+# LCB is competitive programming: a solution that is too slow is genuinely
+# wrong, so a time-limit verdict is legitimate evidence and must be preserved.
+# What is NOT legitimate is charging one budget to the WHOLE private suite, as
+# a HumanEval-calibrated whole-program timeout does: under that scheme a task
+# with many private cases exhausts the budget through case count rather than
+# through any property of the candidate, so `timeout` stops being a statement
+# about the code and becomes a statement about the instrument. In the
+# contaminated lcb_main run, 73% of timeout attempts had passed every visible
+# example, which is the signature of exactly that confound.
+#
+# Budgeting per case restores the intended meaning (this candidate is too slow
+# on this input) and matches LCB's own per-test convention. The loop fails fast
+# on the first breach: the verdict is already decided, and stopping there caps
+# the cost of a slow candidate at one budget instead of TIMEOUT_S.
+PER_CASE_TIMEOUT_S = 6.0
+
+# Above this repr() size the readable-literal encoding is skipped for the
+# pickle one. Purely an encoding/performance boundary: both branches are
+# value-exact and validated at build time, so this cannot affect any score.
+LITERAL_MAX_BYTES = 64 * 1024
+
+_CHECK_TMPL = '''\
+import ast as _ast, base64 as _b64, pickle as _pickle
+import signal as _signal, zlib as _zlib
+{cases_binding}
+
+_PER_CASE_S = {per_case!r}
+
+
+class RepairLabCaseTimeoutError(Exception):
+    """Per-case wall-clock budget exceeded (executor maps this to `timeout`)."""
+
+
+def _rl_on_alarm(_sig, _frm):
+    raise RepairLabCaseTimeoutError(
+        "candidate exceeded " + repr(_PER_CASE_S) + "s on a single test case")
+
+
+try:
+    _signal.signal(_signal.SIGALRM, _rl_on_alarm)
+    _RL_TIMER = True
+except (AttributeError, ValueError):
+    _RL_TIMER = False           # no SIGALRM (non-Unix): fall back to no budget
+
+
+def check(candidate):
+    for _args, _expected in _CASES:
+        if _RL_TIMER:
+            _signal.setitimer(_signal.ITIMER_REAL, _PER_CASE_S)
+        try:
+            _got = candidate(*_args)
+        finally:
+            if _RL_TIMER:
+                _signal.setitimer(_signal.ITIMER_REAL, 0)
+        assert _got == _expected, (
+            "input=" + repr(_args)
+            + " expected=" + repr(_expected)
+            + " got=" + repr(_got)
+        )
+'''
+
+_EMPTY_CHECK = "def check(candidate):\n    pass  # no private tests parsed\n"
+
+# Mirrors executor.HIDDEN_HARNESS's tail so the build-time compile check also
+# catches a check() source that could swallow the trailing call line.
+_CHECK_PROBE = "{test}\n\ncheck(lambda *a, **k: None)\n"
+
+
+def _encode_cases(cases: List[Tuple[tuple, object]]) -> str:
+    """-> a source line binding `_CASES` to `cases`.
+
+    INVARIANT (regression guard, 2026-08-02): every byte derived from the test
+    data is carried inside a SINGLE string literal produced by repr(). repr()
+    of a str is always a valid Python string literal regardless of content, so
+    braces, quotes, backslashes and newlines in a test value can no longer
+    reach the parser as bare source text.
+
+    The previous implementation interpolated repr(args)/repr(expected) into a
+    *nested* f-string used as the assert message. Any expected value whose repr
+    contained '{' or a quote character produced a check() that failed to
+    compile, so the task was scored syntax_error for every candidate — a
+    harness artefact indistinguishable from a model failure, and constant
+    across repetitions (it manufactured false run-to-run agreement). 16 of the
+    63 call-based LCB tasks were affected; see docs/planning/experiment_log.md.
+
+    The ast.literal_eval path is preferred because the payload stays readable
+    for debugging; the base64+pickle branch covers the residual cases
+    literal_eval cannot round-trip (e.g. float('inf'), float('nan')). Both are
+    validated at build time, so an unrepresentable payload is caught here
+    rather than at scoring time.
+
+    Payloads above LITERAL_MAX_BYTES skip the literal path entirely. LCB
+    private suites reach multiple megabytes, and ast.literal_eval on a literal
+    that size costs seconds per task — paid on every load, in every condition,
+    in every repetition, for no scientific benefit (the readability argument
+    only applies to payloads a human would actually read). pickle is exact and
+    linear, so the large-payload branch is both faster and stricter.
+    """
+    if len(cases) * 64 <= LITERAL_MAX_BYTES:      # cheap pre-filter
+        literal = repr(cases)
+        if len(literal) <= LITERAL_MAX_BYTES:
+            try:
+                if ast.literal_eval(literal) == cases:
+                    return f"_CASES = _ast.literal_eval({literal!r})"
+            except (ValueError, SyntaxError, MemoryError, RecursionError):
+                pass
+    blob = base64.b64encode(zlib.compress(pickle.dumps(cases))).decode("ascii")
+    decoded = pickle.loads(zlib.decompress(base64.b64decode(blob)))
+    if decoded != cases:                          # build-time exactness check
+        raise ValueError("test-case payload did not round-trip")
+    return f"_CASES = _pickle.loads(_zlib.decompress(_b64.b64decode({blob!r})))"
+
+
 def _build_check(private_cases: List[Tuple[tuple, object]]) -> str:
     """A `check(candidate)` function, source-compatible with executor.py's
     HIDDEN_HARNESS (`check({entry_point})` where entry_point is a bound
-    method expression, e.g. 'Solution().twoSum')."""
-    body = ["def check(candidate):"]
+    method expression, e.g. 'Solution().twoSum').
+
+    Data-driven rather than code-generated: the cases are a runtime value
+    iterated by a fixed loop, so the emitted source is the same shape for
+    every task and its compilability does not depend on the test data.
+    """
     if not private_cases:
-        body.append("    pass  # no private tests parsed for this task")
-    for args, expected in private_cases:
-        body.append(f"    _got = candidate(*{args!r})")
-        body.append(
-            f"    assert _got == {expected!r}, "
-            f"f'input={args!r} expected={expected!r} got=' + repr(_got)"
-        )
-    return "\n".join(body)
+        return _EMPTY_CHECK
+    return _CHECK_TMPL.format(cases_binding=_encode_cases(private_cases),
+                              per_case=PER_CASE_TIMEOUT_S)
 
 
 def _to_task(row: Dict) -> Optional[Dict]:
@@ -186,12 +300,25 @@ def _to_task(row: Dict) -> Optional[Dict]:
         return None                                   # unparseable test cases
     if not private:
         return None                                   # nothing to score against
+
+    check_src = _build_check(private)
+    # HARNESS INVARIANT: a task enters the study only if its scoring program is
+    # known to compile. Without this, a harness-side compile failure is scored
+    # as the candidate's syntax_error, which is a measurement artefact that
+    # cannot be distinguished from a model failure post hoc. Dropping the task
+    # is the conservative choice: it shrinks n (recorded, reportable) instead
+    # of silently injecting deterministic false negatives into every condition.
+    try:
+        compile(_CHECK_PROBE.format(test=check_src), "<lcb-check>", "exec")
+    except SyntaxError:
+        return None
+
     return {
         "task_id": f"lcb/{row.get('question_id', row.get('question_title'))}",
         "prompt": _build_prompt(row.get("question_content", ""), starter,
                                 public, method_name),
         "entry_point": entry_point,
-        "test": _build_check(private),
+        "test": check_src,
         "source": "livecodebench",
     }
 

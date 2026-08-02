@@ -13,10 +13,23 @@
 set -e
 set -a; source .env; set +a
 
+# Whole-program backstop, NOT the time limit candidates are judged against.
+# LCB candidates are judged per test case inside the hidden harness
+# (benchmarks/livecodebench.PER_CASE_TIMEOUT_S = 6s, LCB's own convention);
+# this value only needs to be loose enough not to pre-empt that budget.
+# HumanEval+ keeps the 15s default used by every completed main-experiment run,
+# because it is unset outside this script.
+export REPAIRLAB_TIMEOUT_S=120
+
+# Run-name generation is versioned. The runner resumes by run-name, so reusing
+# the lcb_main_* prefix would silently skip all 63 tasks and re-report the
+# contaminated 2026-07-31 results as if they were a fresh run. lcb_v2_* is a
+# distinct namespace: the old files stay on disk as the quarantined record the
+# harness audit is computed from, and are never mixed into analysis.
 case "${1:-70b}" in
-  70b) export RL_MODEL=llama-3.3-70b-versatile; PREFIX=lcb_main ;;
-  8b)  export RL_MODEL=llama-3.1-8b-instant;    PREFIX=lcb_main8b ;;
-  *)   export RL_MODEL="$1";                    PREFIX="lcb_main_$(echo "$1" | tr -c 'a-zA-Z0-9' '_')" ;;
+  70b) export RL_MODEL=llama-3.3-70b-versatile; PREFIX=lcb_v2 ;;
+  8b)  export RL_MODEL=llama-3.1-8b-instant;    PREFIX=lcb_v2_8b ;;
+  *)   export RL_MODEL="$1";                    PREFIX="lcb_v2_$(echo "$1" | tr -c 'a-zA-Z0-9' '_')" ;;
 esac
 
 echo ">>> LCB main | model: $RL_MODEL | run prefix: $PREFIX"
