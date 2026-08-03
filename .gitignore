@@ -45,4 +45,13 @@ venv/
 # ── OS / editor cruft ────────────────────────────
 .DS_Store
 .idea/
-.vscode/
+# Note the trailing /* : git cannot re-include a file whose parent DIRECTORY
+# is excluded, so `.vscode/` followed by a negation silently does nothing.
+.vscode/*
+# Editor config IS committed: the build recipe and PDF-preview settings are
+# part of how this document is produced, not personal preference.
+!.vscode/settings.json
+
+# ── LaTeX build artefacts ────────────────────────
+report/build/
+*.synctex.gz

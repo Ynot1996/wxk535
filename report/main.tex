@@ -1,0 +1,104 @@
+% =====================================================================
+%  When Does Root-Cause Analysis Pay Off?
+%  A Controlled Study of Feedback Strategies in Multi-Agent Code Repair
+%
+%  Wen-Teng (Tony) Kang — MSc Computer Science (Conversion)
+%  University of Birmingham, 2025/26 — Supervisor: Dr. Chen Tao
+%
+%  Build:  latexmk -pdf main.tex      (or just save in VS Code)
+%  Clean:  latexmk -C
+% =====================================================================
+\documentclass[11pt,a4paper]{report}
+
+% ---------- layout ----------
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{parskip}
+
+% ---------- language & fonts ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[british]{babel}      % British spelling conventions
+\usepackage{lmodern}
+\usepackage{microtype}
+
+% ---------- maths & units ----------
+\usepackage{amsmath,amssymb}
+% siunitx deliberately not used: the document needs a handful of formatted
+% numbers, not a unit system, and avoiding it lets the thesis build on a
+% minimal TeX installation (BasicTeX) as well as a full one.
+
+% ---------- tables & figures ----------
+\usepackage{booktabs}
+\usepackage{graphicx}
+% Figures are produced by scripts/plot_results.py and live in analysis/.
+% They are referenced from there directly so the report can never drift from
+% the data: re-running the plotting script updates the thesis.
+\graphicspath{{../analysis/}{figures/}}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+\usepackage{multirow}
+\usepackage{longtable}
+
+% ---------- code listings ----------
+\usepackage{listings}
+\usepackage{xcolor}
+\definecolor{codebg}{gray}{0.96}
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebg},
+  breaklines=true,
+  frame=single,
+  framerule=0pt,
+  numbers=none,
+  showstringspaces=false,
+  captionpos=b,
+}
+
+% ---------- citations ----------
+% natbib + a numeric style; switch to authoryear if the school prefers Harvard.
+\usepackage[numbers,sort&compress]{natbib}
+\bibliographystyle{unsrtnat}
+
+% ---------- cross-references (load last) ----------
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+% ---------- convenience macros ----------
+\newcommand{\condzero}{C0}
+\newcommand{\condone}{C1}
+\newcommand{\condtwo}{C2}
+\newcommand{\condthree}{C3}
+\newcommand{\condfour}{C4}
+
+% The title page is laid out explicitly in frontmatter.tex rather than via
+% \maketitle, because the school prescribes which fields must appear.
+
+\begin{document}
+
+% ---------- front matter: roman numerals, not counted in the page limit ----------
+\pagenumbering{roman}
+\input{frontmatter}
+
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+
+% ---------- body: arabic numerals restart at 1 ----------
+\pagenumbering{arabic}
+
+\input{introduction}
+\input{background}
+\input{methodology}
+\input{results}
+\input{discussion}
+\input{conclusion}
+
+\bibliography{references}
+
+\appendix
+\input{appendix}
+
+\end{document}

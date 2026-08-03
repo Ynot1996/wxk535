@@ -1,0 +1,63 @@
+{
+  // ---------------------------------------------------------------
+  // LaTeX Workshop — build, preview, editor<->PDF navigation
+  // ---------------------------------------------------------------
+  "latex-workshop.latex.recipes": [
+    { "name": "latexmk", "tools": ["latexmk"] }
+  ],
+  "latex-workshop.latex.tools": [
+    {
+      "name": "latexmk",
+      "command": "latexmk",
+      "args": [
+        "-pdf", "-synctex=1", "-interaction=nonstopmode",
+        "-file-line-error", "-outdir=build", "%DOC%"
+      ],
+      "env": {}
+    }
+  ],
+
+  // Rebuild on SAVE, not on every keystroke. onFileChange recompiles
+  // constantly and makes a long document unusable.
+  "latex-workshop.latex.autoBuild.run": "onSave",
+  "latex-workshop.latex.outDir": "%DIR%/build",
+
+  // PDF opens in a VS Code tab so it can sit split beside the source.
+  "latex-workshop.view.pdf.viewer": "tab",
+
+  // Keep aux clutter out of the way.
+  "latex-workshop.latex.autoClean.run": "onBuilt",
+  "latex-workshop.latex.clean.fileTypes": [
+    "*.aux", "*.bbl", "*.blg", "*.lof", "*.lot", "*.out", "*.toc",
+    "*.fls", "*.fdb_latexmk", "*.synctex.gz"
+  ],
+
+  // LaTeX warns constantly; only errors should interrupt writing.
+  "latex-workshop.message.error.show": true,
+  "latex-workshop.message.warning.show": false,
+
+  // ---------------------------------------------------------------
+  // Writing ergonomics
+  // ---------------------------------------------------------------
+  "[latex]": {
+    "editor.wordWrap": "on",
+    "editor.rulers": [80],
+    // Soft-wrap only. Auto-reflowing paragraphs creates enormous diffs and
+    // makes git history useless for prose.
+    "editor.formatOnSave": false,
+    "editor.suggest.showWords": false
+  },
+
+  // ---------------------------------------------------------------
+  // Python (the experiment substrate)
+  // ---------------------------------------------------------------
+  "python.analysis.extraPaths": ["src"],
+  "python.testing.pytestArgs": ["tests"],
+  "python.testing.pytestEnabled": true,
+
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/.pytest_cache": true,
+    "report/build": true
+  }
+}
