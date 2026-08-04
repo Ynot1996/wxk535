@@ -17797,11 +17797,5 @@ smoke_c4,exploratory,llama-3.3-70b-versatile,humaneval,,c4,HumanEval/127,2,0,ass
 smoke_c4,exploratory,llama-3.3-70b-versatile,humaneval,,c4,HumanEval/127,3,0,assertion_failure,,1,539,0.05321764945983887,
 smoke_c4,exploratory,llama-3.3-70b-versatile,humaneval,,c4,HumanEval/128,0,1,,,0,0,0.03603696823120117,
 smoke_c4,exploratory,llama-3.3-70b-versatile,humaneval,,c4,HumanEval/129,0,1,,,0,0,4.768038034439087,
-t_c0,exploratory,mock,humaneval,,c0,HumanEval/0,0,0,assertion_failure,,0,0,0.036128997802734375,
-t_c0,exploratory,mock,humaneval,,c0,HumanEval/0,1,1,,,0,0,0.03478097915649414,
-t_resume,exploratory,llama-3.3-70b-versatile,humaneval,,c0,HumanEval/0,0,1,,,0,0,0.029484033584594727,
-t_resume,exploratory,llama-3.3-70b-versatile,humaneval,,c0,HumanEval/1,0,0,name_error,visible,0,0,0.035243988037109375,
-t_resume,exploratory,llama-3.3-70b-versatile,humaneval,,c0,HumanEval/2,0,0,name_error,visible,0,0,0.03632688522338867,
-t_resume_trunc,exploratory,llama-3.3-70b-versatile,humaneval,,c0,HumanEval/0,0,1,,,0,0,0.029458999633789062,
-t_resume_trunc,exploratory,llama-3.3-70b-versatile,humaneval,,c0,HumanEval/1,0,0,name_error,visible,0,0,0.03497433662414551,
-t_resume_trunc,exploratory,llama-3.3-70b-versatile,humaneval,,c0,HumanEval/2,0,0,name_error,visible,0,0,0.03660106658935547,
+t_c0,exploratory,mock,humaneval,,c0,HumanEval/0,0,0,assertion_failure,visible,0,0,0.04767131805419922,135
+t_c0,exploratory,mock,humaneval,,c0,HumanEval/0,1,1,,,0,0,0.013751983642578125,267

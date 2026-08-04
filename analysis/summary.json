@@ -5215,5 +5215,135 @@
         ]
       }
     }
-  }
+  },
+  "capability_interaction": [
+    {
+      "contrast": "c1-c0",
+      "diff_main": 0.0412,
+      "diff_main8b": -0.0206,
+      "did": 0.0617,
+      "ci95": [
+        0.0144,
+        0.1091
+      ],
+      "excludes_zero": true,
+      "n_tasks": [
+        162,
+        162
+      ],
+      "stratum": "HumanEval+"
+    },
+    {
+      "contrast": "c2-c0",
+      "diff_main": 0.0412,
+      "diff_main8b": -0.0103,
+      "did": 0.0514,
+      "ci95": [
+        0.0021,
+        0.1008
+      ],
+      "excludes_zero": true,
+      "n_tasks": [
+        162,
+        162
+      ],
+      "stratum": "HumanEval+"
+    },
+    {
+      "contrast": "c3-c0",
+      "diff_main": 0.0473,
+      "diff_main8b": -0.0473,
+      "did": 0.0947,
+      "ci95": [
+        0.0453,
+        0.1481
+      ],
+      "excludes_zero": true,
+      "n_tasks": [
+        162,
+        162
+      ],
+      "stratum": "HumanEval+"
+    },
+    {
+      "contrast": "c4-c0",
+      "diff_main": 0.0288,
+      "diff_main8b": -0.0391,
+      "did": 0.0679,
+      "ci95": [
+        0.0185,
+        0.1173
+      ],
+      "excludes_zero": true,
+      "n_tasks": [
+        162,
+        162
+      ],
+      "stratum": "HumanEval+"
+    },
+    {
+      "contrast": "c1-c0",
+      "diff_lcb_v2": 0.0317,
+      "diff_lcb_v2_8b": -0.0317,
+      "did": 0.0635,
+      "ci95": [
+        0.0159,
+        0.1164
+      ],
+      "excludes_zero": true,
+      "n_tasks": [
+        63,
+        63
+      ],
+      "stratum": "LiveCodeBench"
+    },
+    {
+      "contrast": "c2-c0",
+      "diff_lcb_v2": 0.0423,
+      "diff_lcb_v2_8b": -0.0106,
+      "did": 0.0529,
+      "ci95": [
+        -0.0106,
+        0.1217
+      ],
+      "excludes_zero": false,
+      "n_tasks": [
+        63,
+        63
+      ],
+      "stratum": "LiveCodeBench"
+    },
+    {
+      "contrast": "c3-c0",
+      "diff_lcb_v2": 0.0265,
+      "diff_lcb_v2_8b": -0.0317,
+      "did": 0.0582,
+      "ci95": [
+        -0.0053,
+        0.127
+      ],
+      "excludes_zero": false,
+      "n_tasks": [
+        63,
+        63
+      ],
+      "stratum": "LiveCodeBench"
+    },
+    {
+      "contrast": "c4-c0",
+      "diff_lcb_v2": 0.0265,
+      "diff_lcb_v2_8b": -0.0582,
+      "did": 0.0847,
+      "ci95": [
+        0.0317,
+        0.1481
+      ],
+      "excludes_zero": true,
+      "n_tasks": [
+        63,
+        63
+      ],
+      "stratum": "LiveCodeBench"
+    }
+  ]
 }

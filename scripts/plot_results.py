@@ -276,7 +276,7 @@ def main():
             "solve_rate_sd", "per_rep", "tokens_per_task", "tokens_per_solve",
             "calls_per_task", "diagnoser_token_share"]
     with open(OUT / "results_summary.csv", "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=cols)
+        w = csv.DictWriter(f, fieldnames=cols, lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
 

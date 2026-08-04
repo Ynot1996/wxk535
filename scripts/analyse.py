@@ -216,6 +216,59 @@ def bootstrap_diff(runs, model, a, b, key="passed", n_boot=2000, seed=0):
             "excludes_zero": bool(lo > 0 or hi < 0), "n_tasks": len(tasks)}
 
 
+
+# --------------------------------------------------- difference-in-differences
+def diff_in_diff(runs, ns_a, ns_b, cond_a, cond_b, key="passed",
+                 n_boot=5000, seed=3):
+    """RQ3's pre-specified boundary-condition analysis.
+
+    Returns the difference between two paired contrasts -- (cond_b - cond_a)
+    measured under namespace ns_a, minus the same contrast under ns_b. With
+    ns_a/ns_b as the two models this is the capability interaction; with the two
+    benchmark namespaces it is the benchmark interaction.
+
+    Reporting the two contrasts separately and observing that their signs differ
+    is not a test that they differ. The interval below is, and it is bootstrapped
+    over TASKS independently within each stratum, because the two strata do not
+    share a task set.
+    """
+    def per_task(ns, cond):
+        out = defaultdict(list)
+        for (mo, rep, c), (recs, plus) in runs.items():
+            if mo != ns or c != cond:
+                continue
+            for t, r in recs.items():
+                v = bool(r["passed"]) if key == "passed" else plus.get(t)
+                if v is not None:
+                    out[t].append(v)
+        return {t: sum(v) / len(v) for t, v in out.items()}
+
+    A1, B1 = per_task(ns_a, cond_a), per_task(ns_a, cond_b)
+    A2, B2 = per_task(ns_b, cond_a), per_task(ns_b, cond_b)
+    t1 = sorted(set(A1) & set(B1))
+    t2 = sorted(set(A2) & set(B2))
+    if not t1 or not t2:
+        return None
+
+    def contrast(A, B, tasks):
+        return sum(B[t] - A[t] for t in tasks) / len(tasks)
+
+    d1, d2 = contrast(A1, B1, t1), contrast(A2, B2, t2)
+    rng = random.Random(seed)
+    boots = []
+    for _ in range(n_boot):
+        s1 = [t1[rng.randrange(len(t1))] for _ in t1]
+        s2 = [t2[rng.randrange(len(t2))] for _ in t2]
+        boots.append(contrast(A1, B1, s1) - contrast(A2, B2, s2))
+    boots.sort()
+    lo, hi = boots[int(0.025 * n_boot)], boots[int(0.975 * n_boot) - 1]
+    return {"contrast": f"{cond_b}-{cond_a}",
+            f"diff_{ns_a}": round(d1, 4), f"diff_{ns_b}": round(d2, 4),
+            "did": round(d1 - d2, 4), "ci95": [round(lo, 4), round(hi, 4)],
+            "excludes_zero": bool(lo > 0 or hi < 0),
+            "n_tasks": [len(t1), len(t2)]}
+
+
 # ------------------------------------------------------------ pass@budget
 def pass_at_budget(runs, model, n_points=40):
     curves = {}
@@ -306,6 +359,30 @@ def main(prefix_filter=None):
                 f"{mp['p_value'] if mp else 'n/a'} | "
                 f"{bp['diff'] if bp else 'n/a'} "
                 f"| {bp['ci95'] if bp else 'n/a'} |")
+        lines.append("")
+
+    # RQ3: capability interaction within each benchmark stratum, using the
+    # plus-scored outcome on HumanEval+ and the hidden-suite verdict on LCB.
+    dids = []
+    for big, small, key, label in [("main", "main8b", "plus", "HumanEval+"),
+                                   ("lcb_v2", "lcb_v2_8b", "passed", "LiveCodeBench")]:
+        if big not in {k[0] for k in runs} or small not in {k[0] for k in runs}:
+            continue
+        for a, b in [("c0", "c1"), ("c0", "c2"), ("c0", "c3"), ("c0", "c4")]:
+            d = diff_in_diff(runs, big, small, a, b, key)
+            if d:
+                d["stratum"] = label
+                dids.append(d)
+    summary["capability_interaction"] = dids
+    if dids:
+        lines += ["## RQ3 --- capability interaction (difference-in-differences)", "",
+                  "| stratum | contrast | 70B | 8B | DiD | 95% CI | excl. 0 |",
+                  "|---|---|---|---|---|---|---|"]
+        for d in dids:
+            k70 = [v for k, v in d.items() if k.startswith("diff_") and "8b" not in k][0]
+            k8 = [v for k, v in d.items() if k.startswith("diff_") and "8b" in k][0]
+            lines.append(f"| {d['stratum']} | {d['contrast']} | {k70:+.4f} | {k8:+.4f} "
+                         f"| {d['did']:+.4f} | {d['ci95']} | {'yes' if d['excludes_zero'] else 'no'} |")
         lines.append("")
 
     (OUT / "summary.json").write_text(json.dumps(summary, indent=2))

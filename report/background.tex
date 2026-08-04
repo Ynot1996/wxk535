@@ -1,5 +1,203 @@
 % !TEX root = main.tex
+%
+% Chapter 2 — Background and Related Work
+%
+% Draft 1, 2026-08-03. Target length ~5 pages. This chapter is not a survey; it
+% exists to establish exactly one thing: that the question the dissertation asks
+% has not been answered, and why the existing evidence cannot answer it.
+
 \chapter{Background and Related Work}
 \label{ch:background}
 
-% TODO
+This chapter has a narrow job. It is not a survey of language models for code,
+of which several already exist~\cite{dong_survey_2025, liu_large_2025}. It sets
+out the two lines of work that meet in this dissertation --- an optimistic line
+that adds diagnostic reasoning to repair loops, and a sceptical line that
+questions whether such additions survive proper controls --- and identifies the
+specific question that neither has answered.
+
+\section{Code generation and the repair loop}
+
+Program synthesis from natural-language specifications became practically
+useful with large language models trained on code, and HumanEval was introduced
+alongside Codex as the benchmark for
+it~\cite{chen_evaluating_2021}; MBPP followed with a similar
+format~\cite{austin_program_2021}. Both evaluate a single sampled program
+against a small test suite.
+
+Single-shot generation is limited by a simple fact: the model receives no
+signal about whether its output is correct. The natural remedy is to close the
+loop. A candidate is executed, and if it fails, the failure is fed back and a
+revised candidate requested. This generate--execute--repair cycle is now the
+standard architecture, and it is the pipeline this dissertation holds fixed
+while varying one step within it.
+
+Two families of technique operate inside that loop, and they consume compute in
+different ways. The first is \emph{resampling}: draw several independent
+candidates and keep one that passes. AlphaCodium's flow-engineering
+approach~\cite{ridnik_code_2024} and the general practice of reporting
+pass@$k$ both rest on the observation that a model which fails on one draw
+often succeeds on another. The second is \emph{repair}: use the failure to
+inform the next attempt. The distinction matters because the two are
+substitutes for the same budget --- a point that recurs throughout this
+chapter and motivates the control condition of Section~\ref{sec:ladder}.
+
+\section{The optimistic line: self-correction and refinement}
+
+A substantial body of work reports that models improve their own outputs when
+prompted to critique them. Self-Refine~\cite{madaan_self-refine_2023} has a
+model generate, criticise and revise iteratively without any external signal.
+Reflexion~\cite{shinn_reflexion_2023} adds verbal reinforcement, maintaining a
+memory of reflections across attempts. In the code-specific setting,
+Self-Debugging teaches models to explain their generated code line by line
+before repairing it~\cite{chen_teaching_2023}, and
+Self-Edit~\cite{zhang_self-edit_2023} uses execution results to guide
+post-generation editing. Du et al.~\cite{du_improving_2023} report gains from
+multi-agent debate, in which several model instances critique one another.
+
+The shared premise is that articulating what went wrong improves what happens
+next. Conditions C2 and C3 of this study instantiate that premise directly: C2
+as free-form reflection in the Self-Refine and Reflexion tradition, C3 as the
+same step constrained to a fixed root-cause schema.
+
+\section{Multi-agent decomposition and root-cause analysis}
+
+A second strand distributes the work across specialised roles rather than
+asking one model to do everything. General frameworks such as
+MetaGPT~\cite{hong_metagpt_2024}, ChatDev~\cite{qian_chatdev_2024} and
+AutoGen~\cite{wu_autogen_2023} assign software-engineering personas to separate
+model instances. In the repair setting specifically,
+AgentCoder~\cite{huang_agentcoder_2024} separates a programmer agent from a
+test-designer and a test-executor, and MapCoder~\cite{islam_mapcoder_2024}
+organises retrieval, planning, coding and debugging as distinct agents.
+
+Most directly relevant here is the recent turn towards explicit \emph{root-cause
+analysis}. TraceCoder~\cite{huang_tracecoder_2026} augments repair with
+reasoning over execution traces to locate the underlying fault rather than the
+symptom; Ashrafi et al.~\cite{ashrafi_enhancing_2025} report improvements from
+structured diagnostic prompting; CodeCoR~\cite{pan_codecor_2025} adds
+self-reflective quality checks between agents. The underlying intuition is
+borrowed from human debugging practice: identify the cause, then apply a
+minimal correction.
+
+This is the intuition condition C4 tests. Its design deliberately mirrors the
+architecture these systems share --- a diagnoser that is separate from the
+writer and sees the failing artefact rather than the reasoning that produced it
+--- while holding everything else in the loop constant.
+
+It is worth noting what these systems have in common besides their
+architecture. Each is presented as a system, evaluated end-to-end against
+simpler pipelines. That is a legitimate way to demonstrate that a system works.
+It is not a way to determine \emph{which of its components} is responsible, or
+whether the same compute spent differently would have done as well.
+
+\section{The sceptical line}
+
+Running against the optimistic results is a smaller but methodologically pointed
+literature.
+
+Huang et al.~\cite{huang_large_2024} show that large language models cannot
+reliably correct their own reasoning without external feedback: when the model
+has no way to tell whether an answer is wrong, self-correction degrades
+performance as often as it improves it. Reported gains, they argue, frequently
+depend on an oracle telling the model when to stop --- a signal unavailable in
+deployment.
+
+Olausson et al.~\cite{olausson_is_2024} make the cost argument for code
+specifically. Self-repair yields modest gains at best, and those gains largely
+evaporate when the comparison is made at matched inference cost: the tokens
+spent on critique and revision, spent instead on additional independent samples,
+buy about as much. Their conclusion is not that repair never works but that the
+literature's baselines are too weak to establish that it does.
+
+Kamoi et al.~\cite{kamoi_when_2024} generalise this into a methodological
+critique. Surveying self-correction research, they identify recurring design
+faults: comparisons in which conditions receive unequal information, feedback
+derived from the evaluation oracle itself, confounds between the intervention
+and incidental differences such as context length, and the treatment of repeated
+runs as independent samples. Their contribution is effectively a checklist of
+what a fair comparison must control.
+
+That checklist is the design specification for the present study. Each of the
+five fairness rules in Section~\ref{sec:fairness} answers one of these faults,
+and each is enforced in code rather than by convention.
+
+\section{Evaluation validity}
+
+A comparison is only as trustworthy as the instrument that scores it, and the
+benchmark literature has repeatedly found the instruments wanting.
+
+Liu et al.~\cite{liu_is_2023} demonstrated that HumanEval's test suites are weak
+enough that incorrect programs pass at a non-trivial rate, and released
+HumanEval+ with substantially expanded test inputs; measured properly, reported
+pass rates fall. Their result is the reason this study rescores every HumanEval
+outcome against the hardened suite rather than the original.
+
+Two further concerns motivate the second stratum. HumanEval's tasks are short,
+self-contained and, having been public since 2021, plausibly present in training
+data. LiveCodeBench~\cite{jain_livecodebench_2024} addresses contamination by
+dating problems by release and evaluating models only on problems published
+after their training cutoff; its competitive-programming tasks are also
+substantially harder and impose genuine efficiency requirements.
+BigCodeBench~\cite{zhuo_bigcodebench_2025} pursues realism through complex
+library usage, and SWE-bench~\cite{jimenez_swe-bench_2024} through
+repository-scale issue resolution. A SWE-bench Lite subset was proposed as a
+third stratum and placed outside the confirmed core scope; the reason is given
+in Section~\ref{sec:benchmarks-swe}.
+
+A less-discussed aspect of evaluation validity becomes central in
+Chapter~\ref{ch:results}. A benchmark supplies not only the tasks and the
+verdict but, in a repair loop, the material from which feedback is constructed.
+Two benchmarks of equal difficulty may differ sharply in how informative their
+failures are --- and a method whose value depends on feedback content will then
+appear to differ in effectiveness for reasons that have nothing to do with the
+method.
+
+\section{Self-adaptive systems}
+
+The project's original framing drew on self-adaptive software, where the MAPE-K
+reference model --- monitor, analyse, plan, execute over shared
+knowledge~\cite{kephart_vision_2003, de_lemos_software_2013} --- describes
+systems that reconfigure themselves at run time in response to observed
+conditions. A repair loop maps onto that model naturally: execution monitors,
+diagnosis analyses, the repair prompt plans, generation executes.
+
+The framing was narrowed early in the project (Section~\ref{sec:disc-rq4}
+explains why the narrowing now looks fortunate). It survives here as motivation
+rather than method: an adaptive controller that selects a repair strategy at run
+time requires empirical knowledge of which strategy is preferable under which
+conditions, and that knowledge does not yet exist. Supplying part of it is the
+purpose of this study.
+
+\section{The gap}
+
+The two lines of literature do not directly contradict one another, because they
+answer different questions. The optimistic line establishes that repair
+pipelines incorporating diagnosis outperform simpler pipelines. The sceptical
+line establishes that such comparisons are frequently confounded by cost,
+information asymmetry, or oracle access. What neither establishes is the
+quantity a practitioner actually needs:
+
+\begin{quote}
+\textbf{Holding the pipeline, the model, the budget and the feedback channel
+fixed, how much does each successive increment of diagnostic machinery
+contribute --- and does any of it survive a cost-matched comparison?}
+\end{quote}
+
+Answering that requires a design the existing work does not use. It requires the
+increments to be separated, so that a diagnosis turn, the structure imposed on
+it, and the independence of whoever performs it can be priced individually
+rather than bundled into a system. It requires a resampling control rather than
+a single-attempt baseline, so that ``better'' cannot be confused with ``more
+compute''. It requires feedback to be identical across conditions and free of
+oracle content, so that a condition cannot win by being told more. And it
+requires the comparison to be repeated across model capability and benchmark
+difficulty, because a result that holds only for a strong model on easy,
+possibly-memorised tasks is not a finding about repair.
+
+The condition ladder of Chapter~\ref{ch:methodology} is constructed to meet
+those four requirements simultaneously. To the author's knowledge, the specific
+contrast at the top of that ladder --- schema-constrained root-cause analysis by
+an isolated diagnoser, measured against schema-constrained self-diagnosis at
+identical call cost, with the diagnoser's information set as the only
+manipulated variable --- has not previously been reported.

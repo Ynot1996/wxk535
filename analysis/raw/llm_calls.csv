@@ -9416,3 +9416,5 @@ lcb_v2_s3_c4,report,llama-3.3-70b-versatile,livecodebench,3,c4,lcb/3811,1,0,diag
 lcb_v2_s3_c4,report,llama-3.3-70b-versatile,livecodebench,3,c4,lcb/3811,2,0,coder,repair,680,55,0.2452
 lcb_v2_s3_c4,report,llama-3.3-70b-versatile,livecodebench,3,c4,lcb/3817,0,0,coder,generate,360,58,0.22
 lcb_v2_s3_c4,report,llama-3.3-70b-versatile,livecodebench,3,c4,lcb/3832,0,0,coder,generate,597,82,0.4237
+t_c0,exploratory,mock,humaneval,,c0,HumanEval/0,0,0,coder,sample,87,37,0.0
+t_c0,exploratory,mock,humaneval,,c0,HumanEval/0,1,1,coder,sample,87,70,0.0

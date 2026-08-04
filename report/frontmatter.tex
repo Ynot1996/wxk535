@@ -23,7 +23,7 @@
 
 {\Large Wen-Teng (Tony) Kang\par}
 \vspace{0.3cm}
-{\large Student ID: \textbf{[TODO]}\par}          % TODO
+{\large Student ID: 2911935\par}
 
 \vspace{2.5cm}
 
@@ -52,13 +52,52 @@ September 2026\par}
 \chapter*{Declaration}
 \addcontentsline{toc}{chapter}{Declaration}
 
-% TODO: replace with this year's exact required wording from the handbook.
-I declare that this dissertation is my own work, except where otherwise
+% TODO: check this opening paragraph against this year's required wording in
+% the School handbook before submitting.
+I certify that this dissertation is my own work, except where otherwise
 acknowledged, and that it has not been submitted for any other degree or
-qualification. All sources are cited and all assistance received has been
-disclosed.
+qualification. All sources are cited and all assistance received is disclosed
+below.
 
-\vspace{1.5cm}
+\subsection*{Use of generative AI}
+
+% !! TONY: COMPLETE BEFORE SUBMISSION.
+%  (a) Name every tool used, not only Claude, with versions where known.
+%  (b) The account below covers the whole project, but I can only vouch for
+%      2026-08-02 onwards. Check the earlier phases against your own memory --
+%      the substrate build, the HumanEval+ main experiment, the first analysis
+%      scripts -- and correct anything that is wrong.
+%  (c) After your review pass, say what you actually changed in the drafts.
+% A declaration that omits a phase is worse than one that includes it.
+
+Claude (Anthropic) was used throughout as a coding and drafting assistant.
+The research questions, the condition ladder, the fairness controls and every
+decision about experimental scope were mine; where the assistant proposed an
+alternative, the decision to accept, modify or reject it was mine. Decisions
+taken in this way include adopting a per-test-case time budget rather than a
+whole-suite one, quarantining rather than deleting the data affected by the
+harness defect, closing data collection rather than extending the study, and
+treating the LiveCodeBench comparison as descriptive rather than inferential.
+
+The experimental substrate, the LiveCodeBench loader and scoring harness, the
+instrument-validation and analysis scripts, and the automated tests were
+written with substantial AI assistance. All of it was reviewed, executed and
+verified by me against the recorded data. The statistical procedures follow
+metrics pre-specified before the report-grade experiments were run; their
+implementation and the production of the tables and figures were AI-assisted.
+Initial drafts of Chapters~\ref{ch:background} to~\ref{ch:discussion} were
+produced with AI assistance from the project's own design documents, experiment
+log and analysis outputs, and were then reviewed and edited by me.
+% TODO: replace the preceding clause with what you actually changed.
+I take responsibility for every claim made in this report.
+
+Appendix~\ref{sec:genai-log} records six episodes in which the assistant's
+output had to be corrected, verified or rejected, including two cases where it
+introduced an error that I identified. The Git history and the dated experiment
+log (\texttt{docs/planning/experiment\_log.md}) record how the work developed
+and why each decision was taken at the time.
+
+\vspace{1.0cm}
 \noindent Wen-Teng (Tony) Kang \\
 \noindent September 2026
 
@@ -66,19 +105,38 @@ disclosed.
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
 
-% TODO: write LAST, once the Discussion is settled. Target ~250 words, and
-% cover, in this order: the problem, the gap, what was done, the headline
-% finding with a number, and what it implies.
-%
-% Working sketch (not final prose):
-%   Iterative repair loops increasingly add explicit diagnosis steps, and
-%   root-cause analysis in particular is assumed to improve repair. That
-%   assumption is rarely tested at matched cost. This study compares five
-%   feedback strategies -- from resampling with no feedback to schema-
-%   constrained root-cause analysis by an isolated analyser -- inside an
-%   otherwise identical pipeline, across two models and two benchmarks
-%   (6,810 task-runs). Measured per problem solved, resampling was the
-%   cheapest strategy in every cell. ...
+Multi-agent code-repair systems increasingly add an explicit root-cause analysis
+step before repair, on the intuition that identifying a fault's cause produces a
+better correction than patching its symptom. The intuition is rarely tested
+against the alternative use of the same computation.
+
+This dissertation reports a controlled study of the feedback step in an
+otherwise fixed generate--execute--repair pipeline. Five conditions form a
+ladder in which each rung adds exactly one component of diagnostic machinery:
+best-of-$k$ resampling with no feedback, raw execution feedback, free-form
+self-diagnosis, schema-constrained self-diagnosis, and schema-constrained
+diagnosis by an isolated analyser that sees only the failing artefact. The
+ladder was run across two models of markedly different capability and two
+benchmarks of markedly different difficulty --- HumanEval+ and LiveCodeBench ---
+with three repetitions per cell, giving 6,810 task-runs. Feedback is derived
+exclusively from a visible channel, so no evaluation-oracle content reaches any
+prompt, and every comparison is priced.
+
+Execution feedback beats cost-matched resampling for the capable model
+($+4.1$ percentage points, $p = 0.002$). Nothing above it does. A separate
+diagnosis turn produced a difference of exactly zero on both benchmarks;
+schema-constrained self-diagnosis cost the weaker model $4.7$ points against the
+resampling control ($p = 0.017$); and the multi-agent step was indistinguishable
+from in-thread diagnosis everywhere. Per problem solved, resampling was the
+cheapest strategy in all four cells, by factors of $1.8$ to $4.2$.
+
+Two mechanisms are identified. The feedback channel could not express the
+failure mode that dominated the harder benchmark, so the diagnoser reasoned
+about an artefact lacking the cause; and the structured diagnoses carried
+essentially no information beyond the base rate of failure classes, with repair
+success uncorrelated with diagnostic correctness. The value of diagnosis is
+bounded above by what the channel can express and below by the diagnoser's
+competence --- conditions worth verifying before such machinery is built.
 
 % ---------------------------------------------------------------------
 \chapter*{Acknowledgements}

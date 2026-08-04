@@ -1,0 +1,648 @@
+% !TEX root = main.tex
+%
+% Chapter 3 — Methodology
+%
+% Draft 1, 2026-08-02. Sources: docs/planning/experiment_matrix.md (design
+% constitution), docs/architecture.md (system design), docs/research_questions.md
+% (metrics and statistical treatment), docs/planning/experiment_log.md
+% (instrument validation narrative).
+%
+% Required packages in main.tex: graphicx, booktabs, amsmath, natbib,
+% hyperref, cleveref.
+
+\chapter{Methodology}
+\label{ch:methodology}
+
+\section{Overview and research design}
+\label{sec:design}
+
+This study is a controlled empirical comparison of feedback strategies inside a
+fixed code-repair pipeline. It does not propose a new repair system. The
+contribution is a measurement: how much, if anything, each successive increment
+of diagnostic machinery adds to an iterative repair loop, and at what
+computational cost.
+
+The pipeline under study is the standard generate--execute--repair loop. A
+language model produces a candidate program; a deterministic executor runs it
+against a hidden test suite; if the program fails, the pipeline responds and the
+model produces a revised candidate. This continues until the program passes or a
+fixed budget is exhausted. Every component of that loop is held constant across
+the experiment except one: \emph{what happens between the failure and the next
+attempt}. That step is the independent variable.
+
+The design is a $5 \times 2 \times 2$ factorial: five feedback strategies
+(Section~\ref{sec:ladder}), two models of markedly different capability, and two
+benchmarks of markedly different difficulty and task realism
+(Section~\ref{sec:benchmarks}). Each cell was run with three independent
+repetitions, giving 6,810 task-runs in total: 4,920 on HumanEval+
+($164$ tasks $\times$ 5 conditions $\times$ 3 repetitions $\times$ 2 models) and
+1,890 on LiveCodeBench ($63$ tasks $\times$ 5 $\times$ 3 $\times$ 2).
+
+The primary outcome throughout is \textbf{final solve rate}: the proportion of
+task-runs whose final submitted program passes the hidden evaluation suite
+within the permitted budget. This measures the complete pipeline --- initial
+generation plus every subsequent attempt --- rather than repair in isolation.
+The reason for that choice, and its consequences, are set out in
+Section~\ref{sec:outcomes}.
+
+\subsection{Two framing commitments}
+
+Two decisions shape everything that follows, and both are responses to specific
+criticisms of the self-correction literature.
+
+First, \textbf{every comparison is cost-matched or cost-reported}. Olausson et
+al.~\cite{olausson_is_2024} show that apparent gains from self-repair frequently
+disappear once the additional inference spent on critique is instead spent on
+additional samples. A repair strategy that consumes three model calls must
+therefore be compared against three independent samples, not against a single
+attempt. The condition ladder accordingly begins with a resampling control
+rather than with a one-shot baseline, and cost is reported alongside every
+accuracy figure.
+
+Second, \textbf{the study is designed against a fairness checklist}. Kamoi et
+al.~\cite{kamoi_when_2024} identify a set of recurring design flaws in
+self-correction experiments --- unequal information between conditions, feedback
+derived from the evaluation oracle, and confounds between the treatment and
+incidental differences in context length. Section~\ref{sec:fairness} states the
+five controls adopted in response, each of which is enforced in code rather than
+by convention and guarded by an automated test.
+
+\section{The condition ladder}
+\label{sec:ladder}
+
+The ladder was specified with six levels, C0 to C5, each rung adding exactly one
+component of ``diagnostic machinery''. Five were run; C5 was designated a
+stretch condition and is discussed in Section~\ref{sec:c5}. The ladder was
+frozen on 2026-07-06, before any report-grade data was collected, and is
+recorded in the project's design
+constitution.\footnote{\texttt{docs/planning/experiment\_matrix.md}} No condition
+was added, removed or altered after data collection began.
+
+\begin{description}
+  \item[C0 --- Best-of-\emph{k} resampling.] The model receives the task
+    specification and produces a candidate. On failure, no information about the
+    failure is retained: the pipeline simply samples a fresh candidate from the
+    original prompt at the same temperature. Up to $k=4$ independent samples are
+    drawn, stopping at the first success. This is the cost-matched control of
+    Olausson et al.~\cite{olausson_is_2024}: the question every other condition
+    must answer is not ``does repair beat a single attempt?'' but ``does repair
+    beat spending the same budget on fresh samples?''
+
+  \item[C1 --- Raw execution feedback.] The model is shown the execution outcome
+    of its failed attempt and asked to correct it directly. There is no separate
+    reasoning step. This corresponds to the self-debugging
+    lineage~\cite{chen_teaching_2023}.
+
+  \item[C2 --- Free-form self-diagnosis.] Before repairing, the model is asked to
+    reflect in unconstrained natural language on what went wrong and why, and is
+    explicitly instructed not to write code in that turn. The reflection is then
+    appended to its own conversation and the repair requested. This corresponds
+    to the Self-Refine~\cite{madaan_self-refine_2023} and
+    Reflexion~\cite{shinn_reflexion_2023} lineage.
+
+  \item[C3 --- Schema-constrained self-RCA.] Identical to C2 except that the
+    diagnosis must conform to a fixed four-field schema:
+    \texttt{ERROR\_CLASS}, \texttt{LOCATION}, \texttt{ROOT\_CAUSE} (the
+    underlying cause, not the symptom) and \texttt{FIX\_PLAN} (the minimal change
+    that addresses the cause). The repair turn then instructs the model to apply
+    its own \texttt{FIX\_PLAN}.
+
+  \item[C4 --- Schema-constrained independent RCA.] The same schema, produced by
+    a \emph{different information set}. The diagnosis is performed by an Analyzer
+    operating in a fresh context with a distinct persona, which sees only the
+    artefact --- the task specification, the current failing program, and the
+    execution output --- and has no access to the Coder's generation history or
+    prior reasoning. Its analysis is then handed to the Coder, whose repair call
+    retains the full history as in every other repair condition. This is the
+    multi-agent step, and it is the design most closely comparable to
+    RCA-oriented repair systems such as
+    TraceCoder~\cite{huang_tracecoder_2026} and the framework of Ashrafi et
+    al.~\cite{ashrafi_enhancing_2025}.
+\end{description}
+
+\subsection{C5, and what its absence costs}
+\label{sec:c5}
+
+The sixth rung, C5, was specified as C4 with a \emph{distinct base model} acting
+as the Analyzer. It was designated a stretch condition and was not run.
+
+Its purpose was specific, and stating it is necessary for reading the C4 result
+correctly. C4's Analyzer is isolated by \emph{information set}: it runs in a
+fresh context and sees only the artefact. But it is the same model, given a
+different persona. A sceptic can therefore object that C4 does not test
+independence at all --- that presenting the same model with the same failing
+program and calling it a reviewer is a change of label rather than a change of
+perspective, and that genuine independence would require a different model with
+different failure modes. C5 was designed to separate exactly these two
+possibilities: framing versus true independence.
+
+Because it was not run, the C4 result cannot distinguish between them. A null on
+C4 $-$ C3 is consistent both with ``separating the diagnoser does not help'' and
+with ``information-set isolation within a single model is not separation''. This
+is stated here rather than left to the reader, and it bounds the interpretation
+offered in Section~\ref{sec:disc-limits}.
+
+Under the field's working definition of an agent --- a distinct role with a
+distinct input view, as in AgentCoder~\cite{huang_agentcoder_2024} and
+MetaGPT~\cite{hong_metagpt_2024} --- C0 to C3 are single-agent pipelines and
+C4 is multi-agent. This is what licenses the study's framing: the ladder does
+not compare a multi-agent system against a single-agent one as wholes, but
+prices each step towards multi-agent-ness separately, with C4 $-$ C3 as the
+price of the step itself.
+
+\subsection{What each contrast isolates}
+
+Because adjacent rungs differ by exactly one component, each adjacent difference
+prices one design decision:
+
+\begin{table}[htbp]
+  \centering
+  \caption{Adjacent contrasts and the design decision each one prices.}
+  \label{tab:contrasts}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Contrast & Isolates & Question answered \\
+    \midrule
+    C1 $-$ C0 & execution feedback & Is feedback worth more than fresh samples? \\
+    C2 $-$ C1 & a diagnosis turn    & Does reasoning before repair help at all? \\
+    C3 $-$ C2 & diagnostic structure & Does constraining the diagnosis help? \\
+    C4 $-$ C3 & diagnoser independence & Does isolating the diagnoser help? \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The final contrast requires a definitional commitment. ``Self'' versus
+``independent'' diagnosis is operationalised by the diagnoser's
+\textbf{information set}, not by persona wording. C3 and C4 use the same model,
+the same schema and the same number of calls; they differ in that C3's diagnoser
+can see the conversation that produced the failing code and C4's cannot. Framing
+the manipulation this way makes it mechanically checkable --- and it is checked,
+by an automated test that asserts no element of the Coder's history appears in
+the Analyzer's prompt. Independence is therefore a property of the system, not a
+claim about a prompt.
+
+It should be stated plainly that C4 manipulates independence as a
+\emph{bundle}: fresh context, artefact-only input, and a separate persona move
+together. Decomposing that bundle would require additional conditions that the
+available time did not permit, and is identified as future work.
+
+\section{Fairness controls}
+\label{sec:fairness}
+
+\subsection{Uniform history policy}
+
+In every repair condition (C1--C4) the Coder's repair call sees the
+\emph{full} attempt history: each prior implementation and its execution
+result, reconstructed as a multi-turn conversation by a single shared function.
+Conditions therefore never differ in how much of the past the Coder can see.
+This removes the confound Kamoi et al.~\cite{kamoi_when_2024} identify, in which
+a more elaborate method incidentally supplies a longer or richer context and the
+resulting gain is attributed to the method rather than to the context. The
+reconstruction is implemented once, in the module shared by every condition, and
+an automated test asserts that the message sequences produced by C1--C4 agree on
+every element except the diagnosis exchange.
+
+\subsection{The executor is a measuring instrument, not an agent}
+
+The component that runs the candidate program is deliberately not an agent. It
+has a fixed test suite, a fixed time budget and a deterministic error taxonomy,
+and it is byte-identical across conditions. This is a departure from
+multi-agent repair frameworks that describe an LLM-driven ``test executor
+agent''; here, allowing the measuring instrument to vary with the condition
+would make outcome differences uninterpretable, because a condition could
+improve its score by influencing how it was scored.
+
+The taxonomy assigned to a failing attempt is one of: \texttt{syntax\_error},
+\texttt{name\_error}, \texttt{assertion\_failure},
+\texttt{exception:\textless{}Type\textgreater{}}, \texttt{timeout}, or
+\texttt{unknown\_failure}. It is derived by pattern-matching the interpreter's
+own diagnostics and is used only for measurement --- never as feedback.
+
+\subsection{Oracle-leakage control}
+\label{sec:oracle}
+
+This is the most consequential control in the study. The evaluation suite is
+\emph{hidden}: it determines whether an attempt passed and which error class it
+belongs to, and its output never reaches any prompt. Feedback shown to the model
+is produced by a separate \emph{visible} channel, restricted to information the
+model legitimately possesses:
+
+\begin{enumerate}
+  \item if the candidate program crashes on its own, its own traceback tail is
+    shown (this is the candidate's output, not test content);
+  \item otherwise, the worked examples embedded in the task description are
+    executed, and up to three failing examples are reported as
+    expression / expected / observed;
+  \item if all visible examples pass but the hidden suite still fails --- or if
+    the task has no extractable examples --- a content-free binary message is
+    returned, stating only that further tests failed.
+\end{enumerate}
+
+Every attempt records which of these applied, in a \texttt{feedback\_source}
+field. Without this control the study would measure something quite different:
+a pipeline that is shown the failing hidden test is being handed the answer, and
+the resulting ``repair'' is closer to transcription than to diagnosis. The
+distribution of \texttt{feedback\_source} turns out to matter substantively for
+interpreting the results, and is analysed in Chapter~\ref{ch:results}.
+
+\subsection{Cost matching}
+\label{sec:costmatch}
+
+Cost is controlled at two levels. At run time, the sample budget of C0 ($k=4$)
+and the repair budget of C1--C4 (three post-failure iterations, hence at most
+four generations) are set so that the two ends of the ladder issue the same
+number of Coder calls. Measured over the LiveCodeBench runs, C0 averaged
+$3.33$ model calls per task and C1 averaged $3.28$: the control and the raw
+feedback condition are call-matched as intended.
+
+\textbf{This matching does not extend to C2--C4}, and the asymmetry is disclosed
+here rather than left for a reader to infer. Each diagnosis condition issues an
+\emph{additional} call per repair iteration, and consequently averaged
+$5.4$--$6.4$ calls per task, roughly $1.6\times$ the budget of C0 and C1.
+Diagnoser calls accounted for $36$--$42\%$ of all tokens consumed in those
+conditions; diagnosis is close to half the spend, not a cheap addition.
+
+The response to this asymmetry is to make the primary cost measure
+budget-agnostic. Rather than comparing solve rates at a fixed call count, the
+study reports \textbf{tokens consumed per problem actually solved}, which
+absorbs differences in both spend and success rate into a single quantity. As
+Chapter~\ref{ch:results} shows, the asymmetry strengthens rather than weakens the
+conclusion: the diagnosis conditions fail to beat the resampling control on
+cost-efficiency \emph{despite} the larger budget.
+
+\subsection{Frozen design constants}
+
+All condition prompts, the RCA schema and the feedback policy were frozen on
+2026-07-26; the condition ladder itself on 2026-07-06. Sampling temperature is a
+single shared constant, $T=0.6$, across every condition --- C0 degenerates at
+$T=0$, so a shared non-zero temperature is required for the control to be
+meaningful at all. Model identifiers are pinned
+(\texttt{llama-3.3-70b-versatile} and \texttt{llama-3.1-8b-instant}). Any change
+to a frozen constant would invalidate every run preceding it; none was made.
+
+\section{System implementation}
+\label{sec:implementation}
+
+The substrate is implemented in Python as a package with one directed graph per
+condition, orchestrated with LangGraph. The architectural commitment is that
+\emph{everything shared is defined once}: the generation node, the execution
+node, the budget check, token accounting and the history policy live in a single
+common module, and each condition module contributes only its diagnosis
+construction. The design invariant --- that conditions differ only in the
+feedback step --- is therefore enforced by the structure of the code rather than
+by discipline.
+
+\begin{figure}[htbp]
+  \centering
+  % TODO: insert condition-graph figure. Mermaid sources for all five graphs
+  % are in docs/architecture.md and can be exported to PDF/PNG.
+  \caption{Condition graphs C0--C4. Three role domains appear in every graph ---
+    Coder (LLM), Analyzer (LLM, C4 only) and Executor (deterministic sandbox, no
+    LLM) --- so that the conditions are visually comparable. Where the diagnosis
+    node sits, inside the Coder's own thread (C2, C3) or in a separate isolated
+    agent (C4), \emph{is} the independent variable.}
+  \label{fig:graphs}
+\end{figure}
+
+Candidate programs are executed in a subprocess with a wall-clock limit. This is
+a sandbox in the sense of process isolation and timeout enforcement, but not
+containerisation; the limitation is stated in Section~\ref{sec:threats}.
+
+\section{Benchmarks and task selection}
+\label{sec:benchmarks}
+
+\subsection{HumanEval+}
+
+The study was planned with two benchmark \emph{strata} of equal standing rather
+than a primary and a secondary benchmark. RQ3 asks whether the condition
+contrasts change between them, which presupposes that both can support a
+contrast. The project's proposal is explicit that HumanEval+ results are to be
+``triangulated, never sole evidence for claims''.
+
+That plan was only partly realised, and the deviation is stated here rather than
+inferred later. As Section~\ref{sec:analysis} sets out, the LiveCodeBench task
+set turned out to contain only nine tasks whose outcome varies across conditions
+at all, so it cannot support a powered hypothesis test. The inferential weight
+therefore falls on HumanEval+, with LiveCodeBench used to corroborate or
+contradict. This is a consequence of the collected data, not a design choice:
+the limitation was identified and recorded before the analysis was performed.
+The proposal's requirement is nevertheless honoured in substance, because every
+claim in Chapter~\ref{ch:results} is one that holds on both strata --- the
+capability interaction and the null on the diagnosis increments each replicate
+across them.
+
+A SWE-bench Lite study was designated future work in the confirmed scope rather
+than dropped during the project; Section~\ref{sec:benchmarks-swe} records why.
+
+\subsubsection*{HumanEval+}
+
+HumanEval+~\cite{liu_is_2023} is the hardened extension of
+HumanEval~\cite{chen_evaluating_2021}. All $164$ tasks are used. HumanEval's
+original test suites are weak enough that incorrect programs pass at a
+non-trivial rate; HumanEval+ augments each task with substantially more test
+inputs, and reporting on the base suite alone would inflate every condition's
+score.
+
+Outcomes are therefore rescored against the hardened suite by differential
+testing: expected outputs are obtained by running the reference solution on each
+input, and the candidate is compared against them with numeric
+tolerance.\footnote{The official \texttt{evalplus.evaluate} harness could not be
+used directly: its sandbox calls \texttt{resource.setrlimit(RLIMIT\_AS)}, which
+macOS does not support, and its command-line interface requires all $164$ tasks
+to be present. The rescorer reuses the project's own subprocess sandbox --- the
+same measuring instrument as the pipeline --- and scores only the tasks present
+in a run.}
+
+One consequence must be disclosed. The repair loop's early-exit decision is
+driven by the suite available at run time, which is the \emph{base} HumanEval
+assertion set, whereas the reported outcome is the plus-scored verdict. A
+candidate that passes base but fails plus therefore stops early and is finally
+scored as a failure. This applies identically in every condition and so cannot
+favour any of them, but it means the reported results are conditioned on a
+base-scored stopping rule, and that the repair loop never observes the hardened
+inputs. Both verdicts are retained as separately named fields in the exported
+data so that no analysis can silently use the wrong one.
+
+\subsubsection*{LiveCodeBench}
+
+LiveCodeBench~\cite{jain_livecodebench_2024} is the contamination-controlled
+stratum, and the one on which the study's claims are meant not to depend on
+memorisation. Its problems are competitive-programming tasks with larger inputs
+and a genuine algorithmic-efficiency requirement, and its release-dated
+construction reduces contamination risk.
+
+Only \textbf{call-based} problems are included --- those submitting a
+\texttt{class Solution} method --- yielding $63$ tasks. Standard-input problems
+were excluded because supporting them would require a second input/output
+protocol, which would mean the conditions differed in what ``passing'' means for
+a task, not only in the feedback step. The benchmark's own public/private test
+split maps directly onto the two channels of Section~\ref{sec:oracle}: public
+tests are embedded in the prompt as worked examples and feed the visible
+channel, private tests are compiled into the hidden scoring suite.
+
+\subsubsection*{The repository-level stratum}
+\label{sec:benchmarks-swe}
+
+A SWE-bench Lite subset~\cite{jimenez_swe-bench_2024} was proposed as a third
+stratum, to be attempted as feasibility allowed, and was placed outside the
+confirmed core scope when the research questions were fixed. It was not
+attempted, for the same structural reason that excludes standard-input
+LiveCodeBench problems: repository-scale repair uses a different execution
+protocol, so incorporating it would have meant the conditions differed in what
+constitutes an attempt, and not only in the feedback step. It is reported as
+future work in Section~\ref{sec:disc-limits}, where it is also identified as the
+setting in which this study's negative result should least be assumed to
+transfer.
+
+\section{Instrument validation}
+\label{sec:instrument}
+
+Because the executor is the study's measuring instrument, it requires validation
+independent of the results it produces. This section records that validation,
+including a defect it detected.
+
+\subsection{A defect in the LiveCodeBench harness}
+
+The LiveCodeBench scoring program was initially generated by string
+interpolation: the expected value of each test case was rendered into the source
+of an assertion message. Any expected value whose representation contained a
+brace or a quotation mark produced a scoring program that failed to compile.
+The consequence was severe and specific: the affected task was scored
+\texttt{syntax\_error} for \emph{every} candidate, in every condition, regardless
+of what the model produced.
+
+This is worse than a false negative. Because the outcome was fixed by the harness
+rather than sampled from the model, it was also \emph{identical across
+repetitions}, and so manufactured the appearance of low sampling variance ---
+the very statistic one would otherwise read as evidence of a stable measurement.
+An audit of the affected run found that $27$ of $63$ tasks ($42.9\%$) returned an
+identical terminal error in all fifteen condition-by-repetition cells, of which
+$16$ were the deterministic syntax failure.
+
+The affected data set (945 task-runs) was quarantined and excluded from all
+analysis; it is retained, labelled, as the evidence for this section. The scoring
+program was rebuilt to be \emph{data-driven}: test cases are a runtime value
+iterated by a fixed loop, and the entire payload is carried inside a single
+string literal, whose representation is valid for any content. The emitted source
+therefore has the same shape for every task, and its compilability cannot depend
+on the test data.
+
+A structural guard was added at the same time: a task enters the study only if
+its scoring program is known to compile, checked at construction. A harness-side
+compile failure cannot be distinguished after the fact from a candidate syntax
+error, so it must be excluded before it can contaminate a result rather than
+corrected during analysis. Dropping a task shrinks $n$, which is recorded and
+reportable; the alternative injects deterministic false negatives into every
+condition. After the rebuild, all $63$ tasks compiled and none was dropped.
+
+\subsection{Oracle pass-through validation}
+
+The conventional check on a scoring harness --- that the known-correct solution
+scores as passing --- has no ground truth available for LiveCodeBench, which
+ships no reference solutions. An \emph{oracle candidate} was therefore
+substituted: a program that ignores its arguments and returns each case's
+expected value in order, which is by construction what a correct solution would
+return. Unlike a trivial candidate, which fails on the first case and so
+demonstrates nothing about the rest, the oracle traverses the entire suite and
+must pass on every task.
+
+The oracle passed on $63$ of $63$ tasks, with a median full-suite traversal time
+of 0.04\,s. The probe was itself validated against a deliberately
+corrupted harness to confirm that it fails when it should: a check that cannot
+fail is not evidence. The probe detects incorrect comparison semantics, cases
+lost or reordered in decoding, and suites too slow to complete; it cannot detect
+an incorrect expected value in the upstream dataset, which remains a stated
+limitation.
+
+\subsection{Time budgets}
+
+Two distinct quantities were separated. A \textbf{per-case budget} of
+6\,s, matching LiveCodeBench's own convention, is charged to each
+individual test case and determines whether a candidate is too slow. A
+\textbf{whole-program backstop} guards against infinite loops and runaway memory
+and is deliberately loose (15\,s for HumanEval+, whose suites are
+small; 120\,s for LiveCodeBench).
+
+The distinction matters because LiveCodeBench suites contain $31$--$40$ cases. A
+single whole-program budget shared across them yields an effective per-case
+allowance roughly sixteen times tighter than the benchmark intends, and tighter
+in proportion to a task's case count rather than to any property of the
+candidate --- a time-limit verdict would then be partly a statement about the
+instrument. Budgeting per case restores the intended meaning, under which
+exceeding the limit is a legitimate verdict for competitive programming rather
+than an artefact to be engineered away. Because the loop stops at the first
+breach, the per-case scheme also reduced wall-clock cost.
+
+\section{Data recording}
+\label{sec:recording}
+
+All data are recorded raw, one row per observation, with no aggregation at write
+time. Every mean, standard deviation, confidence interval and test statistic
+reported in this dissertation is computed downstream from these records. The
+commitment is that a quantity a later analysis might need must be written while
+the experiment runs, since it cannot be reconstructed afterwards --- recovering
+a missing field means repeating the experiment.
+
+Each task-run record carries its own grouping keys (task, condition, model,
+benchmark, repetition index, run name, and the full run configuration including
+the time budget in force), the outcome, and two raw per-event lists:
+
+\begin{itemize}
+  \item \textbf{Per attempt}: the complete program text, the executor's error
+    class, the feedback shown, its \texttt{feedback\_source}, any diagnosis
+    produced, and execution latency.
+  \item \textbf{Per model call}: the iteration, the \texttt{role}
+    (Coder or diagnoser), the \texttt{step} (generate, sample, repair or
+    diagnose), prompt and completion tokens, and latency.
+\end{itemize}
+
+The per-call log exists because task-level token totals cannot price the
+diagnosis step, which is precisely the quantity the cost-matched comparison of
+Section~\ref{sec:costmatch} requires. Recording the role and step of each call
+reduces that question to a grouping operation.
+
+These properties are enforced by an automated contract test, which asserts among
+other things that C4's diagnoser cost is non-zero, that C1's is exactly zero, and
+that the per-call token sums reconcile with the task-level totals. A schema that
+nothing checks is a schema that drifts, and drift discovered after a multi-hour
+run costs the run.
+
+\paragraph{Coverage limitation.} The HumanEval+ experiment was recorded before
+per-call logging was introduced. For those runs the grouping keys, outcomes and
+task-level token totals are complete, so every primary analysis is unaffected;
+what is unavailable is the cost \emph{decomposition} and the per-attempt program
+text. Both are therefore reported for LiveCodeBench only. Re-running 4,920
+task-runs to recover a secondary analysis was judged a poor use of the remaining
+time, and the limitation is disclosed instead of worked around. Call
+\emph{counts} for HumanEval+ remain exactly reconstructible from the ladder
+structure.
+
+\section{Analysis procedure}
+\label{sec:analysis}
+
+\subsection{Outcome measures}
+\label{sec:outcomes}
+
+The primary outcome is final solve rate, evaluating the complete pipeline. This
+choice follows from a property of the experiment that must be stated explicitly:
+\textbf{each condition independently samples its own initial candidate}. No
+deterministic seed was supplied to the model provider, so the first candidate for
+a given task is not shared across C0--C4.
+
+The consequence is that cross-condition differences represent differences between
+complete pipelines operating under a common generation procedure. They do not
+isolate repair behaviour with the initial candidate held fixed. Because all
+conditions run on the same task set, outcomes can still be aligned by task and
+repetition for paired comparison of complete-pipeline performance, which is what
+the primary analysis does.
+
+A secondary measure, the within-condition repair rate
+$P(\text{final pass} \mid \text{initial attempt failed})$, is reported
+descriptively only. Since initial candidates are sampled independently, the
+population of task-runs entering a repair episode differs between conditions, and
+the measure therefore characterises behaviour within a condition rather than
+supporting a controlled comparison of repair ability between conditions.
+
+Cost is reported as total tokens per task and as tokens per problem solved. The
+latter is the primary cost-effectiveness measure, for the reason given in
+Section~\ref{sec:costmatch}.
+
+\subsection{Statistical treatment}
+
+Comparisons are paired at the task level. For each adjacent contrast, the exact
+McNemar test is computed on discordant pairs, and a bias-corrected bootstrap
+$95\%$ confidence interval is constructed for the difference in solve rate by
+\textbf{resampling tasks} (20,000 draws) with repetitions averaged within a
+task.
+
+Resampling tasks rather than task-runs is deliberate. Repetitions of the same
+task under the same condition are not independent observations: the task's
+intrinsic difficulty is shared between them. Treating three repetitions of $164$
+tasks as $492$ independent samples would understate the true variance --- the
+pseudo-replication error identified by Kamoi et al.~\cite{kamoi_when_2024}. The
+task is the unit of analysis; repetitions reduce the noise of each task's
+estimate rather than increase the sample size.
+
+Between-repetition standard deviations are reported alongside every solve rate,
+so that the reader can distinguish a difference between conditions from ordinary
+sampling variation.
+
+\subsection{Pre-specified exclusions}
+
+Two HumanEval tasks are excluded from all analysis, for reasons concerning the
+instrument rather than the results. \texttt{HumanEval/32} accepts any valid root
+of a polynomial, so a correct answer need not equal the reference solution's
+output and output-equality rescoring is invalid for it. \texttt{HumanEval/38}
+uses unseeded randomness in its reference check, making its verdict unstable
+across runs and contributing noise indistinguishable from a condition effect.
+
+Exclusions are condition-blind by construction: they are decided from the
+benchmark's own reference material, applied identically to every condition, model
+and repetition, and defined once in a single module imported by both the tables
+and the figures. LiveCodeBench's instrument-level exclusion is enforced instead at
+construction (Section~\ref{sec:instrument}); its exclusion set is empty.
+
+\subsection{Statistical power}
+
+The LiveCodeBench comparison is \textbf{pre-declared as descriptive}. With $63$
+paired tasks at a base solve rate near $0.2$, the design cannot support a powered
+test of a few-percentage-point difference between conditions. The constraint is
+in fact sharper than the nominal sample size suggests: $54$ of $63$ tasks return
+an identical outcome in all fifteen cells for the larger model ($41$ always
+failing, $13$ always passing), so only nine tasks can discriminate between
+conditions at all. A two-point difference across $63$ tasks corresponds to
+approximately one task changing status.
+
+Condition contrasts on LiveCodeBench are therefore reported as point estimates
+with confidence intervals and explicitly \emph{not} as hypothesis tests, with a
+statement that the intervals do not exclude effects of the size observed on
+HumanEval+. Reporting an underpowered null as evidence of absence is precisely
+the inferential error this dissertation criticises in the self-correction
+literature~\cite{huang_large_2024, kamoi_when_2024}, and the constraint is stated
+in advance rather than discovered afterwards.
+
+Two analyses on LiveCodeBench do not depend on that small discriminating sample
+and are correspondingly better powered: the cost-per-solve comparison and the
+cross-tabulation of error class against feedback source, both of which rest on
+several thousand attempts.
+
+Subgroup results restricted to the nine discriminating tasks are \textbf{not}
+reported. That subset is defined by having observed the outcomes, so any contrast
+computed on it is post-hoc selection.
+
+\section{Threats to validity}
+\label{sec:threats}
+
+\paragraph{Construct validity.} The visible feedback channel, by design, cannot
+express every failure mode. In particular it has no vocabulary for excessive
+running time: a candidate that is correct but too slow passes all visible
+examples and receives only the content-free binary message. Any diagnosis
+strategy is then analysing an artefact that does not contain the cause of
+failure. This is a genuine limitation of the design, and Chapter~\ref{ch:results}
+treats it as a substantive finding rather than only as a caveat.
+
+\paragraph{Internal validity.} The call-budget asymmetry between C0/C1 and
+C2--C4 (Section~\ref{sec:costmatch}) is the principal internal threat; it is
+addressed by making the primary cost measure budget-agnostic, and its direction
+works against the diagnosis conditions' favour rather than for it. The
+base-scored stopping rule under a plus-scored outcome
+(Section~\ref{sec:benchmarks}) applies uniformly across conditions.
+
+\paragraph{External validity.} Two models are studied, both from the same family
+and served by a single provider, and two benchmarks, both consisting of
+self-contained single-file problems. Findings should not be extrapolated to
+repository-scale repair, to substantially larger models, or to reasoning-tuned
+models without further evidence.
+
+\paragraph{Reproducibility.} Sampling was performed at $T=0.6$ without a provider
+seed, so runs are not bit-reproducible; a repetition of the experiment would
+produce different data, not the same data. The complete raw records of every
+report-grade run are therefore retained and version-controlled as the evidence
+for the reported numbers, together with the scripts that transform them into
+every table and figure.
+
+\paragraph{Execution environment.} Candidate programs run in a subprocess with a
+timeout rather than in a container, and inherit the parent process environment.
+This is adequate for the benchmarks used, where generated code is
+non-adversarial, but it is not a security boundary and would need replacing for
+untrusted code.

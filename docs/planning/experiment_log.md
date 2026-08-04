@@ -890,3 +890,38 @@ attempted, both declared future work rather than left as open checkboxes.
 Full offline suite: 37 tests. Two `test_conditions.py` resume tests write into
 `results/`; their artefacts are gitignored so the committed evidence cannot be
 polluted, but they should be moved to a temporary directory as hygiene.
+
+## 2026-08-04 — report drafting: two framing errors caught against the plan
+
+Both were introduced by the drafting assistant and caught by checking the draft
+against the confirmed planning documents rather than against recollection.
+
+**1. Benchmark standing was silently altered.** The draft described HumanEval+
+as ``the primary benchmark'' and LiveCodeBench as a secondary probe. The
+confirmed plan has no primary benchmark: `research_questions.md` defines two
+benchmark STRATA of equal standing, RQ3 asks whether the condition contrasts
+change between them, and `proposal_v2.md` states that HumanEval+ results are to
+be ``triangulated, never sole evidence for claims''. The draft also described a
+SWE-bench Lite subset as ``considered and dropped'', whereas it was placed
+outside the confirmed core scope when the RQs were fixed, and recorded as future
+work at that time.
+
+Corrected. The Methodology now states the two-strata design, and discloses the
+deviation directly: LiveCodeBench ended up carrying less inferential weight
+because only nine of its tasks discriminate between conditions, which is a
+property of the collected data and not a design decision, and was identified and
+recorded before analysis. The proposal's triangulation requirement is shown to
+be honoured in substance — every reported claim holds on both strata.
+
+**2. The confirmed research questions were paraphrased.** The draft rewrote all
+three RQs. The paraphrases changed their scope: RQ1 lost ``efficiency'' and
+gained a clause about error-class concentration (a sub-metric, not the question);
+RQ3 lost ``cost-effectiveness''. Supervisor-confirmed research questions must
+appear verbatim, since an examiner may compare the report against the confirmed
+document. Corrected, with the confirmation date stated in the report.
+
+Recorded because both errors share a cause worth naming: a drafting assistant
+will normalise an unconventional design into a conventional one, and will
+smooth a specific question into a general one, unless the draft is checked
+against the plan rather than read for plausibility. Neither error would have
+been visible from the draft alone — both read perfectly well.

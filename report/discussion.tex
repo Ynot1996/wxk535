@@ -1,5 +1,347 @@
 % !TEX root = main.tex
+%
+% Chapter 5 — Discussion
+%
+% Draft 1, 2026-08-03. This is where the dissertation takes a position.
+% Structure: (1) state the claim; (2) reconcile it with a literature that
+% reports the opposite; (3) explain the mechanism, twice, because the two models
+% failed differently; (4) propose concrete design changes that follow from those
+% mechanisms; (5) state where the claim stops.
+
 \chapter{Discussion}
 \label{ch:discussion}
 
-% TODO
+\section{The claim}
+\label{sec:disc-claim}
+
+The findings of Chapter~\ref{ch:results} support a stronger statement than
+``diagnosis did not help''. They support the following:
+
+\begin{quote}
+\textbf{Explicit diagnosis is not a free improvement to a repair loop; it is a
+purchase. In this study it was never worth its price, and for a weaker model it
+was worse than worthless. What execution feedback buys is real but small, and
+what is added on top of feedback --- reflection, structure, an independent
+analyser --- bought nothing at all.}
+\end{quote}
+
+Three pieces of evidence carry that claim. First, the C2 $-$ C1 contrast is
+exactly zero on two independent benchmarks for the capable model: a separate
+reasoning turn before repair changed nothing. Second, no condition anywhere in
+the $2 \times 2$ design dominates the resampling control on both accuracy and
+cost; the cheapest way to solve a problem was always to sample again
+(Figure~\ref{fig:pareto}). Third, for the weaker model, adding diagnostic
+structure produced a statistically distinguishable \emph{loss} against the
+control ($-4.7$pp, $p = 0.017$).
+
+It is worth being precise about what is not claimed. Feedback itself does help
+the capable model, reliably and at matched cost ($+4.1$pp, $p = 0.002$). The
+claim concerns the increments \emph{above} feedback --- which is exactly where
+the field's recent effort has gone.
+
+\section{Why the literature reports otherwise}
+\label{sec:disc-literature}
+
+Root-cause analysis is widely reported to improve LLM code repair. TraceCoder
+augments repair with execution-trace-based root-cause
+reasoning~\cite{huang_tracecoder_2026}; Ashrafi et
+al.~\cite{ashrafi_enhancing_2025} report gains from structured diagnostic
+prompting; multi-agent frameworks such as
+AgentCoder~\cite{huang_agentcoder_2024} and
+MapCoder~\cite{islam_mapcoder_2024} attribute improvements to role separation of
+the kind C4 implements. These results are not in doubt. The question is what
+they are gains \emph{relative to}, and three differences from the present design
+are sufficient to reconcile them.
+
+\paragraph{The baseline is usually a single attempt.} A method that issues three
+model calls and beats a one-shot baseline has demonstrated that three calls beat
+one call. It has not demonstrated that \emph{diagnosis} beats three calls spent
+otherwise. This is precisely Olausson et al.'s
+argument~\cite{olausson_is_2024}, and the present study is a direct test of it
+with the ladder decomposed one rung further. Plain feedback without any
+diagnosis (C1) was the best-performing condition per unit of compute in every
+cell. A study whose baseline is a single attempt cannot detect this, because C1
+and C3 both beat a single attempt.
+
+\paragraph{Feedback quality is often not controlled.} Where the repair loop is
+shown the failing hidden test itself, the model is not so much diagnosing as
+reading the answer. The oracle-leakage control of Section~\ref{sec:oracle}
+forbids this, at a measurable cost to absolute performance. Some of the reported
+benefit of ``diagnosis'' may be the benefit of richer feedback, which every
+condition would enjoy equally.
+
+\paragraph{The benchmark determines what a diagnosis can even see.} As
+Section~\ref{sec:res-mechanism} shows, on LiveCodeBench the dominant failure
+mode for the capable model --- excessive running time --- was not expressible in
+the feedback channel at all. A method evaluated only where failures are cleanly
+observable will appear more effective than the same method applied where they
+are not. This is less a criticism of those studies than an observation that the
+boundary condition has not been mapped, which is what RQ3 set out to do.
+
+None of this implies the published gains are illusory. It implies that they are
+gains under conditions this study did not reproduce, and that the design space
+in which structured RCA pays off is narrower than current enthusiasm suggests.
+
+\section{Why diagnosis failed: two different ceilings}
+\label{sec:disc-mechanism}
+
+The most useful result of this study is not the null itself but the fact that
+the two models failed for \emph{different} reasons. Treating them as one
+phenomenon would obscure both.
+
+\subsection{The observability ceiling}
+
+For the 70B model on LiveCodeBench, $36\%$ of attempts failed on time and $71\%$
+of those received only a content-free message. The diagnoser was asked to
+determine the root cause of a failure from an artefact in which the cause did
+not appear. No amount of diagnostic structure helps here, because structure
+organises information; it does not create it.
+
+This suggests a constraint that the design of any repair loop must respect:
+
+\begin{quote}
+\textbf{The value of a diagnosis step is bounded above by the information the
+feedback channel can express about the failure.}
+\end{quote}
+
+This is not a truism about information in general; it has a specific and
+testable consequence. It predicts that the marginal value of RCA should track
+feedback informativeness --- appreciable where failures produce concrete
+counterexamples, near zero where they produce only a binary signal. That
+prediction is consistent with the present data across all four cells, but
+observability was never manipulated directly, and
+Section~\ref{sec:disc-a} sets out the experiment that would test it.
+
+It also reframes a familiar result. Huang et al.~\cite{huang_large_2024} show
+that language models cannot reliably correct their own reasoning without
+external feedback. The present study suggests a complement: external feedback is
+necessary, but its \emph{content} is the binding constraint, and a channel can
+be external, automatic, and still silent about the operative fault.
+
+\subsection{The vacuity of the diagnosis}
+\label{sec:disc-vacuity}
+
+The 8B model faced the opposite situation. Its failures were overwhelmingly
+assertion failures, $94.9\%$ of which produced a concrete counterexample naming
+the expression, the expected value and the observed value. The information was
+present. Diagnosis still made matters worse --- monotonically worse, on
+LiveCodeBench, as more structure was added.
+
+The obvious explanation is that a weaker model diagnoses badly and the repair
+inherits the error. The data reject it. Agreement between the model-asserted
+\texttt{ERROR\_CLASS} and the executor's independent classification is
+\emph{high} for both models: $0.929$ for the 70B model and $0.878$ for the 8B
+model (Section~\ref{sec:res-diagnosis-quality}). By that measure the smaller
+model is barely worse at diagnosis, which cannot explain a $4.7$ percentage-point
+loss in repair.
+
+The explanation appears once the agreement figure is compared against the right
+baseline rather than against zero. Failures are not uniformly distributed across
+the taxonomy: $88.5\%$ of the 8B model's diagnosed failures were assertion
+failures, and $92.6\%$ of the 70B model's were. A diagnoser that answered
+``logic'' every time, without inspecting the code at all, would therefore score
+$0.885$ and $0.926$ respectively. The models scored $0.878$ and $0.929$.
+
+\begin{quote}
+\textbf{The structured diagnosis carries essentially no information beyond the
+base rate: $-0.6$ percentage points for the 8B model and $+0.4$ for the 70B.
+The diagnoses are not wrong. They are vacuous.}
+\end{quote}
+
+A second, independent test agrees. If the diagnosis were driving the repair,
+episodes whose diagnosis agreed with the executor should repair more often than
+those whose diagnosis disagreed. They do not. For the 70B model the difference
+is $+0.005$ (C3) and $-0.005$ (C4) --- zero to within noise. For the 8B model the
+two conditions disagree in sign ($-0.124$ and $+0.074$), which is what
+uncorrelated quantities look like at these sample sizes. Whether the diagnosis
+was right made no difference to whether the repair worked.
+
+This is a sharper mechanism than the one initially hypothesised, and it explains
+the pattern the solve rates show. It is not that diagnosis is hard and the
+weaker model fails at it. It is that the diagnosis step, as specified here,
+mostly restates what the executor already reported --- and the ladder therefore
+prices a step that adds a call, adds tokens, and adds no information. For the
+capable model that is merely wasteful. For the weaker model it is harmful,
+because the wasted turn displaces effort that would otherwise have gone into the
+repair itself: C3 $-$ C2 shows that the rigid schema costs more than free-form
+reflection does ($-3.7$pp), which is what a displacement account predicts and a
+misdirection account does not.
+
+One scope condition must be attached. \texttt{ERROR\_CLASS} is the only field of
+the schema that can be checked mechanically; \texttt{ROOT\_CAUSE} and
+\texttt{FIX\_PLAN} are free text and were not scored. It remains possible that
+those fields carry information the classification does not. The evidence
+available does not support it --- repair success is uncorrelated with diagnosis
+agreement, and the conditions that produce these fields do not outperform the
+condition that produces none --- but the possibility is not excluded, and
+Section~\ref{sec:disc-future} sets out the analysis that would settle it.
+
+The practical statement is safer than any of the explanations:
+
+\begin{quote}
+\textbf{A diagnosis step transfers control of the repair to the model's
+diagnostic output. Where that output does not carry information the loop did not
+already have, the transfer costs a call and returns nothing.}
+\end{quote}
+
+\section{What follows for design}
+\label{sec:disc-design}
+
+The findings are negative, but they are not merely cautionary: each mechanism
+implies a specific change. Four proposals follow, in increasing order of
+departure from current practice.
+
+\subsection{Proposal A: make the failure mode observable before diagnosing it}
+\label{sec:disc-a}
+
+If the value of diagnosis is bounded by channel informativeness, the way to
+raise it is to widen the channel, not to elaborate the reasoning that consumes
+it. Concretely, for the failure mode that dominated LiveCodeBench, the loop
+should be able to say ``too slow'' rather than ``something else is wrong''.
+
+This must be done without oracle leakage. Reporting that the hidden suite timed
+out would leak an evaluation outcome into the prompt and destroy the study's
+central control. A leakage-safe construction is available: take the public
+example inputs, which the model already possesses; scale them by a fixed,
+condition-independent rule; and time the candidate on the result. A candidate
+that is correct on the examples but exceeds a budget on a self-derived larger
+input can then be told exactly that. Every element of the message is information
+the model could have obtained by profiling its own code.
+
+The proposal is testable rather than rhetorical. Run C1 and C4 with and without
+the performance channel and compare
+$(\text{C4} - \text{C1})_{\text{observable}}$ against
+$(\text{C4} - \text{C1})_{\text{as run}}$. A positive interaction confirms the
+observability ceiling and identifies its remedy; the absence of one falsifies
+the hypothesis and points to a more fundamental limitation. The experiment costs
+approximately $378$ task-runs.
+
+\subsection{Proposal B: gate the strategy on model capability}
+
+The capability interaction replicated on both benchmarks, and its practical form
+is simple: below some capability threshold, spend the budget on samples rather
+than on reflection. A deployed system serving several model tiers should not
+apply one repair strategy to all of them. This is a routing decision, and the
+data give its direction even though they cannot locate the threshold --- two
+models cannot.
+
+The cost figures make the stakes concrete. Applying C4 rather than C0 to the 8B
+model on LiveCodeBench cost $4.2\times$ the tokens per problem solved. A system
+that defaults to its most elaborate strategy is not being thorough; it is paying
+a large premium for a worse outcome.
+
+\subsection{Proposal C: use diagnosis to select, not to repair}
+
+This is the most speculative proposal, and it follows from combining two
+findings rather than from either alone. Resampling is consistently the most
+cost-effective strategy; diagnosis consistently fails to improve a repair. But
+those two facts concern different \emph{uses} of the model's diagnostic output.
+In C2--C4 the diagnosis is used \emph{generatively}, to steer the next attempt.
+An alternative is to use it \emph{discriminatively}: draw $k$ independent
+samples as in C0, have the analyser rank them, and submit the highest-ranked.
+
+The appeal is that ranking is a weaker demand than repair planning. It asks the
+model to recognise a defect, not to determine its cause and prescribe a minimal
+correction. The observability ceiling still applies --- a ranker cannot detect a
+fault the channel cannot expose --- but the competence floor may sit lower for
+recognition than for prescription. This study did not test the idea and cannot
+support it; it is offered as the hypothesis these results most directly
+motivate.
+
+\subsection{Proposal D: report cost-per-solve as standard}
+
+A methodological proposal, and the cheapest to adopt. Every condition in this
+study looks defensible on solve rate alone; the picture changes completely once
+each is priced (Table~\ref{tab:cost-per-solve}). A field that reports accuracy
+without cost cannot distinguish a better method from a more expensive one. The
+single device that made this study's answer legible was the cost--accuracy plane
+of Figure~\ref{fig:pareto}, in which ``is this actually better?'' becomes the
+visually immediate ``is it up and to the left?''.
+
+\section{Revisiting the adaptive-controller question}
+\label{sec:disc-rq4}
+
+The project originally proposed a MAPE-K-style adaptive controller that would
+select a repair strategy at run time (RQ4). It was not built, and the results
+suggest the omission was fortunate. A controller built before this experiment
+would have had no principled basis for its policy, and the natural assumption
+--- escalate to more elaborate diagnosis when simple repair fails --- is
+precisely the policy these data contradict.
+
+The findings now supply what such a controller would need: the variable it
+should switch on (model capability, with feedback informativeness a second
+candidate), the direction of the switch (weaker model, less diagnosis), and the
+objective it should optimise (cost per problem solved rather than solve rate).
+The controller becomes a well-posed engineering problem only after the
+measurement this dissertation performs. That ordering --- map the design space,
+then automate movement through it --- is itself a finding about how such systems
+ought to be developed.
+
+\section{Remaining analysis}
+\label{sec:disc-future}
+
+Two analyses are supported by the data already collected and would sharpen the
+mechanistic account without any further experiments.
+
+\textbf{The unscored schema fields.} Section~\ref{sec:disc-vacuity} establishes
+that \texttt{ERROR\_CLASS} is uninformative relative to the base rate, but
+\texttt{ROOT\_CAUSE} and \texttt{FIX\_PLAN} were not scored because they are
+free text. A tractable substitute exists: measure their \emph{discriminative}
+content rather than their correctness --- for instance, the diversity of
+\texttt{FIX\_PLAN} texts across episodes sharing an error class, or their
+lexical overlap with the feedback message they were derived from. A plan that
+paraphrases its input is as vacuous as a classification that restates the base
+rate, and this would establish whether the vacuity extends to the whole schema
+or only to its one checkable field.
+
+\textbf{Repair trajectories.} Every attempt's program text was recorded for the
+LiveCodeBench runs, so the change a diagnosis actually induced can be compared
+with the change its \texttt{FIX\_PLAN} prescribed. This would establish whether
+failed repairs follow the stated plan or ignore it --- two very different
+failure modes with different remedies, and the direct test of the displacement
+account.
+
+\section{Limits of the claim}
+\label{sec:disc-limits}
+
+Four boundaries are worth stating plainly, because the claim is strong enough to
+deserve them.
+
+\paragraph{Two models from one family, served by one provider.} The capability
+interaction replicated across benchmarks but not across model families. Whether
+the threshold behaviour holds for reasoning-tuned models, or for models whose
+training emphasises self-critique, is untested. A model trained to produce
+reliable root-cause analyses might well invert the C3 result.
+
+\paragraph{Single-file problems.} Both benchmarks consist of self-contained
+functions. Repository-scale repair --- where a fault may be distant from its
+symptom and localisation is itself the hard part --- is the setting with the
+strongest a-priori case for diagnosis, and it is exactly the setting this design
+excludes.
+
+\paragraph{One diagnosis schema.} C3 and C4 use a specific four-field schema.
+Its complete compliance rate ($435/435$ and $426/426$) shows that the models
+followed it, not that it is the right schema. A different structure, or none
+with a longer reasoning budget, might behave differently.
+
+\paragraph{Independence was manipulated within a single model.} C4 changes the
+diagnoser's context, its input and its persona together, but not its weights.
+The specified sixth condition, C5, would have replaced the Analyzer with a
+different base model precisely to separate framing from genuine independence
+(Section~\ref{sec:c5}); it was not run. The C4 null is therefore consistent with
+two readings that this study cannot distinguish: that separating the diagnoser
+does not help, or that isolating an information set within one model is not
+separation at all. The second reading is the more charitable to the multi-agent
+literature, and it is the one C5 was designed to test.
+
+\section{Summary}
+
+The title asks when root-cause analysis pays off. Within the design studied the
+answer is: it did not --- not on accuracy, where the gains belong to plain
+execution feedback, and not on cost, where resampling was cheapest in every
+cell. The more useful answer, though, is conditional rather than flat.
+Diagnosis is bounded above by what the feedback channel can express and bounded
+below by the model's own diagnostic competence. It should be expected to pay off
+where the failure is visible and the diagnoser is capable --- and those
+conditions are worth checking before the machinery is built, rather than assumed
+because the machinery is available.

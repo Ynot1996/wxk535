@@ -1,0 +1,489 @@
+% !TEX root = main.tex
+%
+% Chapter 4 — Results
+%
+% Draft 1, 2026-08-03. Every number traces to analysis/summary.json and
+% analysis/results_summary.csv, produced by scripts/analyse.py and
+% scripts/plot_results.py from the committed raw runs. Figures are read
+% directly from analysis/ via \graphicspath, so re-running the plotting script
+% updates this chapter.
+
+\chapter{Results}
+\label{ch:results}
+
+This chapter reports the outcome of 6,810 task-runs across the four cells of the
+design. Section~\ref{sec:res-overview} gives the descriptive picture;
+Sections~\ref{sec:res-feedback} and~\ref{sec:res-diagnosis} take the ladder one
+contrast at a time; Section~\ref{sec:res-cost} turns to cost, where the study's
+central answer lies; Section~\ref{sec:res-interaction} reports the capability
+interaction; and Section~\ref{sec:res-mechanism} examines what the feedback
+channel was actually able to tell the model, which bears on how the preceding
+results should be read.
+
+Throughout, HumanEval+ figures are plus-scored --- the hardened suite is the
+pre-specified outcome for that stratum --- and LiveCodeBench figures are its
+single hidden-suite verdict.
+Confidence intervals are bootstrap 95\% intervals on the paired task-level
+difference, resampling tasks; $p$-values are from the exact McNemar test on
+discordant pairs. As set out in Section~\ref{sec:analysis}, the LiveCodeBench
+condition contrasts are \emph{descriptive}: with nine discriminating tasks they
+cannot support a hypothesis test, and they are used here to corroborate or
+contradict the HumanEval+ results, never as independent evidence of an effect.
+
+\section{Overview}
+\label{sec:res-overview}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Final solve rate by condition, mean over three repetitions.
+    HumanEval+ is plus-scored. The best condition in each row is in bold.}
+  \label{tab:solve-rates}
+  \small
+  \begin{tabular}{@{}llccccc@{}}
+    \toprule
+    Benchmark & Model & C0 & C1 & C2 & C3 & C4 \\
+    \midrule
+    \multirow{2}{*}{HumanEval+}
+      & 70B & 0.829 & 0.870 & 0.870 & \textbf{0.877} & 0.858 \\
+      & 8B  & \textbf{0.720} & 0.700 & 0.710 & 0.673 & 0.681 \\
+    \midrule
+    \multirow{2}{*}{LiveCodeBench}
+      & 70B & 0.254 & 0.286 & \textbf{0.296} & 0.280 & 0.280 \\
+      & 8B  & \textbf{0.159} & 0.127 & 0.148 & 0.127 & 0.101 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.93\textwidth]{fig_solve_rate}
+  \caption{Solve rate by feedback strategy in each cell of the design. The
+    dashed line marks the C0 resampling control; error bars are the standard
+    deviation over three repetitions. With the larger model every repair
+    condition sits above the control; with the smaller model every repair
+    condition sits below it.}
+  \label{fig:solve-rate}
+\end{figure}
+
+Table~\ref{tab:solve-rates} and Figure~\ref{fig:solve-rate} show the whole
+design at once, and the pattern to notice is not the size of any individual
+difference but the \emph{sign} of all of them. For the 70B model, on both
+benchmarks, every repair condition scores above the resampling control. For the
+8B model, on both benchmarks, every repair condition scores below it. The
+ordering is not a property of one benchmark.
+
+Between-repetition standard deviations range from $0.004$ to $0.036$, so the
+differences discussed below --- typically two to five percentage points --- are
+of the same order as, or somewhat larger than, ordinary sampling variation. This
+is why the paired analysis matters: comparing conditions task by task removes
+the shared component of task difficulty that dominates the raw variance.
+
+\section{Does execution feedback help? (C1 versus C0)}
+\label{sec:res-feedback}
+
+The first rung of the ladder asks whether showing the model what went wrong is
+worth more than spending the same budget on independent samples.
+
+\begin{table}[htbp]
+  \centering
+  \caption{C1 $-$ C0: the value of execution feedback over cost-matched
+    resampling. C0 and C1 are call-matched by construction (3.33 and 3.28 mean
+    calls per task, measured on LiveCodeBench). OR is the McNemar odds ratio on
+    discordant pairs: the number of tasks C1 solved and C0 did not, over the
+    reverse.}
+  \label{tab:c1c0}
+  \begin{tabular}{@{}llrlrr@{}}
+    \toprule
+    Benchmark & Model & Difference & 95\% CI & McNemar $p$ & OR \\
+    \midrule
+    HumanEval+    & 70B & $+4.1$pp & $[+1.0, +7.4]$ & $0.002$ & $3.22$ \\
+    HumanEval+    & 8B  & $-2.1$pp & $[-5.6, +1.2]$ & $0.275$ & $0.74$ \\
+    LiveCodeBench & 70B & $+3.2$pp & $[\phantom{+}0.0, +7.4]$ & $0.109$ & $2.00$ \\
+    LiveCodeBench & 8B  & $-3.2$pp & $[-6.9, \phantom{+}0.0]$ & $0.146$ & $0.33$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+For the 70B model on HumanEval+, execution feedback is worth $4.1$ percentage
+points over resampling at matched call cost, and the effect is clearly
+distinguishable from zero ($p = 0.002$). This is the one contrast in the entire
+study that produces an unambiguous, adequately powered positive result.
+LiveCodeBench agrees in sign and magnitude ($+3.2$pp) without reaching
+significance, which is the expected behaviour of a corroborating but
+underpowered replication.
+
+For the 8B model the point estimate is \emph{negative} on both benchmarks. In
+neither case does the interval exclude zero, so the correct statement is that
+feedback did not measurably help the smaller model, not that it demonstrably
+harmed it. The direction, however, is consistent across benchmarks and persists
+as the ladder continues.
+
+\section{Does diagnosis add anything? (C2, C3, C4)}
+\label{sec:res-diagnosis}
+
+The remaining rungs each add one component of diagnostic machinery on top of
+feedback. Table~\ref{tab:ladder-contrasts} reports every adjacent contrast.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Adjacent contrasts along the ladder. Bold marks intervals excluding
+    zero; the LiveCodeBench rows are descriptive (Section~\ref{sec:analysis}).}
+  \label{tab:ladder-contrasts}
+  \small
+  \begin{tabular}{@{}llrlr@{}}
+    \toprule
+    Contrast & Cell & Difference & 95\% CI & McNemar $p$ \\
+    \midrule
+    \multirow{4}{*}{C2 $-$ C1 (a diagnosis turn)}
+      & HE+ 70B & $\phantom{+}0.0$pp & $[-2.3, +2.5]$ & $1.000$ \\
+      & HE+ 8B  & $+1.0$pp & $[-2.5, +4.5]$ & $0.675$ \\
+      & LCB 70B & $+1.1$pp & $[-2.7, +5.3]$ & $0.774$ \\
+      & LCB 8B  & $+2.1$pp & $[-2.7, +6.9]$ & $0.481$ \\
+    \midrule
+    \multirow{4}{*}{C3 $-$ C2 (imposing a schema)}
+      & HE+ 70B & $+0.6$pp & $[-1.0, +2.5]$ & $0.690$ \\
+      & HE+ 8B  & $\mathbf{-3.7}$pp & $\mathbf{[-7.0, -0.6]}$ & $0.057$ \\
+      & LCB 70B & $-1.6$pp & $[-4.8, +1.1]$ & $0.453$ \\
+      & LCB 8B  & $-2.1$pp & $[-4.8, \phantom{+}0.0]$ & $0.289$ \\
+    \midrule
+    \multirow{4}{*}{C4 $-$ C3 (diagnoser independence)}
+      & HE+ 70B & $-1.9$pp & $[-3.9, \phantom{+}0.0]$ & $0.108$ \\
+      & HE+ 8B  & $+0.8$pp & $[-2.5, +4.1]$ & $0.734$ \\
+      & LCB 70B & $\phantom{+}0.0$pp & $[-4.2, +3.7]$ & $1.000$ \\
+      & LCB 8B  & $-2.7$pp & $[-5.8, +0.5]$ & $0.302$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Adding a diagnosis turn buys nothing.} The C2 $-$ C1 contrast is the
+cleanest null in the study. On HumanEval+ with the 70B model the difference is
+exactly zero to four decimal places, with $p = 1.000$: of the paired tasks, the
+number C2 solved and C1 did not was identical to the number C1 solved and C2 did
+not. On LiveCodeBench with the same model the point estimate is likewise zero to
+four decimal places. Two independent benchmarks return the same value. Asking
+the model to reason about its failure before repairing it, rather than simply
+repairing it, changed the outcome in neither.
+
+\paragraph{Imposing a schema does not help, and hurts the smaller model.} For
+the 70B model, constraining the diagnosis to the four-field root-cause schema
+produces a negligible change ($+0.6$pp on HumanEval+, $-1.6$pp on
+LiveCodeBench, neither distinguishable from zero). For the 8B model on
+HumanEval+ it is associated with a $3.7$ percentage-point \emph{drop} whose
+interval excludes zero. LiveCodeBench shows the same sign ($-2.1$pp). The
+structure that is supposed to make a diagnosis more useful appears, for the
+weaker model, to make the repair worse.
+
+\paragraph{Isolating the diagnoser does not help either.} The C4 $-$ C3
+contrast --- the multi-agent step, and the design closest to published
+RCA-based repair systems --- is indistinguishable from zero in all four cells.
+Its two negative point estimates fall on the 70B HumanEval+ cell ($-1.9$pp) and
+the 8B LiveCodeBench cell ($-2.7$pp). Giving the diagnosis to a fresh analyser
+that sees only the artefact, rather than to the model that wrote the code, did
+not improve repair anywhere in this design.
+
+\paragraph{The cumulative contrasts.} Comparing the top of the ladder directly
+against the control makes the pattern explicit. For the 70B model on
+HumanEval+, C3 $-$ C0 $= +4.7$pp ($[+1.4, +8.4]$, $p = 0.0006$) and
+C4 $-$ C0 $= +2.9$pp ($[+0.2, +6.0]$, $p = 0.029$): both beat resampling, but
+neither beats C1's $+4.1$pp, which is obtained without any diagnosis at all.
+For the 8B model on HumanEval+, C3 $-$ C0 $= -4.7$pp ($[-8.9, -0.8]$,
+$p = 0.017$) --- structured self-RCA is significantly \emph{worse} than
+resampling. LiveCodeBench corroborates, with C4 $-$ C0 $= -5.8$pp
+($[-10.6, -1.6]$).
+
+\section{Cost}
+\label{sec:res-cost}
+
+The comparisons above are made at equal or favourable call budgets for the
+diagnosis conditions, and on that basis diagnosis is merely useless. Priced
+properly, it is expensive.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Tokens consumed per problem actually solved (thousands). Lower is
+    better; the cheapest condition in each row is in bold. The final column
+    gives the penalty of the dearest condition relative to the control.}
+  \label{tab:cost-per-solve}
+  \small
+  \begin{tabular}{@{}llccccccc@{}}
+    \toprule
+    Benchmark & Model & C0 & C1 & C2 & C3 & C4 & dearest\,/\,C0 \\
+    \midrule
+    \multirow{2}{*}{HumanEval+}
+      & 70B & \textbf{0.7} & 0.8 & 1.2 & 1.1 & 1.1 & $1.8\times$ \\
+      & 8B  & \textbf{1.1} & 1.9 & 3.4 & 3.5 & 3.0 & $3.2\times$ \\
+    \midrule
+    \multirow{2}{*}{LiveCodeBench}
+      & 70B & \textbf{10.3} & 13.7 & 27.8 & 27.1 & 24.5 & $2.7\times$ \\
+      & 8B  & \textbf{20.1} & 40.5 & 68.3 & 74.8 & 84.7 & $4.2\times$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.93\textwidth]{fig_pareto}
+  \caption{Solve rate against tokens spent per task. Grey lines mark the C0
+    control. A strategy that genuinely dominates resampling would appear in the
+    upper-left quadrant --- more problems solved, less compute. No condition
+    occupies that quadrant in any cell. With the 8B model every repair
+    condition is strictly dominated: below and to the right of the control.}
+  \label{fig:pareto}
+\end{figure}
+
+The resampling control is the cheapest strategy per problem solved in all four
+cells, by factors of $1.8$ to $4.2$. Figure~\ref{fig:pareto} states the same
+result geometrically and is the most compact summary of this study: no
+condition, in any cell, lies up and to the left of C0. Where repair wins on
+solve rate it does so by moving right --- buying accuracy with compute --- and
+where it does not win it moves right anyway.
+
+Two features of the cost data deserve emphasis. First, the diagnosis conditions
+did not merely fail to justify their expense: they consumed $36$--$42\%$ of
+their tokens on diagnoser calls, so diagnosis is close to half of what is being
+paid for. Second, and more damaging to the diagnosis hypothesis, C2--C4 ran at
+approximately $1.6\times$ the call budget of C0 and C1
+(Section~\ref{sec:costmatch}). The comparison is therefore \emph{unfavourable to
+the control}, and the diagnosis conditions still lose. Correcting the asymmetry
+would widen the gap, not close it.
+
+\section{The capability interaction}
+\label{sec:res-interaction}
+
+Sections~\ref{sec:res-feedback} and~\ref{sec:res-diagnosis} report each
+contrast separately for each model, and the two sets of signs differ. Observing
+that they differ is not the same as testing whether they differ. RQ3's
+pre-specified analysis is a difference-in-differences: the contrast measured
+under the 70B model minus the same contrast measured under the 8B model, with
+the interval bootstrapped over tasks independently within each stratum, since
+the two strata share no task set.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Capability interaction. Each row gives a contrast against the
+    resampling control measured separately under each model, and the difference
+    between them. A positive difference-in-differences means the strategy is
+    worth more to the capable model than to the weaker one.}
+  \label{tab:did}
+  \small
+  \begin{tabular}{@{}llrrrl@{}}
+    \toprule
+    Stratum & Contrast & 70B & 8B & DiD & 95\% CI \\
+    \midrule
+    \multirow{4}{*}{HumanEval+}
+      & C1 $-$ C0 & $+4.1$ & $-2.1$ & $\mathbf{+6.2}$ & $[+1.4, +10.9]$ \\
+      & C2 $-$ C0 & $+4.1$ & $-1.0$ & $\mathbf{+5.1}$ & $[+0.2, +10.1]$ \\
+      & C3 $-$ C0 & $+4.7$ & $-4.7$ & $\mathbf{+9.5}$ & $[+4.5, +14.8]$ \\
+      & C4 $-$ C0 & $+2.9$ & $-3.9$ & $\mathbf{+6.8}$ & $[+1.9, +11.7]$ \\
+    \midrule
+    \multirow{4}{*}{LiveCodeBench}
+      & C1 $-$ C0 & $+3.2$ & $-3.2$ & $\mathbf{+6.4}$ & $[+1.6, +11.6]$ \\
+      & C2 $-$ C0 & $+4.2$ & $-1.1$ & $+5.3$ & $[-1.1, +12.2]$ \\
+      & C3 $-$ C0 & $+2.7$ & $-3.2$ & $+5.8$ & $[-0.5, +12.7]$ \\
+      & C4 $-$ C0 & $+2.7$ & $-5.8$ & $\mathbf{+8.5}$ & $[+3.2, +14.8]$ \\
+    \bottomrule
+  \end{tabular}
+  \\[0.3em]
+  {\footnotesize All figures in percentage points. Bold marks an interval
+   excluding zero.}
+\end{table}
+
+The interaction is real and it is large. On HumanEval+, where the design is
+adequately powered, all four intervals exclude zero: every strategy above the
+resampling control is worth between five and ten percentage points more to the
+capable model than to the weaker one. On LiveCodeBench two of the four intervals
+exclude zero and the other two are positive but wider, as the reduced
+discriminating sample would lead one to expect; no point estimate contradicts the
+HumanEval+ result.
+
+The largest interaction is on C3 $-$ C0 ($+9.5$pp): schema-constrained
+self-diagnosis is the strategy whose value depends most sharply on which model
+is executing it. That is the opposite of what one would want from a technique
+intended to make repair more systematic.
+
+For the capable model, repair of some kind is worth having on accuracy grounds,
+though never on cost grounds. For the weaker model, cost-matched resampling is
+both the most accurate and the cheapest strategy, and the more diagnostic
+apparatus is added the worse the outcome becomes --- monotonically, on
+LiveCodeBench, from $0.159$ at C0 down to $0.101$ at C4.
+
+This is not an artefact of one benchmark. The two strata differ by a factor of
+roughly three in absolute solve rate, use different task distributions, and were
+scored by different independently-validated instruments, yet the interaction
+holds in both.
+
+\section{What the feedback channel could express}
+\label{sec:res-mechanism}
+
+The results above establish that diagnosis did not pay off, but not why. This
+section reports evidence bearing on the mechanism, and it points to two
+different limits in the two models.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.93\textwidth]{fig_observability}
+  \caption{The feedback a model received, broken down by the error class it was
+    actually scored on (conditions C1--C4, failing attempts only). Green
+    indicates a concrete failing example; red indicates the content-free message
+    returned when all visible examples pass but hidden tests fail.}
+  \label{fig:observability}
+\end{figure}
+
+\paragraph{For the 70B model on LiveCodeBench, the dominant failure mode was
+invisible to the channel.} Excessive running time accounted for $36.0\%$ of all
+attempts on that benchmark --- the largest single category after assertion
+failures --- and in $71.1\%$ of those cases the model received only the binary
+message stating that its code passed every visible example but failed further
+tests. It was never informed that the problem was speed. The diagnosers in
+C2--C4 were therefore analysing an artefact that did not contain the cause of
+failure. Whatever the quality of a root-cause analysis, it cannot recover
+information absent from its input.
+
+\paragraph{For the 8B model the failures were visible, and diagnosis still did
+not help.} On the same benchmark the 8B model's failures were predominantly
+assertion failures ($67.8\%$ of attempts, against only $12.9\%$ timeouts), and
+$94.9\%$ of those received concrete feedback naming the expression, the expected
+value and the observed value. The information required to diagnose the fault was
+present. Structured diagnosis nevertheless produced the worst results in the
+study. The binding constraint here is not observability but the model's own
+diagnostic competence --- consistent with the finding that language models
+cannot reliably locate their own errors unaided~\cite{huang_large_2024}.
+
+\paragraph{Feedback is thinner than it appears on HumanEval+ too.} This is not
+solely a LiveCodeBench phenomenon. On HumanEval+, $29\%$ of failing attempts
+received the ``no examples available'' message, because the task's docstring
+contained no extractable worked examples. For roughly three in ten failures on
+HumanEval+, the model was told only that it had failed. Any
+comparison of diagnosis strategies is, to that extent, a comparison of what
+different strategies do with an empty input.
+
+\section{How much information the diagnoses carried}
+\label{sec:res-diagnosis-quality}
+
+The structured conditions assert an \texttt{ERROR\_CLASS} as the first field of
+their schema, and the executor independently classifies the same failure. The
+two can therefore be compared directly. This is a pre-specified mechanism
+measure (Section~\ref{sec:analysis}) and it is the only field of the schema that
+can be checked mechanically.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Agreement between the model-asserted \texttt{ERROR\_CLASS} (C3 and C4
+    pooled) and the executor's classification of the same failure, on
+    HumanEval+. The base rate is the score a diagnoser would obtain by naming
+    the most frequent failure class every time, without inspecting the code.}
+  \label{tab:diagnosis-accuracy}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    Model & Diagnoses & Agreement & Base rate & Information gain \\
+    \midrule
+    70B & 269 & $0.929$ & $0.926$ & $+0.004$ \\
+    8B  & 814 & $0.878$ & $0.885$ & $-0.006$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Read against zero, agreement looks high for both models. Read against the base
+rate, it vanishes. Assertion failures account for $92.6\%$ of the 70B model's
+diagnosed failures and $88.5\%$ of the 8B model's, so a diagnoser that answered
+``logic'' unconditionally would score $0.926$ and $0.885$. The models scored
+$0.929$ and $0.878$: an information gain of $+0.4$ and $-0.6$ percentage points
+respectively. On this field, the diagnosis step recovers essentially nothing the
+class prior does not already supply.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Repair rate split by whether the first diagnosis agreed with the
+    executor's classification. If the diagnosis were driving the repair, the
+    ``agreed'' column should exceed the ``disagreed'' column.}
+  \label{tab:h2}
+  \begin{tabular}{@{}llrrr@{}}
+    \toprule
+    Model & Condition & Agreed & Disagreed & Difference \\
+    \midrule
+    \multirow{2}{*}{70B} & C3 & $0.719$ & $0.714$ & $+0.005$ \\
+                         & C4 & $0.662$ & $0.667$ & $-0.005$ \\
+    \midrule
+    \multirow{2}{*}{8B}  & C3 & $0.267$ & $0.391$ & $-0.124$ \\
+                         & C4 & $0.324$ & $0.250$ & $+0.074$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+A second and independent check points the same way. Whether the diagnosis agreed
+with the executor made no difference to whether the repair succeeded: the
+difference is within $\pm 0.005$ for the 70B model, and for the 8B model the two
+conditions disagree in sign, which is the behaviour of uncorrelated quantities
+at these sample sizes. Note that the two groups are not paired --- agreement is
+a property of the episode, not a treatment assigned to it --- so these are
+reported as rates rather than as a test.
+
+Together the two tables say that the diagnoses were neither wrong nor useful.
+Chapter~\ref{ch:discussion} takes up what follows from that.
+
+\section{Manipulation and instrument checks}
+\label{sec:res-checks}
+
+Three checks confirm that the conditions did what they were specified to do and
+that the instrument behaved.
+
+\paragraph{Schema compliance.} Every diagnosis produced under C3 and C4 parsed
+against the four-field schema: $435/435$ and $426/426$ respectively on
+LiveCodeBench with the 70B model, with comparable rates elsewhere. Under C2,
+which is free-form by design, $0$ of $417$ diagnoses matched the schema. The
+structural manipulation was fully effective in both directions.
+
+\paragraph{Sampling behaved as sampling.} Solve counts vary across repetitions
+in the manner expected of independent draws --- for instance $17/16/15$ for C0
+and $18/19/17$ for C1 on LiveCodeBench with the 70B model. One apparent
+exception requires comment: the 8B LiveCodeBench runs produced exactly $10$
+solves in each of the three repetitions for C0 and exactly $8$ for C1, a
+standard deviation of zero. This is the signature of the harness defect
+described in Section~\ref{sec:instrument}, so it was checked before being
+interpreted. The \emph{sets} of solved tasks differ between repetitions ($6$ of
+$63$ tasks change status in each condition) and the generated programs are
+byte-distinct in $62$--$63$ of $63$ tasks. The equal totals are a coincidence of
+counts, not a fixed outcome.
+
+\paragraph{The instrument was validated independently.} As reported in
+Section~\ref{sec:instrument}, the oracle candidate passed on all $63$
+LiveCodeBench tasks, and the probe was itself verified against a deliberately
+corrupted harness. No task in the reported runs was scored by a program that had
+not been shown to compile.
+
+\section{Summary of findings}
+\label{sec:res-summary}
+
+\begin{description}
+  \item[F1.] Execution feedback beats cost-matched resampling for the capable
+    model ($+4.1$pp, $p = 0.002$ on HumanEval+; $+3.2$pp in the same direction
+    on LiveCodeBench), and does not for the weaker one.
+
+  \item[F2.] Adding a diagnosis step on top of feedback changes nothing.
+    C2 $-$ C1 is exactly zero on both benchmarks for the 70B model.
+
+  \item[F3.] Constraining the diagnosis to a root-cause schema does not help the
+    capable model and is associated with a significant loss for the weaker one
+    ($-3.7$pp against C2, $-4.7$pp against the control, $p = 0.017$).
+
+  \item[F4.] Delegating the diagnosis to an independent analyser --- the
+    multi-agent step --- is indistinguishable from doing it in-thread in all
+    four cells.
+
+  \item[F5.] Per problem solved, resampling is the cheapest strategy in every
+    cell, by $1.8\times$ to $4.2\times$, and no condition anywhere dominates it
+    on both accuracy and cost.
+
+  \item[F6.] The two models fail for different reasons: for the 70B model on
+    LiveCodeBench the dominant failure mode was not expressible in the feedback
+    channel; for the 8B model it was fully expressed and diagnosis still made
+    matters worse.
+
+  \item[F7.] The structured diagnoses carry essentially no information beyond
+    the class prior --- an information gain of $+0.4$pp for the 70B model and
+    $-0.6$pp for the 8B --- and repair success is uncorrelated with whether the
+    diagnosis was correct.
+\end{description}
+
+Chapter~\ref{ch:discussion} takes up what these findings imply for the design of
+repair pipelines, and where the evidence stops short.

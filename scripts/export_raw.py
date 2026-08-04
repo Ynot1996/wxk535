@@ -236,7 +236,10 @@ def export(out_dir: pathlib.Path, pattern: str = "*.jsonl") -> dict:
     def write(name, cols, rows):
         p = out_dir / name
         with open(p, "w", newline="") as f:
-            w = csv.DictWriter(f, fieldnames=cols)
+            # lineterminator="\n": csv.writer defaults to CRLF, which makes every
+            # regeneration look like a whole-file rewrite in git and destroys
+            # the usefulness of the diff.
+            w = csv.DictWriter(f, fieldnames=cols, lineterminator="\n")
             w.writeheader()
             w.writerows(rows)
         print(f"  {p.relative_to(ROOT)}: {len(rows)} rows")

@@ -1,6 +1,103 @@
 % !TEX root = main.tex
+%
+% NOTE: the 40-page limit excludes references but NOT appendices, so material
+% moved here still costs pages. Keep this short.
+
 \chapter{Supplementary material}
 \label{ch:appendix}
 
-% Candidates: full condition prompts; the RCA schema; the complete error-class
-% x feedback-source tables; per-repetition solve rates; the harness audit output.
+\section{Record of generative-AI use}
+\label{sec:genai-log}
+
+% !! TONY: this is a skeleton built from the August work, which is the period
+% I can account for. You must (a) add entries covering the earlier phases of
+% the project, and (b) check that every entry below matches your recollection.
+% Where an entry describes a decision as yours, make sure that is accurate.
+
+The School's guidance asks for a record demonstrating critical engagement with
+generative-AI output rather than an exhaustive prompt log. Six representative
+episodes are given, chosen because in each the output required correction,
+verification, or rejection.
+
+\paragraph{Episode 1 --- a plan the assistant simplified without saying so.}
+While drafting the Methodology chapter the assistant described HumanEval+ as
+``the primary benchmark'' and LiveCodeBench as a secondary probe. The confirmed
+plan says something different: the two are benchmark \emph{strata} of equal
+standing, and the proposal states explicitly that HumanEval+ results are to be
+``triangulated, never sole evidence for claims''. I identified the discrepancy
+against the planning documents and the framing was corrected
+(Section~\ref{sec:benchmarks}). The revised text now states the deviation
+directly --- that LiveCodeBench ended up carrying less inferential weight
+because only nine of its tasks discriminate between conditions, which is a
+property of the collected data rather than a design decision --- and shows that
+every reported claim holds on both strata. The episode is recorded because a
+drafting assistant will smooth an inconvenient design into a conventional one
+if it is not checked against the plan.
+
+\paragraph{Episode 2 --- scoring against the wrong test suite.} The pipeline was
+at one stage scoring HumanEval outcomes against the original test suites rather
+than the hardened HumanEval+ ones, despite HumanEval+ being the specified
+primary outcome. Liu et al.~\cite{liu_is_2023} show the original suites are weak
+enough that incorrect programs pass, so this inflates every condition's score. I
+identified the discrepancy and the outcomes were rescored
+(\texttt{scripts/rescore.py}). The base and plus verdicts are now carried as
+separately named fields precisely so that the substitution cannot recur silently.
+
+\paragraph{Episode 3 --- a defect I noticed and we diagnosed together.} I
+observed that the first LiveCodeBench run had an implausible syntax-error rate
+(25\%) and that the three repetitions had produced suspiciously identical solve
+counts, and raised both with the assistant. It identified a defect in the
+scoring harness: expected values were interpolated into an assertion message, so
+any value containing a brace or a quotation mark produced a program that would
+not compile. Rather than accept the diagnosis, I required it to be demonstrated
+on synthetic cases before any code was changed, and verified against the real
+dataset afterwards. The resulting checks are in
+\texttt{tests/test\_livecodebench.py}. This episode led to 945 task-runs being
+quarantined and re-collected.
+
+\paragraph{Episode 4 --- rejecting a proposed remedy.}
+For the associated timeout problem the assistant offered several options,
+including simply raising the global timeout. I rejected that in favour of a
+per-test-case budget, on the grounds that a whole-suite budget makes the verdict
+a function of the number of test cases rather than of the candidate program. The
+reasoning is recorded in \texttt{docs/planning/experiment\_log.md} under
+2026-08-02.
+
+\paragraph{Episode 5 --- an AI-authored analysis that was wrong, and how it was
+caught.} The assistant produced the result figures, and I asked it to verify them
+against the existing analysis script. The verification revealed that figures and
+tables were computed over different task sets: two pre-specified exclusions were
+defined privately inside \texttt{scripts/analyse.py} and were unknown to the
+plotting code, so the figures covered 164 tasks and the tables 162. The
+discrepancy was small (0.4--0.7 percentage points) and in the same direction for
+every condition, which is exactly why it would not have been noticed in the
+output. The exclusions were moved into a single shared module
+(\texttt{src/repairlab/exclusions.py}) and all twenty cells were then checked for
+agreement.
+
+\paragraph{Episode 6 --- reinterpreting an existing result.}
+The diagnosis-accuracy analysis had been run earlier in the project and reported
+agreement of $0.929$ and $0.878$ between the model-asserted error class and the
+executor's classification, which appeared to show that diagnoses were accurate.
+On revisiting it, the assistant compared those figures against the
+majority-class base rate ($0.926$ and $0.885$) and found the information gain to
+be approximately zero. This reinterpretation --- that the diagnoses are vacuous
+rather than incorrect --- became the central mechanism reported in
+Section~\ref{sec:disc-vacuity}. It is an instance of AI assistance changing a
+conclusion, and it was checked by recomputing the base rates from the stored
+confusion matrices.
+
+\paragraph{What was not delegated.} The research questions, the condition ladder
+and the date it was frozen, the fairness controls, the choice of benchmarks, the
+decision to close data collection rather than extend the study, and the decision
+to treat the LiveCodeBench comparison as descriptive rather than inferential
+were mine.
+% TODO: add anything else you decided independently, especially from the
+% pre-August phases.
+
+\section{Additional tables}
+
+% Candidates, if space permits: the full error-class x feedback-source
+% cross-tabulation; per-repetition solve rates for all twenty cells; the
+% complete confusion matrices from the diagnosis-accuracy analysis; the
+% instrument-validation output; the full condition prompts and the RCA schema.
