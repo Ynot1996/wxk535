@@ -1,0 +1,88 @@
+% !TEX root = ../main.tex
+%
+% Figure: software architecture. Expresses the internal-validity argument as a
+% module diagram: what is shared, and what each condition is allowed to define.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  m/.style      = {draw, rounded corners=2pt, align=center, inner sep=3pt},
+  shared/.style = {m, fill=black!5,  draw=black!55, text width=54mm},
+  cond/.style   = {m, fill=green!8,  draw=green!45!black, text width=26mm,
+                   minimum height=5.5mm},
+  ext/.style    = {m, fill=blue!6,   draw=blue!45, text width=58mm},
+  a/.style      = {-{Latex[length=1.8mm]}, semithick},
+  cp/.style     = {font=\scriptsize, text=black!60, align=left},
+  ttl/.style    = {font=\scriptsize\bfseries, text=black!70},
+]
+
+% ---- shared core (left column) ---------------------------------------
+\node[ttl] (t1) at (0,10mm) {shared by every condition};
+
+\node[shared] (common) at (0,0)
+     {\texttt{conditions/common.py}\\[1pt]
+      \scriptsize generation node $\cdot$ execute node $\cdot$ budget router\\[-1pt]
+      \scriptsize history policy $\cdot$ token accounting};
+
+\node[shared, below=6mm of common] (exec)
+     {\texttt{executor.py}\\[1pt]
+      \scriptsize hidden suite (scoring) $\cdot$ visible channel (feedback)\\[-1pt]
+      \scriptsize error taxonomy $\cdot$ time budgets};
+
+\node[shared, below=6mm of exec] (bench)
+     {\texttt{data.py} $\cdot$ \texttt{benchmarks/livecodebench.py}\\[1pt]
+      \scriptsize a single task-dict interface, so no condition\\[-1pt]
+      \scriptsize can tell which benchmark it is running on};
+
+\draw[a] (common) -- (exec);
+\draw[a] (exec) -- (bench);
+
+% ---- per-condition modules (right column) -----------------------------
+\node[ttl] (t2) at (60mm,10mm) {defined per condition};
+\node[cond] (c0) at (60mm,1mm)     {\texttt{c0\_best\_of\_k}};
+\node[cond, below=2mm of c0] (c1)  {\texttt{c1\_traceback}};
+\node[cond, below=2mm of c1] (c2)  {\texttt{c2\_selfdiag}};
+\node[cond, below=2mm of c2] (c3)  {\texttt{c3\_self\_rca}};
+\node[cond, below=2mm of c3] (c4)  {\texttt{c4\_indep\_rca}};
+\node[cp, below=6mm of c4, text width=30mm, align=center]
+     {each defines only its\\diagnosis construction};
+
+\draw[a] (common.east) -- ++(3mm,0) |- (c0.west);
+\draw[a] (common.east) -- ++(3mm,0) |- (c2.west);
+\draw[a] (common.east) -- ++(3mm,0) |- (c4.west);
+
+% ---- runner and downstream --------------------------------------------
+\node[ext] (runner) at (0,-66mm)
+     {\texttt{runner.py} \;--\; LangGraph state machine per condition};
+
+\node[ext, below=6mm of runner] (log)
+     {per-task JSONL record\\[1pt]
+      \scriptsize attempts: code, error class, feedback, diagnosis\\[-1pt]
+      \scriptsize model calls: role, step, tokens, latency};
+
+\node[ext, below=6mm of log] (an)
+     {\texttt{export\_raw} $\rightarrow$ \texttt{analyse} $\rightarrow$ \texttt{plot\_results}\\[1pt]
+      \scriptsize tidy CSVs, then every table and figure in this report};
+
+\draw[a] (bench) -- (runner);
+\draw[a] (runner) -- (log);
+\draw[a] (log) -- (an);
+\draw[a] (c4.east) -- ++(4mm,0) |- (runner.east);
+
+\begin{scope}[on background layer]
+  \node[draw=black!30, dashed, rounded corners=3pt, inner sep=4mm,
+        fit=(t1)(common)(bench)] {};
+  \node[draw=green!45!black, dashed, rounded corners=3pt, inner sep=3mm,
+        fit=(t2)(c0)(c4)] {};
+\end{scope}
+
+\end{tikzpicture}
+\caption[Software architecture]{Software architecture. Everything shared between
+conditions is defined once, in the modules on the left, and each condition
+module defines only its diagnosis construction. The design invariant that
+conditions differ solely in the feedback step is therefore enforced by the
+structure of the code rather than by convention, and is checked by the invariant
+tests described in Section~\ref{sec:implementation}.}
+\label{fig:implementation}
+\end{figure}

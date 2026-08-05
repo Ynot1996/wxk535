@@ -140,7 +140,7 @@ def main():
 
     lines += ["", "## H2 — repair rate by whether the first diagnosis agreed", "",
               "| model | condition | agreed: repaired/n (rate) | "
-              "disagreed: repaired/n (rate) | McNemar-style p |",
+              "disagreed: repaired/n (rate) | difference |",
               "|---|---|---|---|---|"]
     for key in sorted(ep):
         e = ep[key]
@@ -148,13 +148,16 @@ def main():
             continue
         ar, an = e["agree_rep"], e["agree_n"]
         dr, dn = e["dis_rep"], e["dis_n"]
-        # unpaired groups: use a simple two-proportion sign-style comparison
-        p = binom_two_sided(ar, dr) if (ar + dr) else 1.0
+        # The two groups are NOT paired: whether a diagnosis agreed with the
+        # executor is a property of the episode, not a treatment assigned to
+        # it. A McNemar-style test is therefore invalid here and is not
+        # computed. Report the rates and their difference only (log 2026-07-30).
         lines.append(f"| {key[0]} | {key[1]} | {ar}/{an} ({ar/an:.3f}) | "
-                     f"{dr}/{dn} ({dr/dn:.3f}) | {p:.4f} |")
-    lines.append("\n*Note: the H2 groups are not paired (agreement is a "
-                 "property of the episode), so the p-value is indicative "
-                 "only; report the rates and their difference.*")
+                     f"{dr}/{dn} ({dr/dn:.3f}) | {ar/an - dr/dn:+.3f} |")
+    lines.append("\n*The H2 groups are not paired: agreement is a property of "
+                 "the episode rather than a treatment assigned to it. No test "
+                 "statistic is computed; the rates and their difference are "
+                 "reported directly.*")
 
     lines += ["", "## Confusion matrices (asserted -> actual)", ""]
     for model, cm in confusion.items():

@@ -118,6 +118,15 @@ feedback did not measurably help the smaller model, not that it demonstrably
 harmed it. The direction, however, is consistent across benchmarks and persists
 as the ladder continues.
 
+\paragraph{This contrast is also the study's positive control.} The remaining
+sections report several differences that are indistinguishable from zero, and a
+reader is entitled to ask whether the design could have detected a difference at
+all. The C1 $-$ C0 result answers that question. A paired comparison over the
+same tasks, at the same call structure, with the same instrument, detected a
+four-percentage-point effect at $p = 0.002$. Where a later contrast returns
+zero, it is therefore returning zero within a design demonstrably sensitive to
+effects of that size, rather than failing to resolve one.
+
 \section{Does diagnosis add anything? (C2, C3, C4)}
 \label{sec:res-diagnosis}
 
@@ -296,10 +305,59 @@ exclude zero and the other two are positive but wider, as the reduced
 discriminating sample would lead one to expect; no point estimate contradicts the
 HumanEval+ result.
 
-The largest interaction is on C3 $-$ C0 ($+9.5$pp): schema-constrained
-self-diagnosis is the strategy whose value depends most sharply on which model
-is executing it. That is the opposite of what one would want from a technique
-intended to make repair more systematic.
+\subsection*{What exactly scales with capability?}
+\label{sec:res-what-scales}
+
+Table~\ref{tab:did} measures every strategy against the control, so a strategy
+that merely inherits the benefit of feedback will show an interaction whether or
+not its own contribution depends on capability. Re-baselining on C1 --- which
+already has feedback --- isolates the diagnosis component.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Capability interaction with feedback already present. Each contrast
+    is measured against C1 rather than C0, so it reflects only what the
+    diagnosis step adds.}
+  \label{tab:did-c1}
+  \small
+  \begin{tabular}{@{}llrrrl@{}}
+    \toprule
+    Stratum & Contrast & 70B & 8B & DiD & 95\% CI \\
+    \midrule
+    \multirow{3}{*}{HumanEval+}
+      & C2 $-$ C1 & $\phantom{+}0.0$ & $+1.0$ & $-1.0$ & $[-5.4, +3.3]$ \\
+      & C3 $-$ C1 & $+0.6$ & $-2.7$ & $+3.3$ & $[-0.6, +7.2]$ \\
+      & C4 $-$ C1 & $-1.2$ & $-1.9$ & $+0.6$ & $[-3.3, +4.5]$ \\
+    \midrule
+    \multirow{3}{*}{LiveCodeBench}
+      & C2 $-$ C1 & $+1.1$ & $+2.1$ & $-1.1$ & $[-7.4, +5.3]$ \\
+      & C3 $-$ C1 & $-0.5$ & $\phantom{+}0.0$ & $-0.5$ & $[-6.9, +5.8]$ \\
+      & C4 $-$ C1 & $-0.5$ & $-2.7$ & $+2.1$ & $[-2.1, +6.4]$ \\
+    \bottomrule
+  \end{tabular}
+  \\[0.3em]
+  {\footnotesize All figures in percentage points. No interval excludes zero.}
+\end{table}
+
+The interaction disappears. Every one of the six intervals contains zero, and
+the point estimates are small and inconsistent in sign. The capability
+interaction reported in Table~\ref{tab:did} is therefore almost entirely an
+interaction on \emph{feedback}: the capable model is markedly better at using
+execution feedback than the weaker one, and once feedback is present, being the
+capable model confers no additional advantage in using a diagnosis.
+
+This bears directly on the most natural objection to the study --- that the
+models are simply not strong enough for root-cause analysis to work, and a
+larger model would show the expected benefit. The objection predicts a positive
+interaction on the diagnosis contrasts specifically, and that prediction is not
+borne out here. The closest case is C3 $-$ C1 on HumanEval+ ($+3.3$pp, interval
+just including zero), which is suggestive at most. The data do not license an
+extrapolation to stronger models in either direction, but they do remove the
+assumption that such an extrapolation would obviously favour diagnosis.
+
+The largest interaction against the control is on C3 $-$ C0 ($+9.5$pp), and by
+the decomposition above almost all of it is the feedback component that C3
+shares with C1.
 
 For the capable model, repair of some kind is worth having on accuracy grounds,
 though never on cost grounds. For the weaker model, cost-matched resampling is

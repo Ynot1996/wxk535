@@ -280,33 +280,76 @@ meaningful at all. Model identifiers are pinned
 (\texttt{llama-3.3-70b-versatile} and \texttt{llama-3.1-8b-instant}). Any change
 to a frozen constant would invalidate every run preceding it; none was made.
 
-\section{System implementation}
+\section{System design and implementation}
 \label{sec:implementation}
 
-The substrate is implemented in Python as a package with one directed graph per
-condition, orchestrated with LangGraph. The architectural commitment is that
-\emph{everything shared is defined once}: the generation node, the execution
-node, the budget check, token accounting and the history policy live in a single
-common module, and each condition module contributes only its diagnosis
-construction. The design invariant --- that conditions differ only in the
-feedback step --- is therefore enforced by the structure of the code rather than
-by discipline.
+\subsection{Agents, and what makes this a multi-agent study}
 
-\begin{figure}[htbp]
-  \centering
-  % TODO: insert condition-graph figure. Mermaid sources for all five graphs
-  % are in docs/architecture.md and can be exported to PDF/PNG.
-  \caption{Condition graphs C0--C4. Three role domains appear in every graph ---
-    Coder (LLM), Analyzer (LLM, C4 only) and Executor (deterministic sandbox, no
-    LLM) --- so that the conditions are visually comparable. Where the diagnosis
-    node sits, inside the Coder's own thread (C2, C3) or in a separate isolated
-    agent (C4), \emph{is} the independent variable.}
-  \label{fig:graphs}
-\end{figure}
+The pipeline contains three kinds of participant, and the distinction between
+them determines what the study can claim. The \textbf{Coder} is a language model
+that writes and revises programs. The \textbf{Analyzer}, present only in C4, is
+a language model that produces a diagnosis from a fresh context. The
+\textbf{Executor} is a deterministic program: it runs candidates, applies a
+fixed error taxonomy and enforces a fixed time budget. It is emphatically not an
+agent, and Section~\ref{sec:fairness} explains why allowing it to become one
+would make the outcomes uninterpretable.
 
-Candidate programs are executed in a subprocess with a wall-clock limit. This is
-a sandbox in the sense of process isolation and timeout enforcement, but not
-containerisation; the limitation is stated in Section~\ref{sec:threats}.
+Under the working definition used in this literature, an agent is a distinct
+role with a distinct input view~\cite{huang_agentcoder_2024, hong_metagpt_2024}.
+On that definition C0 to C3 are single-agent pipelines, since every model call
+occurs within one role and one conversational context, while C4 is multi-agent.
+The ladder therefore does not compare a multi-agent system against a
+single-agent one as wholes. It prices the transition between them, with
+C4 $-$ C3 as the cost of the step itself.
+
+\subsection{Orchestration}
+
+Each condition is implemented as a directed graph of nodes over a shared state
+object, compiled and executed with LangGraph. The framework was chosen for three
+properties that matter to a controlled comparison. Control flow is explicit, so
+the budget check and the loop-back edge are visible in the graph rather than
+buried in procedural code. State is a single typed object passed between nodes,
+so what each node may read is inspectable. And graphs are composed from
+individually defined nodes, which allows the nodes that must not vary between
+conditions to be defined once and reused, rather than reimplemented per
+condition.
+
+Figure~\ref{fig:pipeline} shows the pipeline and its two test channels;
+Figure~\ref{fig:ladder} shows the five condition graphs together.
+
+\input{figures/tikz-pipeline}
+\input{figures/tikz-ladder}
+
+\subsection{Module structure}
+
+Figure~\ref{fig:implementation} shows how the design invariant is expressed in
+the code. Everything shared between conditions is defined once, in
+\texttt{conditions/common.py}: the generation node, the execution node, the
+budget router, the history-reconstruction function and token accounting. Each
+condition module contributes only its diagnosis construction and the edges that
+place it in the graph. A condition therefore cannot accidentally differ from the
+others in a component it does not define.
+
+\input{figures/tikz-implementation}
+
+Three automated tests guard the properties that the argument depends on. The
+first asserts that the message sequences produced by C1 to C4 agree on every
+element except the diagnosis exchange, so that history length cannot become a
+confound. The second asserts that no element of the Coder's conversation appears
+in the Analyzer's prompt, so that C4's isolation is a property of the system
+rather than a claim about a persona. The third asserts that no hidden-suite
+output reaches any prompt. All three run offline against a mock model, so they
+execute in seconds and were run before every report-grade batch.
+
+\subsection{Execution environment}
+
+Candidate programs run in a subprocess with a wall-clock limit. This provides
+process isolation and timeout enforcement, but not containerisation: generated
+code inherits the parent environment. This is adequate for benchmarks whose
+generated code is non-adversarial, and inadequate as a security boundary; the
+limitation is stated in Section~\ref{sec:threats}. Models are accessed through an
+OpenAI-compatible interface with pinned version identifiers, so the provider can
+be changed without touching any condition.
 
 \section{Benchmarks and task selection}
 \label{sec:benchmarks}

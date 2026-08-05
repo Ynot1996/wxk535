@@ -12,40 +12,34 @@
 
 \begin{titlepage}
 \centering
-\vspace*{1.5cm}
+\vspace*{1.0cm}
 
 {\LARGE\bfseries When Does Root-Cause Analysis Pay Off?\par}
 \vspace{0.6cm}
-{\Large A Controlled Study of Feedback Strategies in\\[0.2em]
+{\Large A Controlled Study of Feedback Strategies in\\[0.25em]
         Multi-Agent Code Repair\par}
 
-\vspace{2.5cm}
+\vspace{0.9cm}
+{\large\bfseries MSc Computer Science\par}
+
+\vspace{1.5cm}
+\includegraphics[height=4.2cm]{uob-crest}
+\vspace{1.5cm}
 
 {\Large Wen-Teng (Tony) Kang\par}
 \vspace{0.3cm}
 {\large Student ID: 2911935\par}
 
-\vspace{2.5cm}
-
+\vspace{1.2cm}
 {\large Supervisor: Dr.\ Chen Tao\par}
 
-\vspace{2.5cm}
-
-{\large
-A dissertation submitted in partial fulfilment of the\\
-requirements for the degree of\\[0.5em]
-\textbf{MSc Computer Science}\par}
-
-\vspace{1.5cm}
-
+\vspace{1.2cm}
 {\large
 School of Computer Science\\
-University of Birmingham\\[0.5em]
+University of Birmingham\\[0.35em]
 September 2026\par}
 
-\vfill
-{\small Word count: \textbf{[TODO]}\par}          % TODO
-
+\vspace*{\fill}
 \end{titlepage}
 
 % ---------------------------------------------------------------------
@@ -98,48 +92,53 @@ log (\texttt{docs/planning/experiment\_log.md}) record how the work developed
 and why each decision was taken at the time.
 
 \vspace{1.0cm}
-\noindent Wen-Teng (Tony) Kang \\
+\noindent Wen-Teng Kang \\
 \noindent September 2026
 
 % ---------------------------------------------------------------------
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
 
-Multi-agent code-repair systems increasingly add an explicit root-cause analysis
-step before repair, on the intuition that identifying a fault's cause produces a
-better correction than patching its symptom. The intuition is rarely tested
+Multi-agent code-repair systems increasingly insert a root-cause analysis step
+before repair, on the assumption that identifying a fault's cause yields a
+better correction than patching its symptom. The assumption is seldom tested
 against the alternative use of the same computation.
 
 This dissertation reports a controlled study of the feedback step in an
 otherwise fixed generate--execute--repair pipeline. Five conditions form a
-ladder in which each rung adds exactly one component of diagnostic machinery:
+ladder in which each rung adds one component of diagnostic machinery:
 best-of-$k$ resampling with no feedback, raw execution feedback, free-form
 self-diagnosis, schema-constrained self-diagnosis, and schema-constrained
-diagnosis by an isolated analyser that sees only the failing artefact. The
-ladder was run across two models of markedly different capability and two
-benchmarks of markedly different difficulty --- HumanEval+ and LiveCodeBench ---
-with three repetitions per cell, giving 6,810 task-runs. Feedback is derived
-exclusively from a visible channel, so no evaluation-oracle content reaches any
-prompt, and every comparison is priced.
+diagnosis by an isolated analyser. It was run on HumanEval+ and LiveCodeBench,
+with two models of markedly different capability and three repetitions per
+cell: 6,810 task-runs. Feedback derives exclusively from a visible channel, so
+no evaluation-oracle content reaches any prompt.
 
 Execution feedback beats cost-matched resampling for the capable model
 ($+4.1$ percentage points, $p = 0.002$). Nothing above it does. A separate
 diagnosis turn produced a difference of exactly zero on both benchmarks;
 schema-constrained self-diagnosis cost the weaker model $4.7$ points against the
-resampling control ($p = 0.017$); and the multi-agent step was indistinguishable
-from in-thread diagnosis everywhere. Per problem solved, resampling was the
-cheapest strategy in all four cells, by factors of $1.8$ to $4.2$.
+control ($p = 0.017$); and the isolated analyser was indistinguishable from
+in-thread diagnosis everywhere. Per problem solved, resampling was the cheapest
+strategy in all four cells, by factors of $1.8$ to $4.2$.
 
-Two mechanisms are identified. The feedback channel could not express the
+Two mechanisms account for this. The feedback channel could not express the
 failure mode that dominated the harder benchmark, so the diagnoser reasoned
-about an artefact lacking the cause; and the structured diagnoses carried
-essentially no information beyond the base rate of failure classes, with repair
-success uncorrelated with diagnostic correctness. The value of diagnosis is
-bounded above by what the channel can express and below by the diagnoser's
-competence --- conditions worth verifying before such machinery is built.
+about an artefact lacking the cause; and the diagnoses carried no information
+beyond the base rate of failure classes, with repair success uncorrelated with
+diagnostic correctness. A capability interaction is present and significant,
+but decomposing it shows it to act on feedback rather than on diagnosis --- so
+the objection that a stronger model would vindicate root-cause analysis finds
+no support here.
 
 % ---------------------------------------------------------------------
 \chapter*{Acknowledgements}
 \addcontentsline{toc}{chapter}{Acknowledgements}
 
-% TODO
+I would like to thank my supervisor, Dr.\ Chen Tao, for his guidance throughout
+this project. His advice helped me define a realistic scope while allowing me to
+develop my own ideas. I am especially grateful for his timely guidance at
+important stages of the work.
+
+I also thank the teaching staff of the MSc Computer Science programme, and my
+friends and family, for their support and encouragement throughout the year.

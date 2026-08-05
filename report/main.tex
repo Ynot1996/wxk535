@@ -8,11 +8,13 @@
 %  Build:  latexmk -pdf main.tex      (or just save in VS Code)
 %  Clean:  latexmk -C
 % =====================================================================
-\documentclass[11pt,a4paper]{report}
+\documentclass[12pt,a4paper]{report}
 
 % ---------- layout ----------
 \usepackage[a4paper,margin=2.5cm]{geometry}
 \usepackage{setspace}
+% setspace's \onehalfspacing is what corresponds to a word processor's
+% "1.5 lines"; a literal \setstretch{1.5} is noticeably looser.
 \onehalfspacing
 \usepackage{parskip}
 
@@ -20,7 +22,12 @@
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage[british]{babel}      % British spelling conventions
-\usepackage{lmodern}
+% Times, 12pt, 1.5 spacing: the presentation the School recommends for MSc
+% reports. Times is also narrower than Computer Modern, which offsets the
+% larger point size.
+\usepackage{mathptmx}
+\usepackage[scaled=0.92]{helvet}
+\usepackage{courier}
 \usepackage{microtype}
 
 % ---------- maths & units ----------
@@ -37,9 +44,14 @@
 % the data: re-running the plotting script updates the thesis.
 \graphicspath{{../analysis/}{figures/}}
 \usepackage{caption}
-\captionsetup{font=small,labelfont=bf}
+% 10pt, single-spaced captions, per the School's guidance.
+\captionsetup{font={small,stretch=1.0},labelfont=bf}
 \usepackage{multirow}
 \usepackage{longtable}
+
+% ---------- diagrams ----------
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, fit, backgrounds, calc, shapes.geometric}
 
 % ---------- code listings ----------
 \usepackage{listings}
@@ -60,6 +72,23 @@
 % natbib + a numeric style; switch to authoryear if the school prefers Harvard.
 \usepackage[numbers,sort&compress]{natbib}
 \bibliographystyle{unsrtnat}
+
+% ---------- heading spacing ----------
+% The report class leaves 50pt above every chapter title and 40pt below, which
+% on a 40-page document costs the better part of a page and looks slack.
+%
+% titlesec is not in a minimal TeX installation. Rather than let a missing
+% package stop the build, fall back to the class default and warn: a thesis
+% that will not compile on another machine is worse than one with loose
+% headings. Install with:  sudo tlmgr install titlesec
+\IfFileExists{titlesec.sty}{%
+  \usepackage{titlesec}%
+  \titlespacing*{\chapter}{0pt}{-6pt}{24pt}%
+  \titlespacing*{name=\chapter,numberless}{0pt}{-6pt}{24pt}%
+}{%
+  \GenericWarning{}{Package titlesec not installed; using default chapter
+  spacing. Run: sudo tlmgr install titlesec}%
+}
 
 % ---------- cross-references (load last) ----------
 \usepackage[hidelinks]{hyperref}

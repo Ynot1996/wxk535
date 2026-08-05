@@ -127,8 +127,17 @@ the expression, the expected value and the observed value. The information was
 present. Diagnosis still made matters worse --- monotonically worse, on
 LiveCodeBench, as more structure was added.
 
-The obvious explanation is that a weaker model diagnoses badly and the repair
-inherits the error. The data reject it. Agreement between the model-asserted
+The mechanism below was reached by elimination. Three candidate explanations
+were specified and tested in turn, and two were rejected before the third
+survived.
+
+The first was \emph{fixation}: that a model shown its own failed attempt becomes
+anchored to it and produces minor variations rather than a different approach.
+This predicts that diagnosis conditions should show less inter-attempt code
+diversity than resampling, and the recorded trajectories do not support it.
+
+The second was that a weaker model simply \emph{diagnoses badly}, so the repair
+inherits the error. The data reject this. Agreement between the model-asserted
 \texttt{ERROR\_CLASS} and the executor's independent classification is
 \emph{high} for both models: $0.929$ for the 70B model and $0.878$ for the 8B
 model (Section~\ref{sec:res-diagnosis-quality}). By that measure the smaller

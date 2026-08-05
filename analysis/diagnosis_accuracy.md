@@ -20,14 +20,14 @@ runtime-exception->{exception:*, name_error}, timeout->timeout.
 
 ## H2 — repair rate by whether the first diagnosis agreed
 
-| model | condition | agreed: repaired/n (rate) | disagreed: repaired/n (rate) | McNemar-style p |
+| model | condition | agreed: repaired/n (rate) | disagreed: repaired/n (rate) | difference |
 |---|---|---|---|---|
-| main | c3 | 46/64 (0.719) | 5/7 (0.714) | 0.0000 |
-| main | c4 | 45/68 (0.662) | 4/6 (0.667) | 0.0000 |
-| main8b | c3 | 36/135 (0.267) | 9/23 (0.391) | 0.0001 |
-| main8b | c4 | 46/142 (0.324) | 4/16 (0.250) | 0.0000 |
+| main | c3 | 46/64 (0.719) | 5/7 (0.714) | +0.004 |
+| main | c4 | 45/68 (0.662) | 4/6 (0.667) | -0.005 |
+| main8b | c3 | 36/135 (0.267) | 9/23 (0.391) | -0.125 |
+| main8b | c4 | 46/142 (0.324) | 4/16 (0.250) | +0.074 |
 
-*Note: the H2 groups are not paired (agreement is a property of the episode), so the p-value is indicative only; report the rates and their difference.*
+*The H2 groups are not paired: agreement is a property of the episode rather than a treatment assigned to it. No test statistic is computed; the rates and their difference are reported directly.*
 
 ## Confusion matrices (asserted -> actual)
 

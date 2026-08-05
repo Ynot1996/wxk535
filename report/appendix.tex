@@ -75,17 +75,19 @@ output. The exclusions were moved into a single shared module
 (\texttt{src/repairlab/exclusions.py}) and all twenty cells were then checked for
 agreement.
 
-\paragraph{Episode 6 --- reinterpreting an existing result.}
-The diagnosis-accuracy analysis had been run earlier in the project and reported
-agreement of $0.929$ and $0.878$ between the model-asserted error class and the
-executor's classification, which appeared to show that diagnoses were accurate.
-On revisiting it, the assistant compared those figures against the
-majority-class base rate ($0.926$ and $0.885$) and found the information gain to
-be approximately zero. This reinterpretation --- that the diagnoses are vacuous
-rather than incorrect --- became the central mechanism reported in
-Section~\ref{sec:disc-vacuity}. It is an instance of AI assistance changing a
-conclusion, and it was checked by recomputing the base rates from the stored
-confusion matrices.
+\paragraph{Episode 6 --- adding a benchmark to a mechanism I had already
+established.} The mechanism reported in Section~\ref{sec:disc-vacuity} was
+arrived at by elimination over three candidate hypotheses, recorded in the
+experiment log across 2026-07-29 and 2026-07-30. I tested and rejected fixation
+as an explanation, then tested and rejected two further hypotheses: that the
+weaker model diagnoses badly (agreement is high for both models, $0.929$ and
+$0.878$) and that repair success follows diagnostic correctness (it does not).
+On revisiting that analysis in August, the assistant contributed one further
+comparison: measuring the agreement figures against the majority-class base rate
+($0.926$ and $0.885$), which shows the information gain to be approximately
+zero. That comparison strengthens the elimination argument rather than replacing
+it, and I verified it by recomputing the base rates from the stored confusion
+matrices.
 
 \paragraph{What was not delegated.} The research questions, the condition ladder
 and the date it was frozen, the fairness controls, the choice of benchmarks, the
@@ -95,9 +97,75 @@ were mine.
 % TODO: add anything else you decided independently, especially from the
 % pre-August phases.
 
-\section{Additional tables}
+\section{Repair rate by initial error class}
+\label{sec:app-errorclass}
 
-% Candidates, if space permits: the full error-class x feedback-source
-% cross-tabulation; per-repetition solve rates for all twenty cells; the
-% complete confusion matrices from the diagnosis-accuracy analysis; the
-% instrument-validation output; the full condition prompts and the RCA schema.
+RQ1 specifies per-error-class stratification as a mechanism measure. The
+stratification is uninformative in practice, for a reason worth recording: the
+error classes are heavily unbalanced. Assertion failures account for the large
+majority of first failures, and every other class has too few episodes to
+support a rate. Table~\ref{tab:app-errorclass} therefore reports only the class
+that is adequately populated.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Repair rate on HumanEval+ conditional on the first attempt having
+    failed with an assertion failure, the only error class with enough episodes
+    to estimate a rate. Other classes had fewer than ten episodes per condition.}
+  \label{tab:app-errorclass}
+  \begin{tabular}{@{}llrr@{}}
+    \toprule
+    Model & Condition & Repaired / episodes & Rate \\
+    \midrule
+    \multirow{2}{*}{70B} & C1 & $40/61$  & $0.66$ \\
+                         & C3 & $44/61$  & $0.72$ \\
+    \midrule
+    \multirow{2}{*}{8B}  & C1 & $50/137$ & $0.36$ \\
+                         & C3 & $38/137$ & $0.28$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The direction matches the main results: structured diagnosis is associated with
+a slightly higher repair rate for the capable model and a lower one for the
+weaker model. As set out in Section~\ref{sec:outcomes}, repair rate is a
+within-condition descriptive measure, since each condition generates its own
+initial candidate and therefore enters repair on a different set of task-runs.
+These figures are reported for completeness and are not used to support any
+claim.
+
+\section{Pass-at-budget curves}
+\label{sec:app-passatbudget}
+
+The analysis plan specifies pass@budget curves as a second view of the
+cost-matched comparison. They are computed by
+\texttt{scripts/analyse.py} and written to
+\texttt{analysis/passatbudget.csv}, with figures produced by
+\texttt{scripts/plot\_budget.py}.
+
+They are not reproduced here because they carry the same information as
+Figure~\ref{fig:pareto} in a less legible form. A pass@budget curve shows solve
+rate as a function of cumulative token spend, so the comparison between two
+conditions must be read off the vertical distance between two curves at a chosen
+budget. The cost--accuracy plane of Figure~\ref{fig:pareto} places each condition
+at its realised cost and solve rate, which makes the same comparison a matter of
+relative position. The curves are retained in the repository so that the reading
+can be checked.
+
+\section{Reproducing the results}
+\label{sec:app-repro}
+
+All report-grade raw runs are committed. No API key or network access is
+required to regenerate every number, table and figure in this report:
+
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize]
+PYTHONPATH=src python scripts/export_raw.py     # results/ -> analysis/raw/*.csv
+PYTHONPATH=src python scripts/analyse.py        # tables, McNemar, bootstrap, DiD
+PYTHONPATH=src python scripts/plot_results.py   # the four figures
+\end{lstlisting}
+
+The offline test suite, which requires no model access, is run with
+\texttt{PYTHONPATH=src python -m pytest tests/ -q}. Re-running the experiment
+itself produces different data rather than the same data, since sampling is
+performed at $T = 0.6$ without a provider seed; this is why the raw runs are
+retained rather than treated as regenerable.

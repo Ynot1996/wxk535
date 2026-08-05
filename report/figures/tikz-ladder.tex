@@ -1,0 +1,95 @@
+% !TEX root = ../main.tex
+%
+% Figure: the five condition graphs, with the three role domains drawn
+% identically in each so that the conditions are visually comparable.
+%
+% NOTE: row offsets are written out explicitly. A \def'd length used as
+% "-2\rowsep" is concatenated by TeX into a single dimension, not multiplied.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  n/.style      = {draw, rounded corners=1.5pt, minimum width=15mm,
+                   minimum height=6mm, align=center, inner sep=2pt},
+  coder/.style  = {n, fill=blue!8,  draw=blue!55},
+  anal/.style   = {n, fill=orange!14, draw=orange!65!black},
+  exec/.style   = {n, fill=black!5, draw=black!55},
+  a/.style      = {-{Latex[length=1.8mm]}, semithick},
+  lbl/.style    = {font=\small\bfseries},
+  cp/.style     = {font=\scriptsize, text=black!60, align=left},
+]
+
+% ---------------- C0 -------------------------------------------------
+\begin{scope}[shift={(0,0)}]
+  \node[lbl,  anchor=west] at (-30mm, 1mm)  {C0};
+  \node[cp,   anchor=west, text width=24mm] at (-30mm,-4mm) {best-of-$k$\\resampling};
+  \node[coder] (c0g) at (0,0) {sample};
+  \node[exec, right=10mm of c0g] (c0e) {execute};
+  \draw[a] (c0g) -- (c0e);
+  \draw[a] (c0e.north) .. controls +(0,6mm) and +(0,6mm) .. (c0g.north);
+  \node[cp, anchor=west, text width=34mm] at (48mm,0) {no information carried between samples};
+\end{scope}
+
+% ---------------- C1 -------------------------------------------------
+\begin{scope}[shift={(0,-20mm)}]
+  \node[lbl,  anchor=west] at (-30mm, 1mm)  {C1};
+  \node[cp,   anchor=west, text width=24mm] at (-30mm,-4mm) {raw execution\\feedback};
+  \node[coder] (c1g) at (0,0) {generate};
+  \node[exec, right=10mm of c1g] (c1e) {execute};
+  \node[coder, right=10mm of c1e] (c1r) {repair};
+  \draw[a] (c1g) -- (c1e);
+  \draw[a] (c1e) -- (c1r);
+  \draw[a] (c1r.north) .. controls +(0,6mm) and +(0,6mm) .. (c1e.north);
+  \node[cp, anchor=west, text width=34mm] at (73mm,0) {feedback, no reasoning turn};
+\end{scope}
+
+% ---------------- C2 / C3 --------------------------------------------
+\begin{scope}[shift={(0,-40mm)}]
+  \node[lbl,  anchor=west] at (-30mm, 1mm)  {C2, C3};
+  \node[cp,   anchor=west, text width=24mm] at (-30mm,-4mm) {self-diagnosis\\(free-form / schema)};
+  \node[coder] (c2g) at (0,0) {generate};
+  \node[exec, right=10mm of c2g] (c2e) {execute};
+  \node[coder, right=10mm of c2e] (c2d) {diagnose};
+  \node[coder, right=10mm of c2d] (c2r) {repair};
+  \draw[a] (c2g) -- (c2e);
+  \draw[a] (c2e) -- (c2d);
+  \draw[a] (c2d) -- (c2r);
+  \draw[a] (c2r.north) .. controls +(0,7mm) and +(0,7mm) .. (c2e.north);
+  \node[cp, anchor=west, text width=34mm] at (98mm,0) {diagnosis inside the Coder's own thread};
+\end{scope}
+
+% ---------------- C4 -------------------------------------------------
+\begin{scope}[shift={(0,-60mm)}]
+  \node[lbl,  anchor=west] at (-30mm, 1mm)  {C4};
+  \node[cp,   anchor=west, text width=24mm] at (-30mm,-4mm) {independent\\root-cause analysis};
+  \node[coder] (c4g) at (0,0) {generate};
+  \node[exec, right=10mm of c4g] (c4e) {execute};
+  \node[anal,  right=10mm of c4e] (c4d) {analyse};
+  \node[coder, right=10mm of c4d] (c4r) {repair};
+  \draw[a] (c4g) -- (c4e);
+  \draw[a] (c4e) -- (c4d);
+  \draw[a] (c4d) -- (c4r);
+  \draw[a] (c4r.north) .. controls +(0,7mm) and +(0,7mm) .. (c4e.north);
+  \node[cp, anchor=west, text width=34mm] at (98mm,0) {fresh context, artefact only};
+\end{scope}
+
+% ---------------- legend ---------------------------------------------
+\begin{scope}[shift={(0,-78mm)}]
+  \node[coder, minimum width=10mm, minimum height=4.5mm] (lc) at (-24mm,0) {};
+  \node[cp, anchor=west] at (-17mm,0) {Coder (LLM)};
+  \node[anal,  minimum width=10mm, minimum height=4.5mm] (la) at (14mm,0) {};
+  \node[cp, anchor=west] at (21mm,0) {Analyzer (LLM)};
+  \node[exec,  minimum width=10mm, minimum height=4.5mm] (le) at (56mm,0) {};
+  \node[cp, anchor=west] at (63mm,0) {Executor (deterministic)};
+\end{scope}
+
+\end{tikzpicture}
+\caption[The condition ladder]{The condition ladder. The same role domains
+appear in every graph so that the conditions can be compared directly. C0 and C1
+share a call structure by construction. C2 and C3 share a graph and differ only
+in whether the diagnosis is free-form or constrained to the four-field schema.
+C4 differs from C3 in the diagnoser's information set: a fresh context
+containing only the task, the failing program and the execution output.}
+\label{fig:ladder}
+\end{figure}

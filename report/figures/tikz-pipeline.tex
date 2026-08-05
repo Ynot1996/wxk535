@@ -1,0 +1,57 @@
+% !TEX root = ../main.tex
+%
+% Figure: the repair pipeline and its two test channels.
+% Drawn in TikZ rather than imported, so it stays editable alongside the text.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  node distance=8mm,
+  box/.style   = {draw, rounded corners=2pt, minimum height=8mm,
+                  align=center, inner sep=4pt},
+  llm/.style   = {box, fill=blue!8,  draw=blue!55},
+  det/.style   = {box, fill=black!5, draw=black!55},
+  note/.style  = {font=\footnotesize\itshape, text=black!65},
+  flow/.style  = {-{Latex[length=2mm]}, thick},
+  hidden/.style= {-{Latex[length=2mm]}, thick, red!65!black, dashed},
+]
+
+\node[llm] (gen)  {Coder\\\footnotesize generate};
+\node[det, right=14mm of gen] (exec) {Executor\\\footnotesize run candidate};
+\node[det, above right=6mm and 16mm of exec] (hid) {Hidden suite\\\footnotesize scoring only};
+\node[det, below right=6mm and 16mm of exec] (vis) {Visible channel\\\footnotesize worked examples};
+
+\node[llm, below=16mm of gen] (rep) {Coder\\\footnotesize repair};
+\node[llm, below=16mm of exec, fill=green!8, draw=green!45!black] (diag)
+     {Diagnosis step\\\footnotesize \emph{the manipulated variable}};
+
+\draw[flow] (gen) -- (exec);
+\draw[flow] (exec) -- (hid);
+\draw[flow] (exec) -- (vis);
+
+\draw[hidden] (hid.east) -- ++(6mm,0) node[right, note, align=left]
+      {pass / fail\\error class\\\textbf{never shown}};
+
+\draw[flow] (vis.south) |- (diag.east);
+\draw[flow] (diag) -- (rep);
+\draw[flow] (rep.west) -- ++(-6mm,0) |- (exec.west);
+
+\node[note, below=1mm of rep, align=center]
+      {loop until pass\\or budget exhausted};
+
+\begin{scope}[on background layer]
+  \node[draw=green!45!black, dashed, rounded corners=3pt, inner sep=6pt,
+        fit=(diag)] {};
+\end{scope}
+
+\end{tikzpicture}
+\caption[The repair pipeline and its two test channels]{The pipeline held fixed
+throughout the study. The hidden suite determines the outcome and the error
+class, and its output never enters a prompt (dashed). Feedback shown to the
+model is produced by the separate visible channel. Conditions C0--C4 differ only
+in the shaded diagnosis step: C0 removes the loop entirely and resamples, C1
+passes the feedback straight to the repair call, and C2--C4 insert a diagnosis
+of increasing structure and independence.}
+\label{fig:pipeline}
+\end{figure}
