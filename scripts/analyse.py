@@ -269,6 +269,70 @@ def diff_in_diff(runs, ns_a, ns_b, cond_a, cond_b, key="passed",
             "n_tasks": [len(t1), len(t2)]}
 
 
+
+# ------------------------------------------- nonparametric test + correction
+def wilcoxon_signed_rank(runs, model, a, b, key="passed"):
+    """Paired nonparametric test on per-task solve rate.
+
+    Supervisor request (Dr. Chen Tao, 2026-08-05) was for "the U test (for
+    pairwise comparison) + correction". The Mann-Whitney U test assumes two
+    INDEPENDENT samples. This design is paired: every condition is run on the
+    same task set, and the paired structure is what removes between-task
+    difficulty variance. Its correct nonparametric counterpart is therefore the
+    Wilcoxon signed-rank test, which is what is computed here. McNemar's exact
+    test is retained alongside it because the underlying outcome is binary, and
+    McNemar is the standard paired test for binary data.
+
+    The unit is the task, with the three repetitions averaged, so each task
+    contributes one value in {0, 1/3, 2/3, 1} per condition. Averaging rather
+    than pooling avoids treating repetitions as independent observations.
+    """
+    from scipy.stats import wilcoxon
+
+    def per_task(cond):
+        out = defaultdict(list)
+        for (mo, rep, c), (recs, plus) in runs.items():
+            if mo != model or c != cond:
+                continue
+            for t, r in recs.items():
+                v = bool(r["passed"]) if key == "passed" else plus.get(t)
+                if v is not None:
+                    out[t].append(float(v))
+        return {t: sum(v) / len(v) for t, v in out.items()}
+
+    A, B = per_task(a), per_task(b)
+    tasks = sorted(set(A) & set(B))
+    x = [A[t] for t in tasks]
+    y = [B[t] for t in tasks]
+    if not tasks or all(xi == yi for xi, yi in zip(x, y)):
+        return {"n_tasks": len(tasks), "n_discordant": 0, "p_value": 1.0}
+    res = wilcoxon(y, x, zero_method="wilcox", alternative="two-sided")
+    return {"n_tasks": len(tasks),
+            "n_discordant": sum(1 for xi, yi in zip(x, y) if xi != yi),
+            "statistic": float(res.statistic),
+            "p_value": round(float(res.pvalue), 5)}
+
+
+def holm_bonferroni(pvals: dict) -> dict:
+    """Holm-Bonferroni step-down correction over a family of tests.
+
+    Holm rather than plain Bonferroni: it controls the same family-wise error
+    rate but is uniformly more powerful, so it does not discard real effects
+    merely to be conservative. The family is defined per cell (one model on one
+    benchmark) over the adjacent and cumulative contrasts reported for it;
+    corrections across cells are not applied because the cells answer different
+    questions.
+    """
+    items = sorted(pvals.items(), key=lambda kv: kv[1])
+    m = len(items)
+    adjusted, running = {}, 0.0
+    for i, (name, p) in enumerate(items):
+        val = min(1.0, (m - i) * p)
+        running = max(running, val)      # enforce monotonicity
+        adjusted[name] = round(running, 5)
+    return adjusted
+
+
 # ------------------------------------------------------------ pass@budget
 def pass_at_budget(runs, model, n_points=40):
     curves = {}
@@ -325,7 +389,18 @@ def main(prefix_filter=None):
                 if has_plus:
                     s["mcnemar_plus"] = mcnemar(runs, model, a, b, "plus")
                     s["bootstrap_plus"] = bootstrap_diff(runs, model, a, b, "plus")
+                s["wilcoxon"] = wilcoxon_signed_rank(
+                    runs, model, a, b, "plus" if has_plus else "passed")
                 stats[f"{b}_vs_{a}"] = s
+        # Holm-Bonferroni over this cell's family of contrasts.
+        fam_mc = {k: v["mcnemar_plus" if has_plus else "mcnemar_base"]["p_value"]
+                  for k, v in stats.items()}
+        fam_wx = {k: v["wilcoxon"]["p_value"] for k, v in stats.items()}
+        adj_mc, adj_wx = holm_bonferroni(fam_mc), holm_bonferroni(fam_wx)
+        for k in stats:
+            stats[k]["p_holm_mcnemar"] = adj_mc[k]
+            stats[k]["p_holm_wilcoxon"] = adj_wx[k]
+
         summary["models"][model] = {
             "descriptives": desc, "contrasts": stats,
             "pass_at_budget": pass_at_budget(runs, model),

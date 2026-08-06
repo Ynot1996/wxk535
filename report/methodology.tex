@@ -591,14 +591,57 @@ latter is the primary cost-effectiveness measure, for the reason given in
 Section~\ref{sec:costmatch}.
 
 \subsection{Statistical treatment}
+\label{sec:stats}
 
-Comparisons are paired at the task level. For each adjacent contrast, the exact
-McNemar test is computed on discordant pairs, and a bias-corrected bootstrap
-$95\%$ confidence interval is constructed for the difference in solve rate by
-\textbf{resampling tasks} (20,000 draws) with repetitions averaged within a
-task.
+Comparisons are paired at the task level. Four quantities are reported, and
+since they answer different questions it is worth stating what each one is.
 
-Resampling tasks rather than task-runs is deliberate. Repetitions of the same
+\begin{description}
+  \item[Difference in solve rate.] The effect size, in percentage points: how
+    many more problems in a hundred a strategy solves.
+
+  \item[Bootstrap 95\% confidence interval.] The range in which the true
+    difference plausibly lies, obtained by repeatedly re-drawing the task set
+    with replacement (20,000 draws) and recomputing the difference. An interval
+    excluding zero makes the direction of the effect credible.
+
+  \item[Paired significance tests.] \emph{McNemar's exact test} is the standard
+    paired test for a binary outcome: it examines only the tasks on which two
+    conditions disagree and asks whether the disagreements are lopsided. Its
+    \emph{odds ratio} is the number of tasks the second condition solved and the
+    first did not, over the reverse. The \emph{Wilcoxon signed-rank test} is
+    computed alongside it on per-task solve rate, with the three repetitions
+    averaged so that each task contributes one value.
+
+  \item[Difference-in-differences.] For RQ3, a contrast measured under one model
+    minus the same contrast measured under the other. Observing that two
+    contrasts have opposite signs is not a test that they differ; this is.
+\end{description}
+
+\paragraph{Wilcoxon rather than Mann--Whitney U.} The Mann--Whitney U test
+compares two \emph{independent} samples. This design is paired: every condition
+runs on the same task set, and that pairing is what removes between-task
+difficulty variance from the comparison. The Wilcoxon signed-rank test is the
+paired counterpart of U and is therefore the appropriate nonparametric choice.
+McNemar is retained alongside it because the primary outcome is binary, which is
+the case McNemar is designed for.
+
+\paragraph{Correction for multiple comparisons.} Six contrasts are examined per
+cell. Testing six hypotheses at $\alpha = 0.05$ makes it likely that one will
+appear significant by chance, so the Holm--Bonferroni step-down procedure is
+applied within each cell. Holm rather than plain Bonferroni: it controls the
+same family-wise error rate while discarding fewer real effects. Corrected
+$p$-values are the ones quoted in Chapter~\ref{ch:results}; uncorrected values
+appear in the tables so that the effect of the correction is visible. The family
+is defined per cell, because the four cells answer different questions.
+
+The correction changes what can be claimed, and this is stated rather than
+absorbed. Only two contrasts survive it: C1 $-$ C0 and C3 $-$ C0 for the 70B
+model on HumanEval+. The loss associated with structured self-diagnosis for the
+weaker model, which is significant uncorrected, is not, and is reported as
+suggestive.
+
+\paragraph{Resampling tasks rather than task-runs is deliberate.} Repetitions of the same
 task under the same condition are not independent observations: the task's
 intrinsic difficulty is shared between them. Treating three repetitions of $164$
 tasks as $492$ independent samples would understate the true variance --- the

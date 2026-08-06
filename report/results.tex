@@ -24,8 +24,13 @@ Throughout, HumanEval+ figures are plus-scored --- the hardened suite is the
 pre-specified outcome for that stratum --- and LiveCodeBench figures are its
 single hidden-suite verdict.
 Confidence intervals are bootstrap 95\% intervals on the paired task-level
-difference, resampling tasks; $p$-values are from the exact McNemar test on
-discordant pairs. As set out in Section~\ref{sec:analysis}, the LiveCodeBench
+difference, resampling tasks. Two paired tests are reported: McNemar's exact
+test, which is standard for binary outcomes, and the Wilcoxon signed-rank test
+on per-task solve rate. Both are corrected for multiple comparisons within each
+cell by the Holm--Bonferroni procedure, and \emph{corrected} $p$-values are the
+ones quoted in the text. Section~\ref{sec:stats} explains the choice.
+
+As set out in Section~\ref{sec:analysis}, the LiveCodeBench
 condition contrasts are \emph{descriptive}: with nine discriminating tasks they
 cannot support a hypothesis test, and they are used here to corroborate or
 contradict the HumanEval+ results, never as independent evidence of an effect.
@@ -44,7 +49,7 @@ contradict the HumanEval+ results, never as independent evidence of an effect.
     Benchmark & Model & C0 & C1 & C2 & C3 & C4 \\
     \midrule
     \multirow{2}{*}{HumanEval+}
-      & 70B & 0.829 & 0.870 & 0.870 & \textbf{0.877} & 0.858 \\
+      & 70B & 0.829 & 0.870 & 0.870 & \textbf{0.8765} & 0.858 \\
       & 8B  & \textbf{0.720} & 0.700 & 0.710 & 0.673 & 0.681 \\
     \midrule
     \multirow{2}{*}{LiveCodeBench}
@@ -92,22 +97,24 @@ worth more than spending the same budget on independent samples.
     discordant pairs: the number of tasks C1 solved and C0 did not, over the
     reverse.}
   \label{tab:c1c0}
-  \begin{tabular}{@{}llrlrr@{}}
+  \begin{tabular}{@{}llrlrrr@{}}
     \toprule
-    Benchmark & Model & Difference & 95\% CI & McNemar $p$ & OR \\
+    Benchmark & Model & Difference & 95\% CI & raw $p$ & Holm $p$ & OR \\
     \midrule
-    HumanEval+    & 70B & $+4.1$pp & $[+1.0, +7.4]$ & $0.002$ & $3.22$ \\
-    HumanEval+    & 8B  & $-2.1$pp & $[-5.6, +1.2]$ & $0.275$ & $0.74$ \\
-    LiveCodeBench & 70B & $+3.2$pp & $[\phantom{+}0.0, +7.4]$ & $0.109$ & $2.00$ \\
-    LiveCodeBench & 8B  & $-3.2$pp & $[-6.9, \phantom{+}0.0]$ & $0.146$ & $0.33$ \\
+    HumanEval+    & 70B & $+4.1$pp & $[+1.0, +7.4]$ & $0.002$ & $\mathbf{0.008}$ & $3.22$ \\
+    HumanEval+    & 8B  & $-2.1$pp & $[-5.6, +1.2]$ & $0.275$ & $0.825$ & $0.74$ \\
+    LiveCodeBench & 70B & $+3.2$pp & $[\phantom{+}0.0, +7.4]$ & $0.109$ & $0.656$ & $2.00$ \\
+    LiveCodeBench & 8B  & $-3.2$pp & $[-6.9, \phantom{+}0.0]$ & $0.146$ & $0.730$ & $0.33$ \\
     \bottomrule
   \end{tabular}
 \end{table}
 
 For the 70B model on HumanEval+, execution feedback is worth $4.1$ percentage
-points over resampling at matched call cost, and the effect is clearly
-distinguishable from zero ($p = 0.002$). This is the one contrast in the entire
-study that produces an unambiguous, adequately powered positive result.
+points over resampling at matched call cost. It is the only adjacent contrast
+in the study that survives correction for multiple comparisons
+(Holm-corrected $p = 0.008$). Together with the cumulative contrast
+C3 $-$ C0 (Holm $p = 0.004$), which contains it, these are the only two
+significant results once correction is applied.
 LiveCodeBench agrees in sign and magnitude ($+3.2$pp) without reaching
 significance, which is the expected behaviour of a corroborating but
 underpowered replication.
@@ -123,7 +130,7 @@ sections report several differences that are indistinguishable from zero, and a
 reader is entitled to ask whether the design could have detected a difference at
 all. The C1 $-$ C0 result answers that question. A paired comparison over the
 same tasks, at the same call structure, with the same instrument, detected a
-four-percentage-point effect at $p = 0.002$. Where a later contrast returns
+four-percentage-point effect that survives correction. Where a later contrast returns
 zero, it is therefore returning zero within a design demonstrably sensitive to
 effects of that size, rather than failing to resolve one.
 
@@ -135,8 +142,9 @@ feedback. Table~\ref{tab:ladder-contrasts} reports every adjacent contrast.
 
 \begin{table}[htbp]
   \centering
-  \caption{Adjacent contrasts along the ladder. Bold marks intervals excluding
-    zero; the LiveCodeBench rows are descriptive (Section~\ref{sec:analysis}).}
+  \caption{Adjacent contrasts along the ladder, with uncorrected $p$-values.
+    None survives Holm correction within its cell; the LiveCodeBench rows are
+    descriptive in any case (Section~\ref{sec:analysis}).}
   \label{tab:ladder-contrasts}
   \small
   \begin{tabular}{@{}llrlr@{}}
@@ -151,7 +159,7 @@ feedback. Table~\ref{tab:ladder-contrasts} reports every adjacent contrast.
     \midrule
     \multirow{4}{*}{C3 $-$ C2 (imposing a schema)}
       & HE+ 70B & $+0.6$pp & $[-1.0, +2.5]$ & $0.690$ \\
-      & HE+ 8B  & $\mathbf{-3.7}$pp & $\mathbf{[-7.0, -0.6]}$ & $0.057$ \\
+      & HE+ 8B  & $-3.7$pp & $[-7.0, -0.6]$ & $0.057$ \\
       & LCB 70B & $-1.6$pp & $[-4.8, +1.1]$ & $0.453$ \\
       & LCB 8B  & $-2.1$pp & $[-4.8, \phantom{+}0.0]$ & $0.289$ \\
     \midrule
@@ -173,12 +181,14 @@ four decimal places. Two independent benchmarks return the same value. Asking
 the model to reason about its failure before repairing it, rather than simply
 repairing it, changed the outcome in neither.
 
-\paragraph{Imposing a schema does not help, and hurts the smaller model.} For
+\paragraph{Imposing a schema does not help, and is associated with a loss for
+the smaller model.} For
 the 70B model, constraining the diagnosis to the four-field root-cause schema
 produces a negligible change ($+0.6$pp on HumanEval+, $-1.6$pp on
 LiveCodeBench, neither distinguishable from zero). For the 8B model on
-HumanEval+ it is associated with a $3.7$ percentage-point \emph{drop} whose
-interval excludes zero. LiveCodeBench shows the same sign ($-2.1$pp). The
+HumanEval+ it is associated with a $3.7$ percentage-point drop whose confidence
+interval excludes zero, though the contrast does not survive correction.
+LiveCodeBench shows the same sign ($-2.1$pp). The
 structure that is supposed to make a diagnosis more useful appears, for the
 weaker model, to make the repair worse.
 
@@ -195,10 +205,14 @@ against the control makes the pattern explicit. For the 70B model on
 HumanEval+, C3 $-$ C0 $= +4.7$pp ($[+1.4, +8.4]$, $p = 0.0006$) and
 C4 $-$ C0 $= +2.9$pp ($[+0.2, +6.0]$, $p = 0.029$): both beat resampling, but
 neither beats C1's $+4.1$pp, which is obtained without any diagnosis at all.
-For the 8B model on HumanEval+, C3 $-$ C0 $= -4.7$pp ($[-8.9, -0.8]$,
-$p = 0.017$) --- structured self-RCA is significantly \emph{worse} than
-resampling. LiveCodeBench corroborates, with C4 $-$ C0 $= -5.8$pp
-($[-10.6, -1.6]$).
+For the 8B model on HumanEval+, C3 $-$ C0 $= -4.7$pp, with a confidence
+interval excluding zero ($[-8.9, -0.8]$) and an uncorrected $p$ of $0.017$.
+This result does \emph{not} survive Holm correction within its family
+(corrected $p = 0.099$), so it is reported here as suggestive rather than
+established. LiveCodeBench points the same way, with C4 $-$ C0 $= -5.8$pp
+($[-10.6, -1.6]$, corrected $p = 0.076$). Neither is strong enough on its own;
+what makes the direction credible is that it appears in both strata and in the
+capability interaction of Section~\ref{sec:res-interaction}.
 
 \section{Cost}
 \label{sec:res-cost}
@@ -231,6 +245,17 @@ properly, it is expensive.
 
 \begin{figure}[htbp]
   \centering
+  \includegraphics[width=0.86\textwidth]{passatbudget_main}
+  \caption[Pass@budget, HumanEval+ 70B]{Solve rate as a function of cumulative
+    token spend, HumanEval+ with the 70B model. This is the fixed-budget view of
+    the same comparison: read vertically at any budget to see which strategy
+    solves more for that expenditure. C0 is above or level with every repair
+    condition until well beyond the budget at which it terminates.}
+  \label{fig:passatbudget}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
   \includegraphics[width=0.93\textwidth]{fig_pareto}
   \caption{Solve rate against tokens spent per task. Grey lines mark the C0
     control. A strategy that genuinely dominates resampling would appear in the
@@ -239,6 +264,12 @@ properly, it is expensive.
     condition is strictly dominated: below and to the right of the control.}
   \label{fig:pareto}
 \end{figure}
+
+There are two ways to hold cost constant. One fixes the budget and compares
+output: Figure~\ref{fig:passatbudget} plots solve rate against cumulative token
+spend, so a vertical cut at any budget shows which strategy solves more for that
+expenditure. The other divides output by spend, which is what
+Table~\ref{tab:cost-per-solve} reports. Both are pre-specified, and they agree.
 
 The resampling control is the cheapest strategy per problem solved in all four
 cells, by factors of $1.8$ to $4.2$. Figure~\ref{fig:pareto} states the same
@@ -514,15 +545,18 @@ not been shown to compile.
 
 \begin{description}
   \item[F1.] Execution feedback beats cost-matched resampling for the capable
-    model ($+4.1$pp, $p = 0.002$ on HumanEval+; $+3.2$pp in the same direction
-    on LiveCodeBench), and does not for the weaker one.
+    model ($+4.1$pp on HumanEval+, Holm-corrected $p = 0.008$; $+3.2$pp in the
+    same direction on LiveCodeBench), and does not for the weaker one. This is
+    the only adjacent contrast in the study to survive correction.
 
   \item[F2.] Adding a diagnosis step on top of feedback changes nothing.
     C2 $-$ C1 is exactly zero on both benchmarks for the 70B model.
 
   \item[F3.] Constraining the diagnosis to a root-cause schema does not help the
-    capable model and is associated with a significant loss for the weaker one
-    ($-3.7$pp against C2, $-4.7$pp against the control, $p = 0.017$).
+    capable model, and is associated with a loss for the weaker one ($-3.7$pp
+    against C2, $-4.7$pp against the control). The confidence intervals exclude
+    zero but the contrasts do not survive correction for multiple comparisons,
+    so this is reported as suggestive.
 
   \item[F4.] Delegating the diagnosis to an independent analyser --- the
     multi-agent step --- is indistinguishable from doing it in-thread in all

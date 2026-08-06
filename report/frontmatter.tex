@@ -55,41 +55,36 @@ below.
 
 \subsection*{Use of generative AI}
 
-% !! TONY: COMPLETE BEFORE SUBMISSION.
-%  (a) Name every tool used, not only Claude, with versions where known.
-%  (b) The account below covers the whole project, but I can only vouch for
-%      2026-08-02 onwards. Check the earlier phases against your own memory --
-%      the substrate build, the HumanEval+ main experiment, the first analysis
-%      scripts -- and correct anything that is wrong.
-%  (c) After your review pass, say what you actually changed in the drafts.
-% A declaration that omits a phase is worse than one that includes it.
+% TONY: (a) name any tool other than Claude, with versions; (b) after your
+% review pass, adjust the writing sentence to describe what you changed.
 
-Claude (Anthropic) was used throughout as a coding and drafting assistant.
-The research questions, the condition ladder, the fairness controls and every
-decision about experimental scope were mine; where the assistant proposed an
-alternative, the decision to accept, modify or reject it was mine. Decisions
-taken in this way include adopting a per-test-case time budget rather than a
-whole-suite one, quarantining rather than deleting the data affected by the
-harness defect, closing data collection rather than extending the study, and
-treating the LiveCodeBench comparison as descriptive rather than inferential.
+Claude (Anthropic) was used throughout as a coding and drafting assistant. I set
+the research direction, and the topic, the shift from building a repair
+framework to measuring one, the condition ladder and the fairness controls were
+arrived at through iterative discussion in which the assistant proposed and
+critiqued options and I decided. The research questions and the ladder were
+fixed with my supervisor and frozen before any report-grade data was collected.
 
-The experimental substrate, the LiveCodeBench loader and scoring harness, the
-instrument-validation and analysis scripts, and the automated tests were
-written with substantial AI assistance. All of it was reviewed, executed and
-verified by me against the recorded data. The statistical procedures follow
-metrics pre-specified before the report-grade experiments were run; their
-implementation and the production of the tables and figures were AI-assisted.
-Initial drafts of Chapters~\ref{ch:background} to~\ref{ch:discussion} were
-produced with AI assistance from the project's own design documents, experiment
-log and analysis outputs, and were then reviewed and edited by me.
+The experimental substrate, the scoring harness, and the analysis, validation
+and plotting scripts were written by the assistant to a specification I set and
+supervised; my role was to choose between the options presented, to require
+justification where a choice was not obvious, and to review the result. I
+executed every experimental run myself and inspected the outputs as they
+arrived: the defect in the LiveCodeBench harness was found this way. The
+metrics and statistical treatment were specified before the report-grade
+experiments; their implementation was AI-assisted. The mechanism reported in
+Chapter~\ref{ch:discussion} was established by elimination over three
+hypotheses I tested and recorded on 2026-07-29 and 07-30. Initial drafts of
+Chapters~\ref{ch:background} to~\ref{ch:discussion} were produced with AI
+assistance from the project's own design documents, experiment log and analysis
+outputs, and were then reviewed and edited by me.
 % TODO: replace the preceding clause with what you actually changed.
 I take responsibility for every claim made in this report.
 
 Appendix~\ref{sec:genai-log} records six episodes in which the assistant's
-output had to be corrected, verified or rejected, including two cases where it
+output had to be corrected, verified or rejected, including two in which it
 introduced an error that I identified. The Git history and the dated experiment
-log (\texttt{docs/planning/experiment\_log.md}) record how the work developed
-and why each decision was taken at the time.
+log record how the work developed and why each decision was taken.
 
 \vspace{1.0cm}
 \noindent Wen-Teng Kang \\
@@ -115,11 +110,12 @@ cell: 6,810 task-runs. Feedback derives exclusively from a visible channel, so
 no evaluation-oracle content reaches any prompt.
 
 Execution feedback beats cost-matched resampling for the capable model
-($+4.1$ percentage points, $p = 0.002$). Nothing above it does. A separate
-diagnosis turn produced a difference of exactly zero on both benchmarks;
-schema-constrained self-diagnosis cost the weaker model $4.7$ points against the
-control ($p = 0.017$); and the isolated analyser was indistinguishable from
-in-thread diagnosis everywhere. Per problem solved, resampling was the cheapest
+($+4.1$ percentage points, Holm-corrected $p = 0.008$), and is the only
+adjacent contrast to survive correction for multiple comparisons. Nothing above
+it does. A separate diagnosis turn produced a difference of exactly zero on both
+benchmarks; schema-constrained self-diagnosis was associated with a $4.7$-point
+loss for the weaker model, suggestive but not surviving correction; and the
+isolated analyser was indistinguishable from in-thread diagnosis everywhere. Per problem solved, resampling was the cheapest
 strategy in all four cells, by factors of $1.8$ to $4.2$.
 
 Two mechanisms account for this. The feedback channel could not express the

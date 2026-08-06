@@ -19,11 +19,14 @@ specified rungs across two models and two benchmarks at controlled cost ---
 
 Within the design studied, the answer is that it did not pay off. Execution
 feedback itself is worth having for a capable model, and worth $4.1$ percentage
-points over cost-matched resampling ($p = 0.002$). Everything added above
-feedback returned nothing. A separate diagnosis turn produced a difference of
-exactly zero on two independent benchmarks. Constraining that diagnosis to a
-root-cause schema did not help the capable model and cost the weaker one $4.7$
-percentage points against the resampling control ($p = 0.017$). Delegating the
+points over cost-matched resampling; it is the only adjacent contrast in the
+study to survive correction for multiple comparisons (Holm $p = 0.008$).
+Everything added above feedback returned nothing. A separate diagnosis turn
+produced a difference of exactly zero on two independent benchmarks.
+Constraining that diagnosis to a root-cause schema did not help the capable
+model and was associated with a $4.7$ percentage-point loss for the weaker one,
+a difference whose interval excludes zero but which does not survive
+correction. Delegating the
 diagnosis to an isolated analyser --- the multi-agent step, and the design
 closest to published RCA-based repair systems --- was indistinguishable from
 doing it in-thread in every cell. Measured per problem actually solved,
