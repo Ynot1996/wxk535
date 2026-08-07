@@ -925,3 +925,40 @@ will normalise an unconventional design into a conventional one, and will
 smooth a specific question into a general one, unless the draft is checked
 against the plan rather than read for plausibility. Neither error would have
 been visible from the draft alone — both read perfectly well.
+
+## 2026-08-06 — supervisor's statistical request: Wilcoxon and Holm-Bonferroni
+
+Dr. Tao asked for "the U test (for pairwise comparison) + correction". The
+Mann-Whitney U test assumes two independent samples. This design is paired:
+every condition runs on the same task set, and the pairing is what removes
+between-task difficulty variance, which is large here. The paired counterpart of
+U is the Wilcoxon signed-rank test, and that is what was implemented, alongside
+the McNemar exact test already in use because the outcome is binary.
+Holm-Bonferroni correction was applied across each cell's family of six
+contrasts: the four adjacent rungs plus C3-C0 and C4-C0.
+
+One claim changed. Two contrasts survive correction, both on HumanEval+ with the
+70B model: C1-C0 (Holm p = 0.008) and C3-C0 (0.004). The 8B structured-RCA loss
+does not (McNemar 0.017 -> 0.099; Wilcoxon 0.014 -> 0.084) and is now reported as
+suggestive rather than established. The central conclusion is unaffected: it
+rests on the cost comparison, which is a direct measurement and needs no test,
+and on C2-C1 being exactly zero, where non-significance is the expected outcome
+for a null claim rather than a failure to establish one. Results, Discussion,
+Conclusion and Abstract were made consistent with this in the same pass.
+
+Email sent to Dr. Tao the same day: the four-cell solve-rate table (the
+first results he has been sent), the substitution and why it was made, the
+correction outcome including the claim that was downgraded, and a request to
+meet on Monday.
+
+## 2026-08-07 — build fixed; report-writing policy under review
+
+No reply from Dr. Tao. The email went out yesterday, so this is not
+overdue; the Monday meeting is what is being waited on.
+
+The report would not build on this machine: `rsfs10` was missing from the local
+BasicTeX installation, which halted the run after the first pass and left every
+cross-reference and citation unresolved — around 160 downstream errors from one
+missing font. Installed via `tlmgr install rsfs`; the document now builds clean
+at 63 pages. Nothing in the source uses `\mathscr`, so the dependency is pulled
+in by a package rather than by the document, and remains unidentified.
