@@ -97,7 +97,8 @@ log record how the work developed and why each decision was taken.
 Multi-agent code-repair systems increasingly insert a root-cause analysis step
 before repair, on the assumption that identifying a fault's cause yields a
 better correction than patching its symptom. The assumption is seldom tested
-against the alternative use of the same computation.
+against the obvious alternative: spending the same number of model calls on
+further independent attempts.
 
 This dissertation reports a controlled study of the feedback step in an
 otherwise fixed generate--execute--repair pipeline. Five conditions form a
@@ -109,9 +110,10 @@ with two models of markedly different capability and three repetitions per
 cell: 6,810 task-runs. Feedback derives exclusively from a visible channel, so
 no evaluation-oracle content reaches any prompt.
 
-Execution feedback beats cost-matched resampling for the capable model
-($+4.1$ percentage points, Holm-corrected $p = 0.008$), and is the only
-adjacent contrast to survive correction for multiple comparisons. Nothing above
+Execution feedback beats call-matched resampling for the capable model
+($+4.1$ percentage points; McNemar's exact test, Holm-corrected $p = 0.008$),
+and is the only adjacent contrast to survive correction under that test on the
+paired binary outcome. Nothing above
 it does. A separate diagnosis turn produced a difference of exactly zero on both
 benchmarks; schema-constrained self-diagnosis was associated with a $4.7$-point
 loss for the weaker model, suggestive but not surviving correction; and the

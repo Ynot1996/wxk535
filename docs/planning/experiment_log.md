@@ -962,3 +962,45 @@ cross-reference and citation unresolved — around 160 downstream errors from on
 missing font. Installed via `tlmgr install rsfs`; the document now builds clean
 at 63 pages. Nothing in the source uses `\mathscr`, so the dependency is pulled
 in by a package rather than by the document, and remains unidentified.
+## 2026-08-08 — first read-through of the draft; two claims corrected
+
+Located the School's own guidance, which resolves the question left open
+yesterday: generative AI is permitted for project work and for report writing,
+including drafting sections with oversight and editing, subject to a declaration
+naming the tools and describing what each contributed. The existing Declaration
+and the GenAI episode log in Appendix A are the right shape for this; both are
+to be checked against the example wording in the guidance.
+
+Read Chapter 1 and the first half of Chapter 2. Two claims did not survive the
+reading.
+
+**1. The Abstract overstated the cost control.** It described resampling as "the
+alternative use of the same computation". Cost is matched at the level of Coder
+calls, not tokens: on HumanEval+ with the 70B model, C0 averages 555 tokens per
+task and C1 averages 656, so C1 spends about 18% more. The Methodology already
+states this and reports tokens per problem solved as the budget-agnostic
+measure; the Abstract had compressed it into something stronger than the design
+supports. Reworded to "the same number of model calls".
+
+**2. McNemar and Wilcoxon disagree after correction, and the reason matters.**
+The Abstract and Section 4.2 claimed C1-C0 as the only adjacent contrast to
+survive Holm correction. That holds for McNemar (0.008) but not for Wilcoxon
+(0.124). The two tests differ in what they treat as an independent observation:
+McNemar is computed over 486 task-repetition pairs, Wilcoxon over 162 task-level
+means. Treating repetitions of the same task as independent is one of the
+confounds named in Kamoi et al.'s checklist, which this study cites in its own
+criticism of the literature, so the more conservative unit is the defensible
+one. The bootstrap interval clusters correctly, resampling tasks rather than
+runs, and excludes zero: [+1.0, +7.4] pp. The effect is therefore supported by
+both procedures that respect the clustering, and only the corrected-significance
+claim depended on the choice of test. Section 4.2 now reports all three and
+makes the weaker claim.
+
+Also corrected: the sentence introducing HumanEval read as though Codex were a
+benchmark; the root-cause intuition in Chapter 1 was stated too compactly to
+follow and is now given as a worked example; the two RCA systems are named in
+the Introduction rather than cited by number alone; References now appears in
+the table of contents.
+
+Both substantive corrections came from reading the draft rather than from any
+check, which is the argument for reading the whole thing before trimming it.

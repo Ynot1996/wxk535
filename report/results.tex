@@ -115,6 +115,24 @@ in the study that survives correction for multiple comparisons
 (Holm-corrected $p = 0.008$). Together with the cumulative contrast
 C3 $-$ C0 (Holm $p = 0.004$), which contains it, these are the only two
 significant results once correction is applied.
+
+\paragraph{The two tests disagree after correction, and the reason is the unit
+of analysis.} McNemar's test above is computed over all $486$ task-repetition
+pairs. The Wilcoxon signed-rank test averages the three repetitions first and
+operates on $162$ task-level values, of which only $18$ are discordant; it gives
+$p = 0.025$ uncorrected and $p = 0.124$ after Holm correction. The difference is
+not a contradiction but a difference in what each test treats as an independent
+observation, and the more conservative treatment is the defensible one, since
+repetitions of the same task are not independent --- a confound named explicitly
+in the checklist this study follows~\cite{kamoi_when_2024}. The bootstrap
+interval resolves the disagreement in the same direction as McNemar while
+clustering correctly, because it resamples \emph{tasks} rather than runs:
+$[+1.0, +7.4]$ percentage points, excluding zero. The effect is therefore
+supported by both procedures that respect the clustering; what depends on the
+choice of test is only whether it clears a corrected significance threshold.
+The claim made here is accordingly the weaker one, that C1 $-$ C0 is the
+study's best-supported contrast, and not that it is the only one that could
+survive any correction procedure.
 LiveCodeBench agrees in sign and magnitude ($+3.2$pp) without reaching
 significance, which is the expected behaviour of a corroborating but
 underpowered replication.

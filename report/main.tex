@@ -125,6 +125,10 @@
 \input{conclusion}
 
 \renewcommand{\bibname}{References}
+% The bibliography heading is unnumbered, so the class does not add it to the
+% contents. Add it explicitly.
+\clearpage
+\addcontentsline{toc}{chapter}{References}
 \bibliography{references}
 
 \appendix

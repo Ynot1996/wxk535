@@ -23,13 +23,19 @@ Frameworks such as MetaGPT~\cite{hong_metagpt_2024},
 ChatDev~\cite{qian_chatdev_2024} and AutoGen~\cite{wu_autogen_2023} assign
 software-engineering roles to separate model instances and route work between
 them. In automated program repair specifically, a recent line of work inserts an
-explicit \emph{root-cause analysis} step before
-repair~\cite{huang_tracecoder_2026, ashrafi_enhancing_2025}: rather than asking
-the model to correct a failing program directly, the system first asks what went
-wrong, and applies a correction only afterwards. The intuition is borrowed from
-human debugging practice, and it is appealing for the same reason. A developer
-who identifies a cause fixes the defect once; a developer who patches symptoms
-fixes it repeatedly.
+explicit \emph{root-cause analysis} step before repair. TraceCoder reasons over
+execution traces to locate the underlying fault~\cite{huang_tracecoder_2026},
+and Ashrafi et al.\ report gains from structured diagnostic
+prompting~\cite{ashrafi_enhancing_2025}. In both, rather than asking the model to
+correct a failing program directly, the system first asks what went wrong, and
+applies a correction only afterwards.
+
+The intuition is borrowed from human debugging practice. Suppose a function
+crashes when given an empty list. One developer adds a guard at the point of the
+crash and moves on; the same underlying fault then resurfaces elsewhere. Another
+traces the crash to a missing input check and repairs that instead, and the
+whole class of failures disappears. Diagnosis is worth its cost when it converts
+the first kind of fix into the second.
 
 That intuition is the subject of this dissertation, and the question it raises
 is narrower than it first appears. Every step in such a pipeline consumes

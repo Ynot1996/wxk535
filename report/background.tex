@@ -23,10 +23,11 @@ gap.
 \label{sec:bg-loop}
 
 Program synthesis from natural-language specifications became practical with
-large language models trained on code. HumanEval was introduced alongside Codex
-as a benchmark for the task~\cite{chen_evaluating_2021}, and MBPP followed with
-a similar format~\cite{austin_program_2021}. Both evaluate a single sampled
-program against a small test suite.
+large language models trained on code. The HumanEval benchmark was released with
+Codex, the code model it was built to evaluate~\cite{chen_evaluating_2021}, and
+MBPP followed with a similar format~\cite{austin_program_2021}. Both consist of
+short function-writing problems, and both score a single sampled program against
+a small test suite.
 
 Single-shot generation provides the model with no signal about whether its
 output is correct. The standard remedy is to close the loop: a candidate program
