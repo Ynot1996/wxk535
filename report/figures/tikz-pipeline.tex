@@ -3,7 +3,7 @@
 % Figure: the repair pipeline and its two test channels.
 % Drawn in TikZ rather than imported, so it stays editable alongside the text.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \begin{tikzpicture}[
   font=\small,
@@ -47,11 +47,8 @@
 
 \end{tikzpicture}
 \caption[The repair pipeline and its two test channels]{The pipeline held fixed
-throughout the study. The hidden suite determines the outcome and the error
-class, and its output never enters a prompt (dashed). Feedback shown to the
-model is produced by the separate visible channel. Conditions C0--C4 differ only
-in the shaded diagnosis step: C0 removes the loop entirely and resamples, C1
-passes the feedback straight to the repair call, and C2--C4 insert a diagnosis
-of increasing structure and independence.}
+throughout the study. The hidden suite determines the outcome and never enters a
+prompt (dashed); the feedback the model sees comes from the separate visible
+channel. Conditions C0--C4 differ only in the shaded diagnosis step.}
 \label{fig:pipeline}
 \end{figure}

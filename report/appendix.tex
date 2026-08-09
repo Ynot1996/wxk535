@@ -97,6 +97,92 @@ Section~\ref{sec:disc-vacuity}; the decision to close data collection rather
 than extend the study; and the decision to treat the LiveCodeBench comparison as
 descriptive rather than inferential.
 
+\section{One task across the whole ladder}
+\label{sec:worked-episode}
+
+The results in Chapter~\ref{ch:results} are aggregates. This appendix follows a
+single LiveCodeBench task, \texttt{lcb/3764}, through all five conditions in one
+repetition, so that what the aggregates describe can be inspected directly. The
+task is to choose $k$ numbers from a grid, taking at most \texttt{limits[i]}
+from row $i$, maximising their sum. It is not a hard problem: take the largest
+\texttt{limits[i]} entries of each row, pool them, and keep the largest $k$.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Task \texttt{lcb/3764}, 70B model, repetition~1. Cost is the total of
+    prompt and completion tokens for the whole episode. The final column gives
+    the aggregate over all three repetitions, which is what the analysis uses.}
+  \label{tab:worked-ladder}
+  \small
+  \begin{tabular}{@{}llrrl@{}}
+    \toprule
+    & Outcome & Attempts & Tokens & Over 3 reps \\
+    \midrule
+    C0 resampling      & solved     & 1 & $654$    & $3/3$ \\
+    C1 raw feedback    & solved     & 2 & $1{,}724$ & $2/3$ \\
+    C2 free-form       & not solved & 4 & $9{,}916$ & $2/3$ \\
+    C3 schema self-RCA & not solved & 4 & $11{,}939$ & $1/3$ \\
+    C4 independent RCA & solved     & 2 & $2{,}860$ & $2/3$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{C0 needed one draw.} Its first sample pushes every cell onto a heap
+and pops in descending order, skipping rows that have reached their limit. It is
+correct, and the episode ends at $654$ tokens.
+
+\paragraph{C1 was wrong once and the feedback was enough.} Its first attempt
+pooled a fixed \texttt{min(limits[i], k)} entries per row with the wrong sign,
+and the visible channel returned the discrepancy concretely:
+\emph{``Expected: 7, Got: 5''}. The second attempt corrected both faults. No
+diagnosis step was involved.
+
+\paragraph{C3 spent eighteen times C0's budget and did not solve it.} Its first
+attempt called \texttt{row.sort(reverse=True)} and used the return value, which
+in Python is \texttt{None}; the result was a \texttt{TypeError}. That much the
+analyser diagnosed correctly. The interesting failure is what happened next. By
+attempt~2 the program had been rewritten to use prefix sums and no longer
+contained the \texttt{sort} fault at all; its feedback now read
+\emph{``Expected: 7, Got: 0''} --- a wrong answer, not an exception. The
+analysis returned for that attempt was nevertheless:
+
+\begin{quote}\small
+\texttt{ERROR\_CLASS: runtime-exception}\\
+\texttt{ROOT\_CAUSE: the code is trying to perform operations on the result of
+the sort function, which returns None\ldots}
+\end{quote}
+
+\noindent
+The class contradicts the feedback the analyser was given, and the cause
+described belongs to a version of the program that had already been replaced.
+The diagnosis is not a poor explanation of the current failure; it is an
+explanation of a previous one. C3 exhausted its four attempts.
+
+\paragraph{What the episode does and does not show.} Read alone it would be
+misleading, and the last column of Table~\ref{tab:worked-ladder} is the reason.
+In repetition~3 the ordering partly reverses: C1 fails and C2 solves the task on
+its first draw. A single episode cannot establish that resampling beats
+structured diagnosis, which is why the study runs three repetitions and reports
+paired tests over $63$ tasks rather than narrating cases. What the episode does
+show is the shape of the mechanism the aggregates detect: the additional
+machinery is not idle --- it produces confident, well-formed, schema-conformant
+analyses --- and the cost of producing them is real, whether or not they are
+about the right thing.
+
+\paragraph{A second pattern, on the failure mode the channel cannot express.}
+Section~\ref{sec:res-mechanism} reports that where the hidden verdict was a
+timeout, the structured conditions named \texttt{logic} as the error class in
+$94.2\%$ of cases. Task \texttt{lcb/3696} shows what that looks like. The
+program enumerates every substring of the input and converts each to an integer,
+which is $O(n^{3})$ overall; it passes both worked examples and fails the hidden
+suite on time. Because the visible examples pass, the feedback is the
+content-free message, and the word \emph{slow} never appears. Across three
+repair iterations the analyser returned \texttt{ERROR\_CLASS: logic} each time
+and attributed the fault to the handling of leading zeros. The nested loop
+responsible is identical in all four programs. By the final attempt the repairs
+had introduced a second defect: \texttt{countSubstrings('5701283')} returns $19$
+against an expected $18$, an example the first attempt had passed.
+
 \section{Repair rate by initial error class}
 \label{sec:app-errorclass}
 

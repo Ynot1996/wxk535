@@ -48,7 +48,32 @@
 \usepackage{multirow}
 \usepackage{longtable}
 
+% ---------- float placement ----------
+% The defaults refuse to place more than 70% of a page as top floats and will
+% not build a float-only page under 50% full. Several of the TikZ figures are
+% tall enough that two consecutive ones exceed the first limit, which pushes
+% each onto a page of its own and costs pages the 40-page limit cannot spare.
+% These values let related figures sit together without allowing a page to
+% become floats alone.
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.75}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
+% The class leaves 20pt between a float and adjacent text and 10pt above every
+% caption. Tightening both keeps a figure with the paragraph that introduces it
+% in cases that otherwise overflow the page by a few points.
+\setlength{\textfloatsep}{12pt plus 2pt minus 3pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{10pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{6pt}
+
 % ---------- diagrams ----------
+% float's [H] specifier pins a figure at the point it is written, so the
+% architecture diagrams stay with the text that introduces them instead of
+% drifting to a later page.
+\usepackage{float}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta, positioning, fit, backgrounds, calc, shapes.geometric}
 

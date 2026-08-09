@@ -6,7 +6,7 @@
 % NOTE: row offsets are written out explicitly. A \def'd length used as
 % "-2\rowsep" is concatenated by TeX into a single dimension, not multiplied.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \begin{tikzpicture}[
   font=\footnotesize,
@@ -85,11 +85,10 @@
 \end{scope}
 
 \end{tikzpicture}
-\caption[The condition ladder]{The condition ladder. The same role domains
-appear in every graph so that the conditions can be compared directly. C0 and C1
-share a call structure by construction. C2 and C3 share a graph and differ only
-in whether the diagnosis is free-form or constrained to the four-field schema.
-C4 differs from C3 in the diagnoser's information set: a fresh context
-containing only the task, the failing program and the execution output.}
+\caption[The condition ladder]{The condition ladder. C0 and C1 share a call
+structure by construction; C2 and C3 share a graph and differ only in whether
+the diagnosis is schema-constrained; C4 differs from C3 in the diagnoser's
+information set, a fresh context holding only the task, the failing program and
+the execution output.}
 \label{fig:ladder}
 \end{figure}

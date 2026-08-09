@@ -446,6 +446,15 @@ C2--C4 were therefore analysing an artefact that did not contain the cause of
 failure. Whatever the quality of a root-cause analysis, it cannot recover
 information absent from its input.
 
+The consequence is measurable rather than merely plausible. Restricting
+attention to the structured conditions C3 and C4, where the diagnoser must name
+an error class, and to the $326$ failing attempts whose hidden verdict was a
+timeout, the class asserted was \texttt{logic} in $94.2\%$ of cases and a
+performance-related class in $2.8\%$. The diagnoser did not report uncertainty
+about a cause it could not see; it confidently named a different one, and the
+repair that followed acted on that. Appendix~\ref{sec:worked-episode} traces one
+such episode through all four of its attempts.
+
 \paragraph{For the 8B model the failures were visible, and diagnosis still did
 not help.} On the same benchmark the 8B model's failures were predominantly
 assertion failures ($67.8\%$ of attempts, against only $12.9\%$ timeouts), and

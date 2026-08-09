@@ -354,8 +354,6 @@ be changed without touching any condition.
 \section{Benchmarks and task selection}
 \label{sec:benchmarks}
 
-\subsection{HumanEval+}
-
 The study was planned with two benchmark \emph{strata} of equal standing rather
 than a primary and a secondary benchmark. RQ3 asks whether the condition
 contrasts change between them, which presupposes that both can support a
@@ -377,7 +375,7 @@ across them.
 A SWE-bench Lite study was designated future work in the confirmed scope rather
 than dropped during the project; Section~\ref{sec:benchmarks-swe} records why.
 
-\subsubsection*{HumanEval+}
+\subsection{HumanEval+}
 
 HumanEval+~\cite{liu_is_2023} is the hardened extension of
 HumanEval~\cite{chen_evaluating_2021}. All $164$ tasks are used. HumanEval's
@@ -406,7 +404,7 @@ base-scored stopping rule, and that the repair loop never observes the hardened
 inputs. Both verdicts are retained as separately named fields in the exported
 data so that no analysis can silently use the wrong one.
 
-\subsubsection*{LiveCodeBench}
+\subsection{LiveCodeBench}
 
 LiveCodeBench~\cite{jain_livecodebench_2024} is the contamination-controlled
 stratum, and the one on which the study's claims are meant not to depend on
@@ -423,7 +421,7 @@ split maps directly onto the two channels of Section~\ref{sec:oracle}: public
 tests are embedded in the prompt as worked examples and feed the visible
 channel, private tests are compiled into the hidden scoring suite.
 
-\subsubsection*{The repository-level stratum}
+\subsection{The repository-level stratum}
 \label{sec:benchmarks-swe}
 
 A SWE-bench Lite subset~\cite{jimenez_swe-bench_2024} was proposed as a third
