@@ -22,7 +22,8 @@ feedback itself is worth having for a capable model, and worth $4.1$ percentage
 points over cost-matched resampling; it is the only adjacent contrast in the
 study to survive correction for multiple comparisons (Holm $p = 0.008$).
 Everything added above feedback returned nothing. A separate diagnosis turn
-produced a difference of exactly zero on two independent benchmarks.
+produced a difference of exactly zero for the capable model on HumanEval+, and
+no difference distinguishable from zero in any of the other three cells.
 Constraining that diagnosis to a root-cause schema did not help the capable
 model and was associated with a $4.7$ percentage-point loss for the weaker one,
 a difference whose interval excludes zero but which does not survive
@@ -71,6 +72,18 @@ specified: add a leakage-safe performance channel derived from scaled public
 inputs, run C1 and C4 with and without it, and test the interaction. It costs
 approximately 378 task-runs and would convert a proposed mechanism into a tested
 one.
+
+\paragraph{Share the initial candidate across conditions.} The metrics
+specification treats repair rate --- the probability of a final pass given that
+the first attempt failed --- as a measure isolating repair ability from
+generation ability. That reading requires the first attempt to be common to
+every condition, and it is not: no provider seed was available, so each
+condition samples its own initial candidate and the population entering a repair
+episode differs between them (Section~\ref{sec:outcomes}). The fix is a design
+change rather than a parameter: generate one candidate per task and inject it as
+the first attempt of every condition, with C0 resampling from there. That makes
+repair rate a controlled contrast and costs one additional generation per task,
+not a re-run of the ladder.
 
 \paragraph{Locate the capability threshold.} The interaction between model
 capability and the value of diagnosis replicated on both benchmarks, but two

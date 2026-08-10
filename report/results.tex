@@ -192,10 +192,10 @@ feedback. Table~\ref{tab:ladder-contrasts} reports every adjacent contrast.
 cleanest null in the study. On HumanEval+ with the 70B model the difference is
 exactly zero to four decimal places, with $p = 1.000$: of the paired tasks, the
 number C2 solved and C1 did not was identical to the number C1 solved and C2 did
-not. On LiveCodeBench with the same model the point estimate is likewise zero to
-four decimal places. Two independent benchmarks return the same value. Asking
-the model to reason about its failure before repairing it, rather than simply
-repairing it, changed the outcome in neither.
+not. In the other three cells the point estimate lies between $+1.0$ and
+$+2.1$ points and every interval spans zero. Asking the model to reason about
+its failure before repairing it, rather than simply repairing it, changed the
+outcome in none of the four.
 
 \paragraph{Imposing a schema does not help, and is associated with a loss for
 the smaller model.} For
@@ -286,6 +286,21 @@ output: Figure~\ref{fig:passatbudget} plots solve rate against cumulative token
 spend, so a vertical cut at any budget shows which strategy solves more for that
 expenditure. The other divides output by spend, which is what
 Table~\ref{tab:cost-per-solve} reports. Both are pre-specified, and they agree.
+
+\paragraph{What the marginal token buys.} The pass@budget curve also supports
+the secondary cost measure specified with it: the tokens required per additional
+percentage point solved, taken between adjacent budget levels. On HumanEval+
+with the 70B model the first $600$ tokens per task buy between $56$ and $58$
+points in \emph{every} condition, because that expenditure is the initial
+generation and the conditions have not yet diverged. Beyond it they separate
+sharply. C0 reaches $90.7\%$ of its final total at $1{,}800$ tokens and stops;
+its last resolved point costs $366$ tokens. C1 continues to $3{,}900$ tokens,
+paying between $480$ and $1{,}500$ tokens for each further point. C3 is still
+gaining at $7{,}500$ tokens, and above $2{,}400$ tokens it never again buys a
+point for less than $365$. The curves therefore agree with the per-solve totals
+for a specific reason: the diagnosis conditions do not fail to improve, they
+improve at a price that rises faster than the control's.
+
 
 The resampling control is the cheapest strategy per problem solved in all four
 cells, by factors of $1.8$ to $4.2$. Figure~\ref{fig:pareto} states the same
@@ -568,6 +583,17 @@ not been shown to compile.
 \section{Summary of findings}
 \label{sec:res-summary}
 
+\paragraph{Where the gains are concentrated by error class.} RQ1 asks this
+directly, and the answer is that they are not concentrated anywhere the design
+can resolve. Stratifying repair rate by the executor's classification of the
+first failure leaves cells too small to compare: assertion failures account for
+the large majority of first failures in every condition, and the remaining
+classes carry between one and five observations per condition per cell.
+Appendix~\ref{sec:app-errorclass} gives the counts. The stratification is
+reported as specified and is uninformative for a reason that is a property of
+the benchmarks --- their failures are overwhelmingly of one kind --- rather than
+of the conditions.
+
 The findings below map onto the three confirmed research questions. F1 to F4
 report the effect of each increment of feedback structure (RQ1); F5 answers the
 cost-matched question (RQ2); F6 and F7 give the capability boundary and the
@@ -581,7 +607,8 @@ up in that order.
     the study's best-supported contrast (Section~\ref{sec:res-feedback}).
 
   \item[F2.] Adding a diagnosis step on top of feedback changes nothing.
-    C2 $-$ C1 is exactly zero on both benchmarks for the 70B model.
+    C2 $-$ C1 is exactly zero for the 70B model on HumanEval+ and
+    indistinguishable from zero in the other three cells.
 
   \item[F3.] Constraining the diagnosis to a root-cause schema does not help the
     capable model, and is associated with a loss for the weaker one ($-3.7$pp

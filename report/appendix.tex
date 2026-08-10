@@ -208,6 +208,87 @@ the per-call token sums reconcile with the task-level totals. A schema that
 nothing checks is a schema that drifts, and drift discovered after a multi-hour
 run costs the run.
 
+\section{Iterations to success}
+\label{sec:app-iterations}
+
+The metrics specification lists the distribution of iterations to success over
+tasks solved after an initial failure. It is reported here because it is a
+secondary measure and because, as the table shows, it does not discriminate.
+
+\begin{table}[!ht]
+  \centering
+  \caption{Repair iterations required, over task-runs whose first attempt failed
+    and which were solved within budget. $n$ is the number of such task-runs
+    across three repetitions.}
+  \label{tab:app-iterations}
+  \small
+  \begin{tabular}{@{}llrrrrr@{}}
+    \toprule
+    Cell & Condition & $n$ & 1 iter. & 2 & 3 & Mean \\
+    \midrule
+    \multirow{4}{*}{HE+ 70B}
+      & C1 & $47$ & $28$ & $12$ & $7$ & $1.55$ \\
+      & C2 & $46$ & $33$ & $8$  & $5$ & $1.39$ \\
+      & C3 & $51$ & $36$ & $12$ & $3$ & $1.35$ \\
+      & C4 & $49$ & $35$ & $12$ & $2$ & $1.33$ \\
+    \midrule
+    \multirow{4}{*}{HE+ 8B}
+      & C1 & $55$ & $30$ & $19$ & $6$  & $1.56$ \\
+      & C2 & $70$ & $44$ & $17$ & $9$  & $1.50$ \\
+      & C3 & $46$ & $29$ & $5$  & $12$ & $1.63$ \\
+      & C4 & $50$ & $24$ & $16$ & $10$ & $1.72$ \\
+    \midrule
+    \multirow{4}{*}{LCB 70B}
+      & C1 & $15$ & $7$  & $5$ & $3$ & $1.73$ \\
+      & C2 & $11$ & $6$  & $3$ & $2$ & $1.64$ \\
+      & C3 & $19$ & $14$ & $2$ & $3$ & $1.42$ \\
+      & C4 & $11$ & $6$  & $3$ & $2$ & $1.64$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Most repairs that succeed succeed immediately: between $52\%$ and $74\%$ of
+them on the first iteration in every cell. The means separate by at most $0.22$
+iterations within a cell, on counts small enough that the difference carries no
+weight, and the direction is not consistent between models --- diagnosis is
+associated with slightly fewer iterations for the 70B model and slightly more
+for the 8B. The measure adds nothing to the solve-rate contrasts, which is why
+it appears here rather than in Chapter~\ref{ch:results}. Its one substantive
+use is negative: it rules out the explanation that diagnosis helps by reaching
+the same answer in fewer turns.
+
+\section{Data quality}
+\label{sec:app-dataquality}
+
+\begin{table}[!ht]
+  \centering
+  \caption{Every task-run collected for this study, and its disposition. The
+    quarantined runs are retained and labelled rather than deleted, since they
+    are the evidence for Section~\ref{sec:instrument}.}
+  \label{tab:app-dataquality}
+  \small
+  \begin{tabular}{@{}lrl@{}}
+    \toprule
+    Disposition & Task-runs & Reason \\
+    \midrule
+    Analysed                & $6{,}810$ & report-grade runs, four cells \\
+    Excluded by rule        & $60$      & 2 HumanEval tasks, excluded before analysis \\
+    Quarantined             & $945$     & collected under the defective LCB harness \\
+    \midrule
+    Total collected         & $7{,}815$ & \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The two excluded tasks and the reasons for excluding them are given in
+Section~\ref{sec:exclusions}; the rule was written before the analysis was run
+and applies identically to every condition. The $945$ quarantined runs are the
+first LiveCodeBench collection, invalidated by the harness defect described in
+Section~\ref{sec:instrument} and re-collected in full. No run was dropped for
+provider or API failure: the runner retries and records, and every task in every
+cell has three completed repetitions. Task-level counts are $164$ HumanEval
+tasks less the two excluded, and $63$ LiveCodeBench call-based tasks.
+
 \section{Repair rate by initial error class}
 \label{sec:app-errorclass}
 
