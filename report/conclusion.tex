@@ -98,6 +98,17 @@ combining the finding that resampling is cost-effective with the finding that
 diagnosis does not improve repair. It is untested and is the most interesting
 hypothesis these results generate.
 
+\paragraph{Separate independence from amnesia.} C4's analyser is isolated from
+the Coder's reasoning, which is the intended manipulation, and also from the
+record of previous failed attempts, which is not. A human reviewer has the bug
+report; the multi-agent systems this condition models generally maintain shared
+state a reviewer may read. A variant giving the analyser the full failure
+history while still withholding the Coder's conversation would separate the two,
+would separate the two. Section~\ref{sec:res-shared} finds that the accumulated
+history is not what drives the deficit --- it is already present at the first
+diagnosis --- so the variant is worth running to close the definition rather
+than because it is expected to reverse the result. It is cheaper than C5.
+
 \paragraph{Run C5.} The specified sixth condition --- C4 with a different base
 model as the Analyzer --- separates framing from genuine independence, and its
 absence is the main thing standing between the C4 null and a clean conclusion

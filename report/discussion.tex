@@ -197,6 +197,20 @@ diagnostic output. Where that output does not carry information the loop did not
 already have, the transfer costs a call and returns nothing.}
 \end{quote}
 
+\paragraph{A caution about the outcome measure itself.} The supplementary
+comparison of Section~\ref{sec:res-shared} makes a point that generalises beyond
+this study. On HumanEval+ most tasks are solved on the first attempt in every
+condition, and those task-runs sit in the solve-rate denominator while being
+untouched by whatever the feedback strategy does. An effect confined to repair
+episodes is therefore divided by roughly five before it is reported. Measured on
+the population where a diagnosis can matter at all, execution feedback is worth
+$25$ points rather than $4$, and the isolated analyser's deficit against
+in-thread analysis grows from $1.9$ points to $15.3$. Neither number contradicts
+the other; they answer different questions. But a literature that reports only
+end-to-end solve rate on benchmarks with high one-shot pass rates will
+systematically understate both the value of feedback and the cost of getting the
+diagnosis step wrong.
+
 \section{What follows for design}
 \label{sec:disc-design}
 

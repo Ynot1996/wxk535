@@ -1,0 +1,1159 @@
+{
+  "run": "shared_s3_c1.jsonl",
+  "condition": "c1",
+  "n_scored": 164,
+  "base_pass_at_1": 0.9512,
+  "plus_pass_at_1": 0.8659,
+  "max_plus_inputs": 200,
+  "n_pipeline_base_disagreements": 1,
+  "per_task": [
+    {
+      "task_id": "HumanEval/0",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": false,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/1",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/2",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/3",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/4",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/5",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/6",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/7",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/8",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/9",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/10",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/11",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/12",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/13",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/14",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/15",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/16",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/17",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/18",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/19",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/20",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/21",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/22",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": false,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/23",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/24",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/25",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/26",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/27",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/28",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/29",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/30",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/31",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/32",
+      "pipeline_passed": true,
+      "base": false,
+      "plus": false,
+      "pipeline_base_disagreement": true
+    },
+    {
+      "task_id": "HumanEval/33",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/34",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/35",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/36",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/37",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/38",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/39",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/40",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": false,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/41",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/42",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/43",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": false,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/44",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/45",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/46",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/47",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/48",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": false,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/49",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/50",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/51",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/52",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/53",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/54",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/55",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": false,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/56",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/57",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/58",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/59",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/60",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/61",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/62",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/63",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/64",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/65",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/66",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/67",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/68",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/69",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/70",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/71",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/72",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/73",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/74",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/75",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/76",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": false,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/77",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/78",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/79",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/80",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/81",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/82",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/83",
+      "pipeline_passed": false,
+      "base": false,
+      "plus": false,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/84",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/85",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/86",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": false,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/87",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/88",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/89",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/90",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/91",
+      "pipeline_passed": false,
+      "base": false,
+      "plus": false,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/92",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/93",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/94",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/95",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/96",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/97",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/98",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/99",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/100",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/101",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/102",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/103",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/104",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/105",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/106",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/107",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/108",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/109",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/110",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/111",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/112",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/113",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/114",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/115",
+      "pipeline_passed": false,
+      "base": false,
+      "plus": false,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/116",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/117",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/118",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/119",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/120",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/121",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/122",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/123",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/124",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/125",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/126",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/127",
+      "pipeline_passed": false,
+      "base": false,
+      "plus": false,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/128",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/129",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": false,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/130",
+      "pipeline_passed": false,
+      "base": false,
+      "plus": false,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/131",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/132",
+      "pipeline_passed": false,
+      "base": false,
+      "plus": false,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/133",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/134",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": false,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/135",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/136",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/137",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/138",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/139",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": false,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/140",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/141",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/142",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/143",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/144",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/145",
+      "pipeline_passed": false,
+      "base": false,
+      "plus": false,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/146",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/147",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": false,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/148",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/149",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/150",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/151",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/152",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/153",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/154",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": false,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/155",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/156",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/157",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/158",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/159",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/160",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/161",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/162",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": true,
+      "pipeline_base_disagreement": false
+    },
+    {
+      "task_id": "HumanEval/163",
+      "pipeline_passed": true,
+      "base": true,
+      "plus": false,
+      "pipeline_base_disagreement": false
+    }
+  ]
+}

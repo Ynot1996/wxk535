@@ -170,8 +170,17 @@ the Analyzer's prompt. Independence is therefore a property of the system, not a
 claim about a prompt.
 
 It should be stated plainly that C4 manipulates independence as a
-\emph{bundle}: fresh context, artefact-only input, and a separate persona move
-together. Decomposing that bundle would require additional conditions that the
+\emph{bundle}, and that the bundle has four components rather than three: a
+fresh context, artefact-only input, a separate persona, and --- because the
+artefact is the \emph{current} attempt --- no access to the record of what has
+already been tried. The fourth is a consequence of the first rather than a
+separate design choice, but it is not what ``independence'' ordinarily means. A
+human reviewer does not have the author's reasoning, but does have the bug
+report, including which fixes have already failed; and the multi-agent systems
+this condition is modelled on generally maintain shared state that a reviewing
+agent may read. C4 is therefore stricter than its referents in a way the label
+does not convey, and Section~\ref{sec:res-shared} finds that the difference is
+measurable. Decomposing the bundle would require additional conditions that the
 available time did not permit, and is identified as future work.
 
 \section{Fairness controls}
@@ -669,14 +678,23 @@ failure. This is a genuine limitation of the design, and Chapter~\ref{ch:results
 treats it as a substantive finding rather than only as a caveat.
 
 \paragraph{Definition of independence.} C4's Analyzer is isolated by
-\emph{information set}: fresh context, artefact only. But it is the same model
-under a different persona, and a sceptic may object that this is a change of
-label rather than of perspective --- that genuine independence would require a
-model with different failure modes. C5 was specified to separate exactly these
-two possibilities and was not run, so the C4 null is consistent both with
-``separating the diagnoser does not help'' and with ``information-set isolation
-within one model is not separation''. This bounds the interpretation offered in
-Section~\ref{sec:disc-limits}.
+\emph{information set}: fresh context, artefact only. Two things follow that the
+word ``independent'' does not convey. It is the same model under a different
+persona, so a sceptic may object that this is a change of label rather than of
+perspective; C5 was specified to separate those possibilities and was not run,
+which leaves the C4 result consistent both with ``separating the diagnoser does
+not help'' and with ``information-set isolation within one model is not
+separation''. And because the artefact is the current attempt, the Analyzer also
+loses the history of previous failures --- something a human reviewer would have
+and the systems this condition models generally provide. The supplementary
+comparison (Section~\ref{sec:res-shared}) measures this second asymmetry ---
+C3's diagnoser accumulates context across iterations while C4's does not ---
+and finds that it does \emph{not} account for C4's deficit, which is already
+present at the first diagnosis where no history exists to lose. The asymmetry is
+recorded because it is a genuine difference between this operationalisation and
+what ``independent review'' ordinarily means, not because it explains the
+result. Both bounds are
+carried into Section~\ref{sec:disc-limits}.
 
 \paragraph{Internal validity.} The call-budget asymmetry between C0/C1 and
 C2--C4 (Section~\ref{sec:costmatch}) is the principal internal threat; it is

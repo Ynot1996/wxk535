@@ -289,6 +289,75 @@ provider or API failure: the runner retries and records, and every task in every
 cell has three completed repetitions. Task-level counts are $164$ HumanEval
 tasks less the two excluded, and $63$ LiveCodeBench call-based tasks.
 
+\section{Two diagnosers, one starting program}
+\label{sec:app-shared-episode}
+
+Section~\ref{sec:res-shared} reports that the isolated analyser is associated
+with a $15.3$-point loss in repair rate against the same analysis performed
+in-thread. In the supplementary run the first attempt is shared, so that
+contrast can be inspected on a task where the two conditions begin from a
+byte-identical program and differ only in what the diagnoser is allowed to read.
+
+The task is \texttt{HumanEval/140}: replace single and double spaces with
+underscores, and any run of more than two spaces with a single hyphen. Both
+conditions start from the same candidate, which applies one substitution to
+every run of spaces:
+
+\begin{lstlisting}[language=Python]
+text = re.sub(r' +', '-', text)      # every run of spaces becomes one hyphen
+\end{lstlisting}
+
+\noindent
+It fails, and the visible channel returns the failure concretely --- the same
+text to both conditions:
+
+\begin{quote}\small
+\texttt{Example: fix\_spaces(" Example~~~3")}\\
+\texttt{Expected: "\_Example-3"}\qquad\texttt{Got: '-Example-3'}
+\end{quote}
+
+\paragraph{C3, diagnosing in-thread, reads the rule.}
+
+\begin{quote}\small
+\texttt{ROOT\_CAUSE: The implementation replaces all occurrences of one or more
+spaces with a single hyphen, instead of preserving single and double spaces as
+underscores.}\\
+\texttt{FIX\_PLAN: first replace sequences of three or more spaces with a
+hyphen, then replace the remaining single and double spaces with underscores.}
+\end{quote}
+
+\noindent
+That is the specification restated as an algorithm. The next attempt passes.
+
+\paragraph{C4, diagnosing in isolation, reads the symptom.}
+
+\begin{quote}\small
+\texttt{ROOT\_CAUSE: The implementation incorrectly replaces the spaces at the
+beginning of the string with '-' when there are more than 2 consecutive spaces
+elsewhere in the string.}
+\end{quote}
+
+\noindent
+The leading space is the first visible difference between expected and observed
+output, and the analysis is about the leading space. It is a description of what
+the example printed rather than of what the rule requires. The repair that
+follows does not fix the task, and the two subsequent analyses propose different
+causes again --- that only the first occurrence is replaced, then that
+\texttt{replace} affects more occurrences than intended. Neither is right. The
+episode ends unsolved after four attempts.
+
+\paragraph{What this does and does not show.} Both diagnosers received the task
+statement, the failing program and the same execution output; at the first
+repair their information sets differ only by C3's own generation turn. This episode is therefore the clean case rather than
+the extreme one: it is the first repair, where the two conditions are as alike
+as the design allows, and the difference is already decisive. Three candidate
+explanations that a single episode might suggest --- accumulated history,
+verbatim repetition, and cycling through rejected programs --- were tested
+across the whole run and none survives (Section~\ref{sec:res-shared}). What the episode shows is the form the
+loss takes: not a diagnoser that fails to produce an analysis, but one that
+produces a confident analysis of the wrong thing and has no accumulated record
+against which to notice.
+
 \section{Repair rate by initial error class}
 \label{sec:app-errorclass}
 

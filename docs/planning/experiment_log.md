@@ -1004,3 +1004,60 @@ the table of contents.
 
 Both substantive corrections came from reading the draft rather than from any
 check, which is the argument for reading the whole thing before trimming it.
+
+## 2026-08-10 — shared initial candidate; a construct-validity gap I identified
+
+Ran the supplementary HumanEval+ 70B experiment with a shared initial candidate
+(2,460 task-runs, 15 files under `shared_s*_c*`). Solve rates replicate the main
+experiment to within 0.4 points, and C1 and C3 are unchanged to four decimal
+places, so nothing in the main results depends on how the first candidate was
+drawn.
+
+With the first attempt shared, repair rate becomes a controlled contrast: all
+five conditions enter a repair episode on the same 72 task-runs. Execution
+feedback is worth +25.0 points there against +4.1 on solve rate, because most
+HumanEval+ tasks are solved one-shot and those runs dilute the denominator
+without being touched by the feedback strategy. C4 - C3 moves the same way, from
+-1.9 points to -15.3 with an interval excluding zero, though it does not clear
+Holm correction (p = 0.051).
+
+I questioned the framing of that last result rather than accepting it. The
+assistant's first two explanations for the C4 deficit were tested against the
+full run and both failed: no diagnosis is repeated verbatim in either condition,
+and C4 revisits an earlier program no more often than the others (22.0% against
+18.8% for C3 and 31.4% for C1). What does hold is a direct measurement rather
+than a hypothesis: C3's diagnosis prompt grows 614 -> 876 -> 1112 tokens across
+iterations while C4's is flat at about 600.
+
+That measurement raised a design question, and I pushed on it: if the isolated
+analyser never sees which repairs already failed, is C4 not bound to look worse?
+The concern is legitimate as a matter of definition - a human reviewer has the
+bug report, and the multi-agent systems this condition models generally maintain
+shared state a reviewing agent may read, so C4 is stricter than its referents in
+a way the label does not convey.
+
+But it is not what produced the result, and the test is simple. At the FIRST
+diagnosis there is no history to lose: both conditions see the task, one failing
+program and its execution output, and their prompts are within 5% of the same
+length. The gap is already open there. C3 repairs 33 tasks at the first
+iteration against C4's 23, and 9 of the 14 task-runs C3 solves and C4 does not
+are solved by C3 on that first attempt. Accumulated history cannot explain a
+difference that exists before any accumulation.
+
+So three candidate mechanisms have now been proposed and rejected against this
+run: verbatim repetition, cycling through rejected programs, and lost history.
+What remains is the manipulation itself. The report says so, and says that why
+it should be so is not settled by this data - which is the honest position and
+not a comfortable one.
+
+Recorded in four places: the bundle in Section 3.2 now names four components
+rather than three; the Definition of independence threat carries the second
+asymmetry and states that it does not explain the deficit; Section 4.8 reports
+the first-iteration evidence that rules it out; and future work proposes the
+variant that would close the definition, worth running to make the label
+accurate rather than because it is expected to reverse anything.
+
+Method note for myself: I proposed no mechanism here. The assistant proposed
+three and I asked for each to be checked before it went into the report. All
+three failed. The report is better for it, and the pattern is the same one that
+produced the main mechanism argument in July.

@@ -550,6 +550,106 @@ reported as rates rather than as a test.
 Together the two tables say that the diagnoses were neither wrong nor useful.
 Chapter~\ref{ch:discussion} takes up what follows from that.
 
+\section{Supplementary: a controlled repair-rate comparison}
+\label{sec:res-shared}
+
+The metrics specification treats repair rate --- $P(\text{final pass} \mid
+\text{initial attempt failed})$ --- as isolating repair ability from generation
+ability. As Section~\ref{sec:outcomes} notes, that reading requires the first
+attempt to be common to every condition, which the main experiment does not
+provide. A supplementary run supplies it: one candidate per task is generated
+once and replayed as every condition's first attempt, so the tasks entering a
+repair episode are identical across conditions by construction. It covers
+HumanEval+ with the 70B model, three repetitions, $2{,}460$ task-runs, and is
+reported alongside the main result rather than replacing it.
+
+\paragraph{The solve rates replicate.} Sharing the initial candidate moves no
+condition by more than $0.4$ percentage points, and C1 and C3 are unchanged to
+four decimal places (C0 $0.833$, C1 $0.870$, C2 $0.868$, C3 $0.877$, C4
+$0.854$). The ordering, the sign of every contrast and the position of the
+control are all preserved. Whatever the main results are sensitive to, it is not
+how the first candidate was drawn.
+
+\begin{table}[!ht]
+  \centering
+  \caption{Repair rate under a shared initial candidate: $P$(final pass $\mid$
+    initial attempt failed), HumanEval+ 70B, plus-scored. All five conditions
+    enter repair on the \emph{same} $72$ task-runs, so this is a controlled
+    contrast rather than a descriptive one. Intervals are bootstrap 95\%
+    intervals resampling tasks; $p$-values are McNemar's, Holm-corrected within
+    the family of six.}
+  \label{tab:repair-rate}
+  \small
+  \begin{tabular}{@{}llrlrr@{}}
+    \toprule
+    & Repair rate & Contrast & 95\% CI & raw $p$ & Holm $p$ \\
+    \midrule
+    C0 & $0.264$ & ---              &                  &          &          \\
+    C1 & $0.514$ & $+25.0$pp vs C0  & $[+9.0, +41.1]$  & $0.001$  & $\mathbf{0.007}$ \\
+    C2 & $0.500$ & $-1.4$pp vs C1   & $[-16.9, +12.3]$ & $1.000$  & $1.000$  \\
+    C3 & $0.556$ & $+5.6$pp vs C2   & $[-4.2, +17.3]$  & $0.344$  & $0.688$  \\
+    C4 & $0.403$ & $-15.3$pp vs C3  & $[-25.6, -5.0]$  & $0.013$  & $0.051$  \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Feedback is worth far more than the solve rate suggests.} Execution
+feedback nearly doubles the repair rate, from $0.264$ to $0.514$: $+25.0$
+percentage points, an interval excluding zero, and the contrast survives
+correction. The same comparison on solve rate is $+4.1$ points
+(Section~\ref{sec:res-feedback}). The difference is dilution. Most HumanEval+
+tasks are solved on the first attempt in every condition, and those task-runs
+enter the solve-rate denominator while being untouched by the feedback strategy.
+An effect that exists only in repair episodes is therefore divided by roughly
+five. This is a general caution about the measure rather than a fact about this
+study: on a benchmark where most tasks are solved one-shot, solve rate
+systematically understates whatever the repair stage does.
+
+\paragraph{And the multi-agent step separates, in the wrong direction.} The same
+dilution applies to C4 $-$ C3, and removing it changes the picture. On solve
+rate that contrast is $-1.9$ points with an interval touching zero
+(Table~\ref{tab:ladder-contrasts}); on repair rate it is $-15.3$ points with an
+interval that excludes zero, though at $p = 0.051$ it does not clear Holm
+correction. Delegating the diagnosis to an isolated analyser is not merely
+failing to help. On the population where a diagnosis can matter at all, it is
+associated with a substantial loss against performing the same
+schema-constrained analysis in-thread.
+
+\paragraph{The deficit is present at the first diagnosis, which constrains what
+can explain it.} An obvious suspicion is that the isolated analyser suffers
+cumulatively: because its artefact is the \emph{current} attempt, it never sees
+which repairs have already failed, and its prompt is flat across iterations
+($588$, $597$, $600$ mean tokens at iterations 0, 1 and 2) where the in-thread
+diagnoser's grows ($614$, $876$, $1{,}112$). That asymmetry is real and is
+disclosed in Section~\ref{sec:threats}, but it does not account for the result.
+At the first diagnosis there is no history to lose: both conditions see the task,
+one failing program and its execution output, and the prompts are within $5\%$
+of the same length. Yet the gap is already open there --- C3 repairs $33$ tasks
+at the first iteration against C4's $23$ --- and $9$ of the $14$ task-runs that
+C3 solves and C4 does not are solved by C3 on that first attempt. Whatever
+disadvantages the isolated analyser is present before any accumulation can occur.
+
+Two further explanations were tested across the whole run and rejected. The
+isolated analyser does not repeat itself verbatim (no diagnosis is reproduced
+word for word in either condition), and it does not cycle through previously
+rejected programs any more than the others do ($22.0\%$ of its multi-iteration
+tasks revisit an earlier program, against $18.8\%$ for C3 and $31.4\%$ for C1).
+It is not fixated, it is not looping, and it is not being starved of history at
+the point where the difference arises. What remains is the manipulation itself:
+a diagnosis produced from the artefact alone, by a reviewer persona, is worse
+than the same schema applied in the writer's own thread ---
+Appendix~\ref{sec:app-shared-episode} shows one such first diagnosis in which
+the in-thread analysis states the rule from the specification and the isolated
+one describes the symptom in the failing example. Why that should be so is not
+settled by this data.
+
+\paragraph{Standing of this result.} It is one cell, one model, one benchmark,
+and its central contrast does not survive correction. It is reported because it
+delivers a pre-specified metric that the main design could not support, and
+because it agrees with the main result everywhere the two overlap. It does not
+displace Table~\ref{tab:solve-rates}; it explains why one contrast looks smaller
+there than it is.
+
 \section{Manipulation and instrument checks}
 \label{sec:res-checks}
 

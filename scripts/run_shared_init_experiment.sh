@@ -13,8 +13,13 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export PYTHONPATH=src
 
-: "${RL_MODEL:?set RL_MODEL, RL_BASE_URL and RL_API_KEY first}"
-echo "model = $RL_MODEL"
+# same provider configuration as scripts/main_run.sh, so the supplementary
+# runs are comparable to the main HumanEval+ 70B cell
+set -a; source .env; set +a
+export RL_MODEL=llama-3.3-70b-versatile
+
+: "${RL_API_KEY:?RL_API_KEY missing from .env}"
+echo ">>> model: $RL_MODEL"
 
 for s in 1 2 3; do
   echo "=== shared initial candidates, repetition $s ==="
