@@ -38,7 +38,7 @@ contradict the HumanEval+ results, never as independent evidence of an effect.
 \section{Overview}
 \label{sec:res-overview}
 
-\begin{table}[htbp]
+\begin{table}[!ht]
   \centering
   \caption{Final solve rate by condition, mean over three repetitions.
     HumanEval+ is plus-scored. The best condition in each row is in bold.}
@@ -49,7 +49,7 @@ contradict the HumanEval+ results, never as independent evidence of an effect.
     Benchmark & Model & C0 & C1 & C2 & C3 & C4 \\
     \midrule
     \multirow{2}{*}{HumanEval+}
-      & 70B & 0.829 & 0.870 & 0.870 & \textbf{0.8765} & 0.858 \\
+      & 70B & 0.829 & 0.870 & 0.870 & \textbf{0.877} & 0.858 \\
       & 8B  & \textbf{0.720} & 0.700 & 0.710 & 0.673 & 0.681 \\
     \midrule
     \multirow{2}{*}{LiveCodeBench}
@@ -89,7 +89,7 @@ the shared component of task difficulty that dominates the raw variance.
 The first rung of the ladder asks whether showing the model what went wrong is
 worth more than spending the same budget on independent samples.
 
-\begin{table}[htbp]
+\begin{table}[!ht]
   \centering
   \caption{C1 $-$ C0: the value of execution feedback over cost-matched
     resampling. C0 and C1 are call-matched by construction (3.33 and 3.28 mean
@@ -110,11 +110,13 @@ worth more than spending the same budget on independent samples.
 \end{table}
 
 For the 70B model on HumanEval+, execution feedback is worth $4.1$ percentage
-points over resampling at matched call cost. It is the only adjacent contrast
-in the study that survives correction for multiple comparisons
-(Holm-corrected $p = 0.008$). Together with the cumulative contrast
-C3 $-$ C0 (Holm $p = 0.004$), which contains it, these are the only two
-significant results once correction is applied.
+points over resampling at matched call cost, and it is the study's
+best-supported contrast: the bootstrap interval excludes zero and McNemar's
+test survives Holm correction at $p = 0.008$, as does the cumulative contrast
+C3 $-$ C0 that contains it ($p = 0.004$). No other contrast in the study clears
+that threshold. LiveCodeBench agrees in sign and magnitude ($+3.2$pp) without
+reaching significance, which is the expected behaviour of a corroborating but
+underpowered replication.
 
 \paragraph{The two tests disagree after correction, and the reason is the unit
 of analysis.} McNemar's test above is computed over all $486$ task-repetition
@@ -130,12 +132,8 @@ clustering correctly, because it resamples \emph{tasks} rather than runs:
 $[+1.0, +7.4]$ percentage points, excluding zero. The effect is therefore
 supported by both procedures that respect the clustering; what depends on the
 choice of test is only whether it clears a corrected significance threshold.
-The claim made here is accordingly the weaker one, that C1 $-$ C0 is the
-study's best-supported contrast, and not that it is the only one that could
-survive any correction procedure.
-LiveCodeBench agrees in sign and magnitude ($+3.2$pp) without reaching
-significance, which is the expected behaviour of a corroborating but
-underpowered replication.
+The claim made here is accordingly that C1 $-$ C0 is the study's best-supported
+contrast, not that it would survive any correction procedure whatever.
 
 For the 8B model the point estimate is \emph{negative} on both benchmarks. In
 neither case does the interval exclude zero, so the correct statement is that
@@ -158,7 +156,7 @@ effects of that size, rather than failing to resolve one.
 The remaining rungs each add one component of diagnostic machinery on top of
 feedback. Table~\ref{tab:ladder-contrasts} reports every adjacent contrast.
 
-\begin{table}[htbp]
+\begin{table}[!ht]
   \centering
   \caption{Adjacent contrasts along the ladder, with uncorrected $p$-values.
     None survives Holm correction within its cell; the LiveCodeBench rows are
@@ -239,7 +237,7 @@ The comparisons above are made at equal or favourable call budgets for the
 diagnosis conditions, and on that basis diagnosis is merely useless. Priced
 properly, it is expensive.
 
-\begin{table}[htbp]
+\begin{table}[!ht]
   \centering
   \caption{Tokens consumed per problem actually solved (thousands). Lower is
     better; the cheapest condition in each row is in bold. The final column
@@ -316,7 +314,7 @@ under the 70B model minus the same contrast measured under the 8B model, with
 the interval bootstrapped over tasks independently within each stratum, since
 the two strata share no task set.
 
-\begin{table}[htbp]
+\begin{table}[!ht]
   \centering
   \caption{Capability interaction. Each row gives a contrast against the
     resampling control measured separately under each model, and the difference
@@ -362,7 +360,7 @@ that merely inherits the benefit of feedback will show an interaction whether or
 not its own contribution depends on capability. Re-baselining on C1 --- which
 already has feedback --- isolates the diagnosis component.
 
-\begin{table}[htbp]
+\begin{table}[!ht]
   \centering
   \caption{Capability interaction with feedback already present. Each contrast
     is measured against C1 rather than C0, so it reflects only what the
@@ -482,7 +480,7 @@ two can therefore be compared directly. This is a pre-specified mechanism
 measure (Section~\ref{sec:analysis}) and it is the only field of the schema that
 can be checked mechanically.
 
-\begin{table}[htbp]
+\begin{table}[!ht]
   \centering
   \caption{Agreement between the model-asserted \texttt{ERROR\_CLASS} (C3 and C4
     pooled) and the executor's classification of the same failure, on
@@ -507,7 +505,7 @@ $0.929$ and $0.878$: an information gain of $+0.4$ and $-0.6$ percentage points
 respectively. On this field, the diagnosis step recovers essentially nothing the
 class prior does not already supply.
 
-\begin{table}[htbp]
+\begin{table}[!ht]
   \centering
   \caption{Repair rate split by whether the first diagnosis agreed with the
     executor's classification. If the diagnosis were driving the repair, the
@@ -570,11 +568,17 @@ not been shown to compile.
 \section{Summary of findings}
 \label{sec:res-summary}
 
+The findings below map onto the three confirmed research questions. F1 to F4
+report the effect of each increment of feedback structure (RQ1); F5 answers the
+cost-matched question (RQ2); F6 and F7 give the capability boundary and the
+mechanism behind the nulls (RQ3 and RQ1). Chapter~\ref{ch:discussion} takes them
+up in that order.
+
 \begin{description}
   \item[F1.] Execution feedback beats cost-matched resampling for the capable
     model ($+4.1$pp on HumanEval+, Holm-corrected $p = 0.008$; $+3.2$pp in the
     same direction on LiveCodeBench), and does not for the weaker one. This is
-    the only adjacent contrast in the study to survive correction.
+    the study's best-supported contrast (Section~\ref{sec:res-feedback}).
 
   \item[F2.] Adding a diagnosis step on top of feedback changes nothing.
     C2 $-$ C1 is exactly zero on both benchmarks for the 70B model.

@@ -1,7 +1,8 @@
 % !TEX root = main.tex
 %
-% NOTE: the 40-page limit excludes references but NOT appendices, so material
-% moved here still costs pages. Keep this short.
+% NOTE: whether appendices count towards the 40-page limit is UNCONFIRMED.
+% References are excluded; the appendix position is to be checked with the
+% supervisor. Keep this short until it is.
 
 \chapter{Supplementary material}
 \label{ch:appendix}
@@ -182,6 +183,30 @@ and attributed the fault to the handling of leading zeros. The nested loop
 responsible is identical in all four programs. By the final attempt the repairs
 had introduced a second defect: \texttt{countSubstrings('5701283')} returns $19$
 against an expected $18$, an example the first attempt had passed.
+
+\section{Recorded data schema}
+\label{sec:app-schema}
+
+Section~\ref{sec:recording} states the recording policy; this is what it
+produces. Each task-run is one JSON object carrying its own grouping keys ---
+task, condition, model, benchmark, repetition index, run name, and the full run
+configuration including the time budget in force --- together with the outcome
+and two raw per-event lists.
+
+\begin{itemize}
+  \item \textbf{Per attempt}: the complete program text, the executor's error
+    class, the feedback shown to the model, its \texttt{feedback\_source}, any
+    diagnosis produced, and execution latency.
+  \item \textbf{Per model call}: the iteration, the \texttt{role} (Coder or
+    diagnoser), the \texttt{step} (generate, sample, repair or diagnose),
+    prompt and completion tokens, and latency.
+\end{itemize}
+
+An automated contract test enforces these properties, asserting among other
+things that C4's diagnoser cost is non-zero, that C1's is exactly zero, and that
+the per-call token sums reconcile with the task-level totals. A schema that
+nothing checks is a schema that drifts, and drift discovered after a multi-hour
+run costs the run.
 
 \section{Repair rate by initial error class}
 \label{sec:app-errorclass}
