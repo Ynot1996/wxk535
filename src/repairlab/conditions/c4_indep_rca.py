@@ -49,7 +49,7 @@ FIX_TURN_TEMPLATE = ("An independent reviewer analysed your last failed "
                      "a fenced Python code block.")
 
 
-def build(llm: BaseLLM):
+def build(llm: BaseLLM, shared=None):
     pending = {"diagnosis": ""}
 
     def analyze(state: TaskState) -> dict:
@@ -78,7 +78,7 @@ def build(llm: BaseLLM):
         return d
 
     g = StateGraph(TaskState)
-    g.add_node("generate", make_generate(llm))
+    g.add_node("generate", make_generate(llm, shared))
     g.add_node("execute", make_execute(diagnosis_getter=take_diagnosis))
     g.add_node("analyze", analyze)
     g.add_node("repair", repair)

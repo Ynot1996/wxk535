@@ -18,13 +18,19 @@ from langgraph.graph import END, StateGraph
 
 from ..llm import BaseLLM, extract_code
 from ..state import TaskState
-from .common import CODER_SYSTEM, account, make_execute
+from .common import CODER_SYSTEM, _Replayed, account, make_execute
 
 
-def build(llm: BaseLLM):
+def build(llm: BaseLLM, shared=None):
     def sample(state: TaskState) -> dict:
-        resp = llm.chat(CODER_SYSTEM, state["prompt"],
-                        temperature=state["temperature"])
+        rec = (shared or {}).get(state["task_id"]) if state["iteration"] == 0 else None
+        if rec is not None:
+            # only the FIRST draw is shared; the remaining k-1 stay independent,
+            # so C0 is still best-of-k and only its starting point is common
+            resp = _Replayed(rec)
+        else:
+            resp = llm.chat(CODER_SYSTEM, state["prompt"],
+                            temperature=state["temperature"])
         out = {"current_code": extract_code(resp.text),
                "iteration": state["iteration"] + 1}
         out.update(account(state, resp, "coder", "sample"))

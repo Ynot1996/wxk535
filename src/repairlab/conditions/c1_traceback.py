@@ -20,7 +20,7 @@ FIX_TURN = ("Your last implementation failed with the execution output above. "
             "code block.")
 
 
-def build(llm: BaseLLM):
+def build(llm: BaseLLM, shared=None):
     def repair(state: TaskState) -> dict:
         msgs = coder_history(state) + [{"role": "user", "content": FIX_TURN}]
         resp = llm.chat_messages(CODER_SYSTEM, msgs,
@@ -30,7 +30,7 @@ def build(llm: BaseLLM):
                 **account(state, resp, "coder", "repair")}
 
     g = StateGraph(TaskState)
-    g.add_node("generate", make_generate(llm))
+    g.add_node("generate", make_generate(llm, shared))
     g.add_node("execute", make_execute())
     g.add_node("repair", repair)
     g.set_entry_point("generate")

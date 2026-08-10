@@ -98,9 +98,15 @@ def run(condition: str, n: int, max_iterations: int = 3, k: int = 4,
         mock_responses: Optional[List[str]] = None,
         run_name: Optional[str] = None,
         benchmark: str = "humaneval",
-        rep: Optional[int] = None) -> dict:
+        rep: Optional[int] = None,
+        shared_init: Optional[str] = None) -> dict:
     llm = make_llm(mock_responses)
-    graph = CONDITIONS[condition](llm)
+    shared = None
+    if shared_init:
+        shared = json.loads(pathlib.Path(shared_init).read_text())
+        print(f"[shared-init] replaying {len(shared)} initial candidates "
+              f"from {shared_init}")
+    graph = CONDITIONS[condition](llm, shared)
     problems = BENCHMARKS[benchmark](n=n, offset=offset)
 
     run_name = run_name or f"{condition}_{time.strftime('%Y%m%d_%H%M%S')}"
@@ -120,6 +126,7 @@ def run(condition: str, n: int, max_iterations: int = 3, k: int = 4,
               "run_name": run_name,
               "rep": rep if rep is not None else parse_rep(run_name),
               "timeout_s": TIMEOUT_S,
+              "shared_init": shared_init,
               "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S")}
     config_path = RESULTS_DIR / f"{run_name}.config.json"
     if not config_path.exists():
@@ -204,13 +211,16 @@ def main():
     ap.add_argument("--temperature", type=float, default=0.6)
     ap.add_argument("--run-name", default=None)
     ap.add_argument("--benchmark", choices=BENCHMARKS, default="humaneval")
+    ap.add_argument("--shared-init", default=None,
+                    help="JSON file of pre-generated initial candidates, "
+                         "replayed as every condition's first attempt")
     ap.add_argument("--rep", type=int, default=None,
                     help="repetition index; inferred from --run-name (_sN_) "
                          "when omitted")
     a = ap.parse_args()
     run(a.condition, a.n, a.max_iterations, a.k, a.temperature,
         offset=a.offset, run_name=a.run_name, benchmark=a.benchmark,
-        rep=a.rep)
+        rep=a.rep, shared_init=a.shared_init)
 
 
 if __name__ == "__main__":

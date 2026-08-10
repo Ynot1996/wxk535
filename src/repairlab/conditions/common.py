@@ -48,9 +48,38 @@ def coder_history(state: TaskState) -> List[Dict[str, str]]:
     return msgs
 
 
-def make_generate(llm: BaseLLM):
-    """Initial generation node — identical for every condition."""
+class _Replayed:
+    """Stands in for an LLMResponse when an initial candidate is replayed.
+
+    Carries the token counts and latency of the generation that actually
+    happened, so a replayed condition is charged exactly what it would have
+    been charged had it generated the candidate itself. Cost comparisons are
+    therefore unaffected by the sharing.
+    """
+
+    def __init__(self, rec: Dict) -> None:
+        self.text = rec["text"]
+        self.prompt_tokens = rec["prompt_tokens"]
+        self.completion_tokens = rec["completion_tokens"]
+        self.latency_s = rec["latency_s"]
+
+
+def make_generate(llm: BaseLLM, shared: Dict[str, Dict] | None = None):
+    """Initial generation node — identical for every condition.
+
+    With `shared`, the first candidate for a task is replayed from a
+    pre-generated record instead of being sampled. This is off by default and
+    does not touch the frozen ladder: it exists so that repair rate
+    P(final pass | initial attempt failed) can be a controlled contrast, which
+    requires the population entering a repair episode to be common to every
+    condition. See the supplementary analysis in the report.
+    """
     def generate(state: TaskState) -> dict:
+        rec = (shared or {}).get(state["task_id"])
+        if rec is not None:
+            resp = _Replayed(rec)
+            return {"current_code": extract_code(resp.text),
+                    **account(state, resp, "coder", "generate")}
         resp = llm.chat_messages(CODER_SYSTEM,
                                  [{"role": "user", "content": state["prompt"]}],
                                  temperature=state["temperature"])
