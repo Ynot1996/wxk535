@@ -12,10 +12,9 @@
 \section{Conclusion}
 
 This dissertation asked when root-cause analysis pays off in an LLM code-repair
-loop. It answered the question by decomposing the loop into a ladder in which each
-rung adds one component of diagnostic machinery, and running five of its six
-specified rungs across two models and two benchmarks at controlled cost ---
-6,810 task-runs in total.
+loop. It answered it by breaking the loop into a ladder. Each rung adds one component
+of diagnostic machinery. Five of the six specified rungs were run across two
+models and two benchmarks at controlled cost: 6,810 task-runs.
 
 Within the design studied, the answer is that it did not pay off. Execution
 feedback itself is worth having for a capable model, and worth $4.1$ percentage
@@ -38,11 +37,11 @@ Two mechanisms explain the result rather than merely restating it. On the harder
 benchmark, the dominant failure mode for the capable model was excessive running
 time, and the feedback channel had no vocabulary for it: in $71\%$ of those cases
 the model was told only that further tests had failed. A diagnoser cannot
-recover a cause that is absent from its input. And on the measure that can be
-checked mechanically, the structured diagnoses carried essentially no
-information beyond the base rate of failure classes --- an information gain of
-$+0.4$ and $-0.6$ percentage points for the two models --- while repair success
-was uncorrelated with whether the diagnosis was correct. The diagnoses were not
+recover a cause that is absent from its input. And on the one part of a diagnosis a machine can check, the structured
+diagnoses carried almost no information beyond simply naming the commonest
+failure class: an information gain of $+0.4$ and $-0.6$ percentage points for
+the two models. Whether a diagnosis was correct had no bearing on whether the
+repair worked. The diagnoses were not
 wrong. They were vacuous.
 
 The practical statement is conditional rather than flat. The value of a
@@ -52,12 +51,11 @@ Root-cause analysis should be expected to pay off where the failure is visible
 and the diagnoser is capable. Neither condition should be assumed because the
 machinery is available.
 
-A methodological finding accompanies the empirical one. A defect in the
-LiveCodeBench scoring harness fixed the outcome of a quarter of the tasks
-regardless of what any model produced, and because the outcome was determined by
-the instrument rather than sampled, it also manufactured the appearance of low
-run-to-run variance --- the statistic one would otherwise read as evidence of a
-stable measurement. It was caught by an anomaly in the observed pass rates
+A methodological finding accompanies the empirical one. A defect in the LiveCodeBench scoring harness fixed the outcome of a quarter of
+its tasks, whatever any model produced. Because the instrument decided those
+outcomes rather than sampling them, they were identical across repetitions --- so
+the defect also faked low run-to-run variance, which is the statistic one would
+otherwise read as evidence that the measurement was stable. It was caught by an anomaly in the observed pass rates
 rather than by any test, and the validation procedure developed in response is
 reported in Section~\ref{sec:instrument}. The general lesson is that in an
 experiment of this kind the measuring instrument is itself an experimental
@@ -76,10 +74,10 @@ one.
 \paragraph{Share the initial candidate across conditions.} The metrics
 specification treats repair rate --- the probability of a final pass given that
 the first attempt failed --- as a measure isolating repair ability from
-generation ability. That reading requires the first attempt to be common to
-every condition, and it is not: no provider seed was available, so each
-condition samples its own initial candidate and the population entering a repair
-episode differs between them (Section~\ref{sec:outcomes}). The fix is a design
+generation ability. That reading needs the first attempt to be the same in every condition. It is
+not. No provider seed was available, so each condition draws its own initial
+candidate, and the tasks that enter a repair episode differ between them
+(Section~\ref{sec:outcomes}). The fix is a design
 change rather than a parameter: generate one candidate per task and inject it as
 the first attempt of every condition, with C0 resampling from there. That makes
 repair rate a controlled contrast and costs one additional generation per task,
@@ -91,11 +89,10 @@ models establish a direction, not a threshold. A ladder run across four or five
 models spanning a wider capability range would give the routing rule of
 Section~\ref{sec:disc-design} an actual boundary.
 
-\paragraph{Diagnosis as a selector rather than a repairer.} The proposal in
-Section~\ref{sec:disc-design} --- draw $k$ independent samples and have the
-analyser rank them, rather than have it steer a repair --- follows from
-combining the finding that resampling is cost-effective with the finding that
-diagnosis does not improve repair. It is untested and is the most interesting
+\paragraph{Diagnosis as a selector rather than a repairer.} Section~\ref{sec:disc-design} proposes drawing $k$ independent samples and
+having the analyser rank them, instead of having it steer a repair. That follows
+from two findings together: resampling is cost-effective, and diagnosis does not
+improve repair. It is untested and is the most interesting
 hypothesis these results generate.
 
 \paragraph{Separate independence from amnesia.} C4's analyser is isolated from
@@ -104,14 +101,14 @@ record of previous failed attempts, which is not. A human reviewer has the bug
 report; the multi-agent systems this condition models generally maintain shared
 state a reviewer may read. A variant giving the analyser the full failure
 history while still withholding the Coder's conversation would separate the two,
-would separate the two. Section~\ref{sec:res-shared} finds that the accumulated
-history is not what drives the deficit --- it is already present at the first
-diagnosis --- so the variant is worth running to close the definition rather
-than because it is expected to reverse the result. It is cheaper than C5.
+would separate the two. Section~\ref{sec:res-shared} finds that the lost history is not what drives the
+deficit, which is already present at the first diagnosis. The variant is
+therefore worth running to make the label accurate, not because it is expected
+to reverse anything. It is cheaper than C5.
 
-\paragraph{Run C5.} The specified sixth condition --- C4 with a different base
-model as the Analyzer --- separates framing from genuine independence, and its
-absence is the main thing standing between the C4 null and a clean conclusion
+\paragraph{Run C5.} The sixth condition was specified as C4 with a different base model as the
+Analyzer. It separates a change of framing from genuine independence, and its
+absence is the main thing standing between the C4 result and a clean conclusion
 about the multi-agent step (Section~\ref{sec:threats}). It is also the cheapest
 outstanding experiment: the substrate already supports a second provider and
 only the condition definition would change.
@@ -123,7 +120,6 @@ SWE-bench~\cite{jimenez_swe-bench_2024} are where diagnosis has its strongest
 a-priori case, and where this study's negative result should least be assumed to
 transfer.
 
-\paragraph{The adaptive controller.} With the design space now partially mapped,
-the run-time strategy selector originally proposed as RQ4 becomes a well-posed
-problem: the variable to switch on, the direction of the switch and the
-objective to optimise are all supplied by the results reported here.
+\paragraph{The adaptive controller.} The run-time strategy selector originally proposed as RQ4 is now a well-posed
+problem. The results here supply all three of its parts: the variable to switch
+on, the direction of the switch, and the objective to optimise.

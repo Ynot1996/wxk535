@@ -18,7 +18,7 @@
 ]
 
 % ---- shared core (left column) ---------------------------------------
-\node[ttl] (t1) at (0,10mm) {shared by every condition};
+\node[ttl] (t1) at (0,14mm) {shared by every condition};
 
 \node[shared] (common) at (0,0)
      {\texttt{conditions/common.py}\\[1pt]
@@ -39,7 +39,7 @@
 \draw[a] (exec) -- (bench);
 
 % ---- per-condition modules (right column) -----------------------------
-\node[ttl] (t2) at (60mm,10mm) {defined per condition};
+\node[ttl] (t2) at (60mm,14mm) {defined per condition};
 \node[cond] (c0) at (60mm,1mm)     {\texttt{c0\_best\_of\_k}};
 \node[cond, below=2mm of c0] (c1)  {\texttt{c1\_traceback}};
 \node[cond, below=2mm of c1] (c2)  {\texttt{c2\_selfdiag}};

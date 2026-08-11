@@ -109,16 +109,21 @@ and the analysis procedure in full.
     benchmark strata. Measured per problem solved, resampling was the least
     expensive strategy in every cell of the design.
 
-  \item \textbf{Practical limits on diagnosis, and a reusable
-    harness-validation procedure.} Two constraints on the value of a diagnosis
-    step are identified and evidenced: the feedback channel may not be able to
-    express the failure mode that dominates a benchmark, and the diagnoses
-    themselves may carry little information beyond the prior distribution of
-    failure classes. Separately, a defect in one benchmark's scoring harness was
-    found to determine the outcome of a substantial fraction of tasks
-    independently of model output. The validation procedure developed in
-    response, including an oracle probe verified against a deliberately
-    corrupted harness, is applicable to other studies of this kind.
+  \item \textbf{Two conditions under which diagnosis cannot help, both
+    measured.} A diagnosis can only be as good as what the feedback describes,
+    and as good as the diagnoser. Both limits are observed: on the harder
+    benchmark the dominant failure was excessive running time, which the
+    feedback channel has no way to express, and across both benchmarks the
+    diagnoses carried almost no information beyond simply naming the commonest
+    failure class. This turns a null result into a conditional rule about when
+    to expect a diagnosis step to pay.
+
+  \item \textbf{A validation procedure for the scoring harness itself.} A defect
+    in one benchmark's harness was found to fix the outcome of $42.9\%$ of its
+    tasks regardless of what any model produced. The procedure developed in
+    response --- including a probe that is itself checked against a deliberately
+    broken harness, since a check that cannot fail is not evidence --- applies to
+    any study whose conclusions rest on an automatic scorer.
 \end{enumerate}
 
 \section{Structure of this report}

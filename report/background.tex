@@ -10,14 +10,10 @@
 \chapter{Background and Related Work}
 \label{ch:background}
 
-This chapter reviews the work on which the study builds. Section~\ref{sec:bg-loop}
-introduces the repair loop and the two ways of spending computation within it.
-Sections~\ref{sec:bg-selfcorr} and~\ref{sec:bg-multiagent} review the two lines
-of work that report gains from self-correction and from multi-agent diagnosis.
-Section~\ref{sec:bg-sceptical} reviews the methodological criticisms directed at
-that evidence, and Section~\ref{sec:bg-validity} the concerns raised about the
-benchmarks used to produce it. Section~\ref{sec:bg-gap} states the resulting
-gap.
+This chapter reviews the work the study builds on: the repair loop and the two
+ways of spending computation inside it, the evidence that self-correction and
+multi-agent diagnosis help, the criticisms of that evidence, and the gap that
+remains.
 
 \section{Code generation and the repair loop}
 \label{sec:bg-loop}
@@ -62,10 +58,9 @@ multi-agent debate, in which several model instances critique one another.
 
 The shared premise is that articulating what went wrong improves what follows.
 The strength of these results is that they are obtained on standard benchmarks
-with clearly reported protocols. Their principal limitation, from the
-perspective of the present study, is that the additional inference they consume
-is generally not accounted for: a method that issues several model calls is
-compared against a pipeline that issues one.
+with clearly reported protocols. Their limitation, for present purposes, is that the extra inference they consume
+is usually not accounted for. A method issuing several model calls is compared
+against a pipeline issuing one.
 
 \section{Multi-agent decomposition and root-cause analysis}
 \label{sec:bg-multiagent}
@@ -111,19 +106,17 @@ frequently depend on an oracle signal indicating when to stop, which is not
 available in deployment.
 
 Olausson et al.~\cite{olausson_is_2024} make the cost argument for code
-specifically. They report that self-repair yields modest gains at best, and that
-those gains largely disappear when the comparison is made at matched inference
-cost, since the tokens spent on critique and revision buy about as much when
-spent instead on additional independent samples. Their conclusion is not that
+specifically. They report modest gains at best from self-repair, and those gains largely
+disappear at matched inference cost: the tokens spent on critique and revision
+buy about as much when spent on additional independent samples instead. Their conclusion is not that
 repair never works, but that the baselines commonly used are too weak to
 establish that it does.
 
 Kamoi et al.~\cite{kamoi_when_2024} generalise this into a methodological
-critique. Surveying self-correction research, they identify recurring design
-faults: conditions that receive unequal information, feedback derived from the
-evaluation oracle itself, confounds between the intervention and incidental
-differences such as context length, and the treatment of repeated runs as
-independent samples. Their contribution amounts to a checklist of what a fair
+critique. Surveying self-correction research, they identify four recurring design faults:
+conditions given unequal information; feedback taken from the evaluation oracle
+itself; confounds between the intervention and incidental differences such as
+context length; and repeated runs treated as independent samples. Their contribution amounts to a checklist of what a fair
 comparison must control.
 
 That checklist informs the controls adopted in this study. Three are worth
@@ -134,11 +127,10 @@ and the history available to the repairing model is reconstructed identically.
 The feedback text itself necessarily differs between conditions, because each
 condition generates its own initial candidate and therefore encounters its own
 failures. The evaluation suite is kept separate from the feedback channel, so
-that no condition can benefit from information the others do not have. Finally,
-the control condition and the simplest repair condition are given \emph{the same
-call structure}, so that any difference between them is not merely a difference
-in the number of model calls; realised token cost is measured separately and
-reported. Section~\ref{sec:fairness} specifies these controls in full.
+that no condition can benefit from information the others do not have. Finally, the control condition and the simplest repair condition are given
+\emph{the same call structure}, so a difference between them is not merely a
+difference in how many calls were made. Realised token cost is measured and
+reported separately. Section~\ref{sec:fairness} specifies these controls in full.
 
 \section{Evaluation validity}
 \label{sec:bg-validity}
@@ -168,10 +160,10 @@ reason is given in Section~\ref{sec:benchmarks-swe}.
 A less frequently discussed aspect of evaluation validity becomes important in
 Chapter~\ref{ch:results}. In a repair loop, the benchmark supplies not only the
 tasks and the verdict but also the material from which feedback is constructed.
-Two benchmarks of comparable difficulty may differ considerably in how
-informative their failures are, and a method whose value depends on the content
-of feedback will then appear to differ in effectiveness for reasons unrelated to
-the method itself.
+Two benchmarks of comparable difficulty may differ sharply in how informative
+their failures are. A method whose value depends on the content of feedback will
+then appear to change in effectiveness for reasons that have nothing to do with
+the method.
 
 \section{The research gap}
 \label{sec:bg-gap}
@@ -201,9 +193,8 @@ for a capable model on short, possibly memorised tasks would not support a
 general claim about repair.
 
 The condition ladder of Chapter~\ref{ch:methodology} was constructed to satisfy
-these four requirements at once. Within the literature reviewed
-here, the contrast at the top of that ladder appears not to have been reported
-previously: schema-constrained root-cause analysis performed by an isolated
-diagnoser, compared against the same analysis performed within the writing
-model's own context, under the same call structure, with the diagnoser's
-information set as the only manipulated variable.
+these four requirements at once. Within the literature reviewed here, the contrast at the top of that ladder
+appears not to have been reported before. It compares schema-constrained
+root-cause analysis by an isolated diagnoser against the same analysis performed
+inside the writing model's own context, under the same call structure, with the
+diagnoser's information set as the only manipulated variable.

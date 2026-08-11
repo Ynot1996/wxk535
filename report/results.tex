@@ -12,13 +12,13 @@
 \label{ch:results}
 
 This chapter reports the outcome of 6,810 task-runs across the four cells of the
-design. Section~\ref{sec:res-overview} gives the descriptive picture;
-Sections~\ref{sec:res-feedback} and~\ref{sec:res-diagnosis} take the ladder one
-contrast at a time; Section~\ref{sec:res-cost} turns to cost, where the study's
-central answer lies; Section~\ref{sec:res-interaction} reports the capability
-interaction; and Section~\ref{sec:res-mechanism} examines what the feedback
-channel was actually able to tell the model, which bears on how the preceding
-results should be read.
+design. Section~\ref{sec:res-overview} gives the descriptive picture. Sections
+\ref{sec:res-feedback} and~\ref{sec:res-diagnosis} take the ladder one contrast
+at a time, and Section~\ref{sec:res-cost} turns to cost, where the study's
+central answer lies. Section~\ref{sec:res-interaction} reports the capability
+interaction. Section~\ref{sec:res-mechanism} then asks what the feedback channel
+was able to tell the model at all, which changes how everything before it should
+be read.
 
 Throughout, HumanEval+ figures are plus-scored --- the hardened suite is the
 pre-specified outcome for that stratum --- and LiveCodeBench figures are its
@@ -30,10 +30,11 @@ on per-task solve rate. Both are corrected for multiple comparisons within each
 cell by the Holm--Bonferroni procedure, and \emph{corrected} $p$-values are the
 ones quoted in the text. Section~\ref{sec:stats} explains the choice.
 
-As set out in Section~\ref{sec:analysis}, the LiveCodeBench
-condition contrasts are \emph{descriptive}: with nine discriminating tasks they
-cannot support a hypothesis test, and they are used here to corroborate or
-contradict the HumanEval+ results, never as independent evidence of an effect.
+The LiveCodeBench condition contrasts are \emph{descriptive}
+(Section~\ref{sec:analysis}). Nine of its tasks discriminate between conditions,
+which cannot support a hypothesis test. They are used to corroborate or
+contradict the HumanEval+ results, never as evidence of an effect on their
+own.
 
 \section{Overview}
 \label{sec:res-overview}
@@ -110,11 +111,10 @@ worth more than spending the same budget on independent samples.
 \end{table}
 
 For the 70B model on HumanEval+, execution feedback is worth $4.1$ percentage
-points over resampling at matched call cost, and it is the study's
-best-supported contrast: the bootstrap interval excludes zero and McNemar's
-test survives Holm correction at $p = 0.008$, as does the cumulative contrast
-C3 $-$ C0 that contains it ($p = 0.004$). No other contrast in the study clears
-that threshold. LiveCodeBench agrees in sign and magnitude ($+3.2$pp) without
+points over resampling at matched call cost. It is the study's best-supported
+contrast: the bootstrap interval excludes zero, and McNemar's test survives Holm
+correction at $p = 0.008$. So does the cumulative contrast C3 $-$ C0 that
+contains it ($p = 0.004$). No other contrast clears that threshold. LiveCodeBench agrees in sign and magnitude ($+3.2$pp) without
 reaching significance, which is the expected behaviour of a corroborating but
 underpowered replication.
 
@@ -122,11 +122,10 @@ underpowered replication.
 of analysis.} McNemar's test above is computed over all $486$ task-repetition
 pairs. The Wilcoxon signed-rank test averages the three repetitions first and
 operates on $162$ task-level values, of which only $18$ are discordant; it gives
-$p = 0.025$ uncorrected and $p = 0.124$ after Holm correction. The difference is
-not a contradiction but a difference in what each test treats as an independent
-observation, and the more conservative treatment is the defensible one, since
-repetitions of the same task are not independent --- a confound named explicitly
-in the checklist this study follows~\cite{kamoi_when_2024}. The bootstrap
+$p = 0.025$ uncorrected and $p = 0.124$ after Holm correction. This is not a contradiction. The two tests differ in what they count as an
+independent observation, and the more conservative count is the defensible one:
+repetitions of the same task are not independent, a confound named explicitly in
+the checklist this study follows~\cite{kamoi_when_2024}. The bootstrap
 interval resolves the disagreement in the same direction as McNemar while
 clustering correctly, because it resamples \emph{tasks} rather than runs:
 $[+1.0, +7.4]$ percentage points, excluding zero. The effect is therefore
@@ -189,10 +188,9 @@ feedback. Table~\ref{tab:ladder-contrasts} reports every adjacent contrast.
 \end{table}
 
 \paragraph{Adding a diagnosis turn buys nothing.} The C2 $-$ C1 contrast is the
-cleanest null in the study. On HumanEval+ with the 70B model the difference is
-exactly zero to four decimal places, with $p = 1.000$: of the paired tasks, the
-number C2 solved and C1 did not was identical to the number C1 solved and C2 did
-not. In the other three cells the point estimate lies between $+1.0$ and
+cleanest null in the study. On HumanEval+ with the 70B model it is exactly zero to four decimal places,
+$p = 1.000$: the number of tasks C2 solved and C1 did not was identical to the
+number C1 solved and C2 did not. In the other three cells the point estimate lies between $+1.0$ and
 $+2.1$ points and every interval spans zero. Asking the model to reason about
 its failure before repairing it, rather than simply repairing it, changed the
 outcome in none of the four.
@@ -217,10 +215,10 @@ that sees only the artefact, rather than to the model that wrote the code, did
 not improve repair anywhere in this design.
 
 \paragraph{The cumulative contrasts.} Comparing the top of the ladder directly
-against the control makes the pattern explicit. For the 70B model on
-HumanEval+, C3 $-$ C0 $= +4.7$pp ($[+1.4, +8.4]$, $p = 0.0006$) and
-C4 $-$ C0 $= +2.9$pp ($[+0.2, +6.0]$, $p = 0.029$): both beat resampling, but
-neither beats C1's $+4.1$pp, which is obtained without any diagnosis at all.
+against the control makes the pattern explicit. For the 70B model on HumanEval+, C3 $-$ C0 $= +4.7$pp ($[+1.4, +8.4]$,
+$p = 0.0006$) and C4 $-$ C0 $= +2.9$pp ($[+0.2, +6.0]$, $p = 0.029$). Both beat
+resampling. Neither beats C1's $+4.1$pp, which is obtained with no diagnosis at
+all.
 For the 8B model on HumanEval+, C3 $-$ C0 $= -4.7$pp, with a confidence
 interval excluding zero ($[-8.9, -0.8]$) and an uncorrected $p$ of $0.017$.
 This result does \emph{not} survive Holm correction within its family
@@ -323,11 +321,10 @@ would widen the gap, not close it.
 
 Sections~\ref{sec:res-feedback} and~\ref{sec:res-diagnosis} report each
 contrast separately for each model, and the two sets of signs differ. Observing
-that they differ is not the same as testing whether they differ. RQ3's
-pre-specified analysis is a difference-in-differences: the contrast measured
-under the 70B model minus the same contrast measured under the 8B model, with
-the interval bootstrapped over tasks independently within each stratum, since
-the two strata share no task set.
+that they differ is not the same as testing whether they differ. RQ3's pre-specified analysis is a difference-in-differences: the contrast under
+the 70B model minus the same contrast under the 8B model. The interval is
+bootstrapped over tasks within each stratum separately, since the two strata
+share no task set.
 
 \begin{table}[!ht]
   \centering
@@ -402,11 +399,10 @@ already has feedback --- isolates the diagnosis component.
 \end{table}
 
 The interaction disappears. Every one of the six intervals contains zero, and
-the point estimates are small and inconsistent in sign. The capability
-interaction reported in Table~\ref{tab:did} is therefore almost entirely an
-interaction on \emph{feedback}: the capable model is markedly better at using
-execution feedback than the weaker one, and once feedback is present, being the
-capable model confers no additional advantage in using a diagnosis.
+the point estimates are small and inconsistent in sign. The capability interaction in Table~\ref{tab:did} is therefore almost entirely
+an interaction on \emph{feedback}. The capable model is much better at using
+execution feedback. Once feedback is present, being the capable model buys no
+further advantage in using a diagnosis.
 
 This bears directly on the most natural objection to the study --- that the
 models are simply not strong enough for root-cause analysis to work, and a
@@ -422,10 +418,9 @@ the decomposition above almost all of it is the feedback component that C3
 shares with C1.
 
 For the capable model, repair of some kind is worth having on accuracy grounds,
-though never on cost grounds. For the weaker model, cost-matched resampling is
-both the most accurate and the cheapest strategy, and the more diagnostic
-apparatus is added the worse the outcome becomes --- monotonically, on
-LiveCodeBench, from $0.159$ at C0 down to $0.101$ at C4.
+though never on cost grounds. For the weaker model, cost-matched resampling is both the most accurate and the
+cheapest strategy. The more diagnostic apparatus is added, the worse the outcome
+gets --- monotonically on LiveCodeBench, from $0.159$ at C0 to $0.101$ at C4.
 
 This is not an artefact of one benchmark. The two strata differ by a factor of
 roughly three in absolute solve rate, use different task distributions, and were
@@ -435,9 +430,10 @@ holds in both.
 \section{What the feedback channel could express}
 \label{sec:res-mechanism}
 
-The results above establish that diagnosis did not pay off, but not why. This
-section reports evidence bearing on the mechanism, and it points to two
-different limits in the two models.
+The sections above show that diagnosis did not pay off. They do not say why.
+This section and the next report the evidence, and it points to a different
+limit in each model: the strong model was not told what went wrong, and the
+weak model was told but could not use it.
 
 \begin{figure}[htbp]
   \centering
@@ -459,41 +455,37 @@ C2--C4 were therefore analysing an artefact that did not contain the cause of
 failure. Whatever the quality of a root-cause analysis, it cannot recover
 information absent from its input.
 
-The consequence is measurable rather than merely plausible. Restricting
-attention to the structured conditions C3 and C4, where the diagnoser must name
-an error class, and to the $326$ failing attempts whose hidden verdict was a
-timeout, the class asserted was \texttt{logic} in $94.2\%$ of cases and a
-performance-related class in $2.8\%$. The diagnoser did not report uncertainty
-about a cause it could not see; it confidently named a different one, and the
-repair that followed acted on that. Appendix~\ref{sec:worked-episode} traces one
-such episode through all four of its attempts.
+That consequence can be measured. Of the $326$ failing attempts in C3 and C4 whose hidden verdict was a timeout,
+the diagnoser asserted \texttt{logic} in $94.2\%$ of cases and a
+performance-related class in $2.8\%$. It did not hedge about a cause it could
+not see. It named a different one with confidence, and the repair followed
+that. Appendix~\ref{sec:worked-episode}
+traces one such episode.
 
 \paragraph{For the 8B model the failures were visible, and diagnosis still did
-not help.} On the same benchmark the 8B model's failures were predominantly
-assertion failures ($67.8\%$ of attempts, against only $12.9\%$ timeouts), and
-$94.9\%$ of those received concrete feedback naming the expression, the expected
-value and the observed value. The information required to diagnose the fault was
-present. Structured diagnosis nevertheless produced the worst results in the
-study. The binding constraint here is not observability but the model's own
-diagnostic competence --- consistent with the finding that language models
-cannot reliably locate their own errors unaided~\cite{huang_large_2024}.
+not help.} On the same benchmark the 8B model failed mostly by assertion ($67.8\%$ of
+attempts against $12.9\%$ timeouts), and $94.9\%$ of those failures came with
+concrete feedback naming the expression, the expected value and the observed
+value. The information was there. Structured diagnosis still produced the worst results in the study. The limit
+here is the model's own diagnostic competence, not what it could see ---
+consistent with the finding that language models cannot reliably locate their
+own errors unaided~\cite{huang_large_2024}.
 
-\paragraph{Feedback is thinner than it appears on HumanEval+ too.} This is not
-solely a LiveCodeBench phenomenon. On HumanEval+, $29\%$ of failing attempts
-received the ``no examples available'' message, because the task's docstring
-contained no extractable worked examples. For roughly three in ten failures on
-HumanEval+, the model was told only that it had failed. Any
-comparison of diagnosis strategies is, to that extent, a comparison of what
+\paragraph{Feedback is thin on HumanEval+ too.} $29\%$ of failing attempts there
+received the ``no examples available'' message, because the docstring held no
+extractable worked examples. For three failures in ten the model was told only
+that it had failed --- so to that extent the comparison is between what
 different strategies do with an empty input.
 
 \section{How much information the diagnoses carried}
 \label{sec:res-diagnosis-quality}
 
-The structured conditions assert an \texttt{ERROR\_CLASS} as the first field of
-their schema, and the executor independently classifies the same failure. The
-two can therefore be compared directly. This is a pre-specified mechanism
-measure (Section~\ref{sec:analysis}) and it is the only field of the schema that
-can be checked mechanically.
+The strong model was not told what went wrong. The weak model was, and still did
+not benefit --- so the second limit needs its own evidence. The schema's first
+field, \texttt{ERROR\_CLASS}, is the only part of a diagnosis a machine can
+check: the executor classifies the same failure independently, so the two can be
+compared. This is a pre-specified mechanism measure
+(Section~\ref{sec:analysis}).
 
 \begin{table}[!ht]
   \centering
@@ -539,11 +531,10 @@ class prior does not already supply.
   \end{tabular}
 \end{table}
 
-A second and independent check points the same way. Whether the diagnosis agreed
-with the executor made no difference to whether the repair succeeded: the
-difference is within $\pm 0.005$ for the 70B model, and for the 8B model the two
-conditions disagree in sign, which is the behaviour of uncorrelated quantities
-at these sample sizes. Note that the two groups are not paired --- agreement is
+A second and independent check points the same way. Whether the diagnosis agreed with the executor made no difference to whether the
+repair succeeded. The gap is within $\pm 0.005$ for the 70B model, and for the
+8B model the two conditions disagree in sign --- the behaviour of uncorrelated
+quantities at these sample sizes. Note that the two groups are not paired --- agreement is
 a property of the episode, not a treatment assigned to it --- so these are
 reported as rates rather than as a test.
 
@@ -616,32 +607,30 @@ associated with a substantial loss against performing the same
 schema-constrained analysis in-thread.
 
 \paragraph{The deficit is present at the first diagnosis, which constrains what
-can explain it.} An obvious suspicion is that the isolated analyser suffers
-cumulatively: because its artefact is the \emph{current} attempt, it never sees
-which repairs have already failed, and its prompt is flat across iterations
-($588$, $597$, $600$ mean tokens at iterations 0, 1 and 2) where the in-thread
-diagnoser's grows ($614$, $876$, $1{,}112$). That asymmetry is real and is
+can explain it.} One suspicion is that the isolated analyser suffers cumulatively. Its artefact
+is the \emph{current} attempt, so it never sees which repairs have already
+failed, and its prompt stays flat across iterations: $588$, $597$, $600$ mean
+tokens at iterations 0, 1 and 2, where the in-thread diagnoser's grows to $614$,
+$876$, $1{,}112$. That asymmetry is real and is
 disclosed in Section~\ref{sec:threats}, but it does not account for the result.
 At the first diagnosis there is no history to lose: both conditions see the task,
 one failing program and its execution output, and the prompts are within $5\%$
-of the same length. Yet the gap is already open there --- C3 repairs $33$ tasks
-at the first iteration against C4's $23$ --- and $9$ of the $14$ task-runs that
-C3 solves and C4 does not are solved by C3 on that first attempt. Whatever
+of the same length. Yet the gap is already open there. C3 repairs $33$ tasks at the first iteration
+against C4's $23$, and $9$ of the $14$ task-runs C3 solves and C4 does not are
+solved by C3 on that first attempt. Whatever
 disadvantages the isolated analyser is present before any accumulation can occur.
 
-Two further explanations were tested across the whole run and rejected. The
-isolated analyser does not repeat itself verbatim (no diagnosis is reproduced
-word for word in either condition), and it does not cycle through previously
-rejected programs any more than the others do ($22.0\%$ of its multi-iteration
-tasks revisit an earlier program, against $18.8\%$ for C3 and $31.4\%$ for C1).
-It is not fixated, it is not looping, and it is not being starved of history at
-the point where the difference arises. What remains is the manipulation itself:
-a diagnosis produced from the artefact alone, by a reviewer persona, is worse
-than the same schema applied in the writer's own thread ---
-Appendix~\ref{sec:app-shared-episode} shows one such first diagnosis in which
-the in-thread analysis states the rule from the specification and the isolated
-one describes the symptom in the failing example. Why that should be so is not
-settled by this data.
+Two further explanations were tested across the whole run and rejected. The isolated analyser does not repeat itself verbatim: no diagnosis is
+reproduced word for word in either condition. Nor does it cycle through
+previously rejected programs more than the others do, at $22.0\%$ of its
+multi-iteration tasks against $18.8\%$ for C3 and $31.4\%$ for C1. It is not
+fixated, not looping, and not starved of history where the difference
+arises. What remains is the manipulation itself. A diagnosis produced from the artefact
+alone, by a reviewer persona, is worse than the same schema applied in the
+writer's own thread. Appendix~\ref{sec:app-shared-episode} shows one such first
+diagnosis: the in-thread analysis states the rule from the specification, and
+the isolated one describes the symptom in the failing example. Why that should
+be so is not settled by this data.
 
 \paragraph{Standing of this result.} It is one cell, one model, one benchmark,
 and its central contrast does not survive correction. It is reported because it
@@ -685,10 +674,10 @@ not been shown to compile.
 
 \paragraph{Where the gains are concentrated by error class.} RQ1 asks this
 directly, and the answer is that they are not concentrated anywhere the design
-can resolve. Stratifying repair rate by the executor's classification of the
-first failure leaves cells too small to compare: assertion failures account for
-the large majority of first failures in every condition, and the remaining
-classes carry between one and five observations per condition per cell.
+can resolve. Stratifying repair rate by the executor's classification of the first failure
+leaves cells too small to compare. Assertion failures account for most first
+failures in every condition, and the remaining classes carry one to five
+observations per condition per cell.
 Appendix~\ref{sec:app-errorclass} gives the counts. The stratification is
 reported as specified and is uninformative for a reason that is a property of
 the benchmarks --- their failures are overwhelmingly of one kind --- rather than
