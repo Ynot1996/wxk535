@@ -10,42 +10,32 @@
 \chapter{Background and Related Work}
 \label{ch:background}
 
-This chapter reviews the work the study builds on: the repair loop and the two
-ways of spending computation inside it, the evidence that self-correction and
-multi-agent diagnosis help, the criticisms of that evidence, and the gap that
-remains.
+This chapter reviews repair loops, self-correction and multi-agent diagnosis,
+then uses methodological critiques of that work to define the research gap.
 
 \section{Code generation and the repair loop}
 \label{sec:bg-loop}
 
-Program synthesis from natural-language specifications became practical with
-large language models trained on code. The HumanEval benchmark was released with
-Codex, the code model it was built to evaluate~\cite{chen_evaluating_2021}, and
-MBPP followed with a similar format~\cite{austin_program_2021}. Both consist of
-short function-writing problems, and both score a single sampled program against
-a small test suite.
+Code-trained LLMs made program synthesis from natural-language specifications
+practical. HumanEval was released with Codex~\cite{chen_evaluating_2021}, and
+MBPP followed in a similar format~\cite{austin_program_2021}. Both contain short
+function-writing tasks scored by tests.
 
-Single-shot generation provides the model with no signal about whether its
-output is correct. The standard remedy is to close the loop: a candidate program
-is executed, and if it fails, the failure is fed back and a revised candidate
-requested. This generate--execute--repair cycle underlies the systems reviewed
-below, and it is the pipeline held fixed in the present study while one step
-within it is varied.
+Single-shot generation gives the model no signal about correctness. A repair
+loop executes the candidate, returns feedback on failure and requests a
+revision. This study holds that generate--execute--repair pipeline fixed while
+varying the feedback step.
 
-Two families of technique operate inside the loop, and they consume computation
-in different ways. \emph{Resampling} draws several independent candidates and
-keeps one that passes; AlphaCodium's flow-engineering
-approach~\cite{ridnik_code_2024} and the common practice of reporting pass@$k$
-both rest on the observation that a model failing on one draw often succeeds on
-another. \emph{Repair} instead uses the observed failure to inform the next
-attempt. The distinction is central to what follows, because the two are
-alternative uses of the same computational budget.
+The loop can spend computation in two ways. \emph{Resampling} draws independent
+candidates and keeps one that passes, as in AlphaCodium's flow engineering
+~\cite{ridnik_code_2024} and pass@$k$. \emph{Repair} uses an observed failure to
+guide the next attempt. They are alternative uses of the same budget.
 
 \section{Self-correction and refinement}
 \label{sec:bg-selfcorr}
 
-A substantial body of work reports that language models improve their own
-outputs when prompted to critique them.
+A substantial literature reports that language models improve their outputs
+when prompted to critique them.
 Self-Refine~\cite{madaan_self-refine_2023} has a model generate, criticise and
 revise iteratively without any external signal.
 Reflexion~\cite{shinn_reflexion_2023} adds verbal reinforcement, maintaining a
@@ -56,17 +46,14 @@ Self-Edit~\cite{zhang_self-edit_2023} uses execution results to guide
 post-generation editing. Du et al.~\cite{du_improving_2023} report gains from
 multi-agent debate, in which several model instances critique one another.
 
-The shared premise is that articulating what went wrong improves what follows.
-The strength of these results is that they are obtained on standard benchmarks
-with clearly reported protocols. Their limitation, for present purposes, is that the extra inference they consume
-is usually not accounted for. A method issuing several model calls is compared
-against a pipeline issuing one.
+These methods assume that articulating a failure improves the next attempt.
+Their results use standard benchmarks and documented protocols, but often do
+not account for the extra inference: several model calls are compared with one.
 
 \section{Multi-agent decomposition and root-cause analysis}
 \label{sec:bg-multiagent}
 
-A second strand distributes the work across specialised roles rather than asking
-a single model to perform every step. General frameworks such as
+A second strand distributes work across specialised roles. Frameworks such as
 MetaGPT~\cite{hong_metagpt_2024}, ChatDev~\cite{qian_chatdev_2024} and
 AutoGen~\cite{wu_autogen_2023} assign software-engineering personas to separate
 model instances. In the repair setting, AgentCoder~\cite{huang_agentcoder_2024}
@@ -74,7 +61,7 @@ separates a programmer agent from a test designer and a test executor, and
 MapCoder~\cite{islam_mapcoder_2024} organises retrieval, planning, coding and
 debugging as distinct agents.
 
-Most directly relevant is the recent turn towards explicit root-cause analysis.
+Recent systems add explicit root-cause analysis.
 TraceCoder~\cite{huang_tracecoder_2026} augments repair with reasoning over
 execution traces in order to locate the underlying fault rather than the
 symptom. Ashrafi et al.~\cite{ashrafi_enhancing_2025} report improvements from
@@ -83,14 +70,11 @@ self-reflective quality checks between agents. These systems report gains over
 simpler pipelines, and the reported gains are consistent across several
 benchmarks.
 
-Two features of this evidence limit what can be inferred from it. First, each
-system is evaluated as a whole. Demonstrating that a system outperforms a
-simpler pipeline does not identify which of its components is responsible, nor
-whether the same computation spent differently would have achieved as much.
-Second, the notion of an ``agent'' in this literature is generally taken to mean
-a distinct role with a distinct input view. That definition is usable, but it
-bundles several changes together, and the studies are not designed to separate
-them.
+Two limitations matter here. First, whole-system evaluation cannot identify
+which component caused a gain or whether another use of the same computation
+would match it. Second, an ``agent'' usually combines a distinct role with a
+distinct input view. This bundles several changes that existing studies do not
+separate.
 
 \section{Methodological criticism}
 \label{sec:bg-sceptical}
@@ -98,45 +82,34 @@ them.
 A smaller literature questions whether the reported gains survive tighter
 controls.
 
-Huang et al.~\cite{huang_large_2024} provide evidence that large language models
-cannot reliably correct their own reasoning without external feedback. Where the
-model has no way to tell whether an answer is wrong, self-correction degrades
-performance about as often as it improves it. They argue that reported gains
-frequently depend on an oracle signal indicating when to stop, which is not
-available in deployment.
+Huang et al.~\cite{huang_large_2024} find that LLMs cannot reliably correct
+their reasoning without external feedback. When a model cannot tell whether an
+answer is wrong, self-correction degrades performance about as often as it
+improves it. Reported gains may also depend on an oracle stop signal unavailable
+in deployment.
 
-Olausson et al.~\cite{olausson_is_2024} make the cost argument for code
-specifically. They report modest gains at best from self-repair, and those gains largely
-disappear at matched inference cost: the tokens spent on critique and revision
-buy about as much when spent on additional independent samples instead. Their conclusion is not that
-repair never works, but that the baselines commonly used are too weak to
-establish that it does.
+For code, Olausson et al.~\cite{olausson_is_2024} find that modest self-repair
+gains largely disappear at matched inference cost: critique and revision buy
+about as much as additional independent samples. Their claim is not that repair
+never works, but that common baselines are too weak to show that it does.
 
-Kamoi et al.~\cite{kamoi_when_2024} generalise this into a methodological
-critique. Surveying self-correction research, they identify four recurring design faults:
-conditions given unequal information; feedback taken from the evaluation oracle
-itself; confounds between the intervention and incidental differences such as
-context length; and repeated runs treated as independent samples. Their contribution amounts to a checklist of what a fair
-comparison must control.
+Kamoi et al.~\cite{kamoi_when_2024} identify four recurring design faults:
+unequal information, feedback from the evaluation oracle, incidental confounds
+such as context length, and repeated runs treated as independent samples. These
+form a checklist for fair comparison.
 
-That checklist informs the controls adopted in this study. Three are worth
-naming here because they shape what the study can claim. The \emph{feedback
-channel and information policy are held constant} across conditions: every
-condition draws feedback from the same visible channel under the same policy,
-and the history available to the repairing model is reconstructed identically.
-The feedback text itself necessarily differs between conditions, because each
-condition generates its own initial candidate and therefore encounters its own
-failures. The evaluation suite is kept separate from the feedback channel, so
-that no condition can benefit from information the others do not have. Finally, the control condition and the simplest repair condition are given
-\emph{the same call structure}, so a difference between them is not merely a
-difference in how many calls were made. Realised token cost is measured and
-reported separately. Section~\ref{sec:fairness} specifies these controls in full.
+This study therefore holds the feedback policy and repair history constant
+across conditions. Feedback text still differs because each condition samples
+its own candidate and encounters different failures. The hidden evaluation
+suite never supplies prompt content. Finally, the resampling control and raw
+feedback condition use comparable call budgets; realised token cost is measured
+separately. Section~\ref{sec:fairness} gives the full controls.
 
 \section{Evaluation validity}
 \label{sec:bg-validity}
 
-A comparison is only as trustworthy as the instrument that scores it, and the
-benchmark literature has repeatedly found such instruments wanting.
+A comparison is only as trustworthy as its scorer, and benchmark test suites
+have known weaknesses.
 
 Liu et al.~\cite{liu_is_2023} report that HumanEval's test suites are weak enough
 that incorrect programs pass at a non-trivial rate, and release HumanEval+ with
@@ -144,9 +117,8 @@ substantially expanded test inputs; measured against the hardened suite,
 reported pass rates fall. This is the reason the present study rescores every
 HumanEval outcome against the hardened suite.
 
-Two further concerns motivate a second benchmark. HumanEval's tasks are short,
-self-contained, and have been publicly available since 2021, so they are
-plausibly represented in training data.
+Two concerns motivate a second benchmark. HumanEval tasks are short,
+self-contained and public, so they may appear in training data.
 LiveCodeBench~\cite{jain_livecodebench_2024} addresses contamination by dating
 problems by release and evaluating models only on problems published after their
 training cutoff; its competitive-programming tasks are also substantially harder
@@ -157,22 +129,18 @@ repository-scale issue resolution. A SWE-bench Lite subset was proposed as a
 third stratum for this study and placed outside the confirmed core scope; the
 reason is given in Section~\ref{sec:benchmarks-swe}.
 
-A less frequently discussed aspect of evaluation validity becomes important in
-Chapter~\ref{ch:results}. In a repair loop, the benchmark supplies not only the
-tasks and the verdict but also the material from which feedback is constructed.
-Two benchmarks of comparable difficulty may differ sharply in how informative
-their failures are. A method whose value depends on the content of feedback will
-then appear to change in effectiveness for reasons that have nothing to do with
-the method.
+In a repair loop, a benchmark supplies both the verdict and the material used to
+construct feedback. Benchmarks of similar difficulty can expose very different
+information about failures. A feedback-dependent method may therefore appear to
+change effectiveness because the channel changed, not the method.
 
 \section{The research gap}
 \label{sec:bg-gap}
 
-The two bodies of work reviewed above are not in direct conflict, because they
-address different questions. The first reports that repair pipelines
-incorporating diagnosis outperform simpler pipelines. The second reports that
-such comparisons are frequently confounded by differences in cost, information,
-or oracle access. Neither addresses the quantity a practitioner requires:
+The two bodies of work answer different questions. One finds that systems with
+diagnosis beat simpler pipelines; the other shows that cost, information and
+oracle access often confound those comparisons. Neither measures the quantity a
+practitioner needs:
 
 \begin{quote}
 Holding the pipeline, the model, the budget and the feedback policy fixed, how
@@ -180,21 +148,13 @@ much does each successive increment of diagnostic machinery contribute, and does
 any of it remain worthwhile once computational cost is taken into account?
 \end{quote}
 
-Answering this requires four design properties that the existing work does not
-combine. The increments must be separated, so that a diagnosis turn, the
-structure imposed on it, and the independence of the diagnoser can be priced
-individually rather than as a bundle. The comparison requires a resampling
-control rather than a single-attempt baseline, so that improvement is not
-confused with additional computation. The feedback channel must be held constant
-and kept free of evaluation-oracle content, so that no condition can gain an
-advantage from information the others lack. And the comparison must be repeated
-across model capability and benchmark difficulty, since a result obtained only
-for a capable model on short, possibly memorised tasks would not support a
-general claim about repair.
+Answering this requires four properties absent in combination from existing
+work: separate each diagnostic increment; compare it with resampling rather
+than one attempt; hold the feedback policy constant and free of hidden-test
+content; and repeat the comparison across model capability and benchmark
+difficulty.
 
-The condition ladder of Chapter~\ref{ch:methodology} was constructed to satisfy
-these four requirements at once. Within the literature reviewed here, the contrast at the top of that ladder
-appears not to have been reported before. It compares schema-constrained
-root-cause analysis by an isolated diagnoser against the same analysis performed
-inside the writing model's own context, under the same call structure, with the
-diagnoser's information set as the only manipulated variable.
+The ladder in Chapter~\ref{ch:methodology} combines these requirements. Its top
+contrast appears absent from the reviewed literature: schema-constrained RCA by
+an isolated diagnoser versus the same RCA in the writer's context, with the
+diagnoser's information set as the intended manipulation.

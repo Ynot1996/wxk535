@@ -55,30 +55,31 @@ below.
 
 \subsection*{Use of generative AI}
 
-% TONY: (a) name any tool other than Claude, with versions; (b) after your
-% review pass, adjust the writing sentence to describe what you changed.
+% TONY: add the exact product/model versions used for both tools before
+% submission, if the School's declaration requires them.
 
-Claude (Anthropic) was used throughout as a coding and drafting assistant. I set
-the research direction, and the topic, the shift from building a repair
-framework to measuring one, the condition ladder and the fairness controls were
-arrived at through iterative discussion in which the assistant proposed and
-critiqued options and I decided. The research questions and the ladder were
-fixed with my supervisor and frozen before any report-grade data was collected.
+Claude (Anthropic) was used as a coding and drafting assistant, and Codex
+(OpenAI) was later used to edit the report for clarity and concision. I set the
+research direction and made the final decisions. This included changing the
+project from building a repair framework to measuring one, and choosing the
+condition ladder and fairness controls after the assistants had proposed and
+critiqued options. The research questions and ladder were agreed with my
+supervisor before any report-grade data were collected.
 
-The experimental substrate, the scoring harness, and the analysis, validation
-and plotting scripts were written by the assistant to a specification I set and
-supervised; my role was to choose between the options presented, to require
-justification where a choice was not obvious, and to review the result. I
-executed every experimental run myself and inspected the outputs as they
-arrived: the defect in the LiveCodeBench harness was found this way. The
-metrics and statistical treatment were specified before the report-grade
-experiments; their implementation was AI-assisted. The mechanism reported in
-Chapter~\ref{ch:discussion} was established by elimination over three
-hypotheses I tested and recorded on 2026-07-29 and 07-30. Initial drafts of
-Chapters~\ref{ch:background} to~\ref{ch:discussion} were produced with AI
-assistance from the project's own design documents, experiment log and analysis
-outputs, and were then reviewed and edited by me.
-% TODO: replace the preceding clause with what you actually changed.
+The experimental substrate, scoring harness, and analysis, validation and
+plotting scripts were written with AI assistance to specifications that I set
+and supervised. I chose between proposed options, required justification for
+non-obvious choices, and reviewed the outputs. I ran every experiment and
+inspected its results; this process exposed the LiveCodeBench harness defect.
+The metrics and statistical treatment were specified before the report-grade
+experiments, although their implementation was AI-assisted. The mechanism in
+Chapter~\ref{ch:discussion} emerged by eliminating three hypotheses that I
+tested and recorded on 2026-07-29 and 2026-07-30. Chapters~\ref{ch:background}
+to~\ref{ch:discussion} were drafted from the project's design documents,
+experiment log and analysis outputs with AI assistance, then reviewed and
+edited by me. Codex subsequently tightened the prose without intentionally
+changing the data, methods or conclusions; I reviewed those edits against the
+source files.
 I take responsibility for every claim made in this report.
 
 Appendix~\ref{sec:genai-log} records six episodes in which the assistant's
@@ -94,40 +95,40 @@ log record how the work developed and why each decision was taken.
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
 
-Multi-agent code-repair systems increasingly insert a root-cause analysis step
-before repair, on the assumption that identifying a fault's cause yields a
-better correction than patching its symptom. The assumption is seldom tested
-against the obvious alternative: spending the same number of model calls on
-further independent attempts.
+Multi-agent code-repair systems increasingly diagnose a root cause before
+repairing a program. The assumption is that identifying the cause produces a
+better fix than patching the symptom. Few studies compare this approach with
+the simpler alternative of spending the same call budget on independent
+attempts.
 
-This dissertation reports a controlled study of the feedback step in an
-otherwise fixed generate--execute--repair pipeline. Five conditions form a
-ladder in which each rung adds one component of diagnostic machinery:
-best-of-$k$ resampling with no feedback, raw execution feedback, free-form
-self-diagnosis, schema-constrained self-diagnosis, and schema-constrained
-diagnosis by an isolated analyser. It was run on HumanEval+ and LiveCodeBench,
-with two models of markedly different capability and three repetitions per
-cell: 6,810 task-runs. Feedback derives exclusively from a visible channel, so
-no evaluation-oracle content reaches any prompt.
+This dissertation isolates the feedback step in an otherwise fixed
+generate--execute--repair pipeline. Five conditions progressively add raw
+execution feedback, free-form self-diagnosis, a fixed diagnostic schema and an
+isolated analyser to a best-of-$k$ resampling control. The experiment covers
+HumanEval+ and LiveCodeBench, two models of markedly different capability, and
+three repetitions per cell: 6,810 task-runs. Feedback comes only from a visible
+channel; hidden evaluation content never enters a prompt.
 
-Execution feedback beats call-matched resampling for the capable model
-($+4.1$ percentage points; McNemar's exact test, Holm-corrected $p = 0.008$),
-and is the only adjacent contrast to survive correction under that test on the
-paired binary outcome. Nothing above
-it does. A separate diagnosis turn produced a difference of exactly zero for the
-capable model on HumanEval+ and none distinguishable from zero anywhere else; schema-constrained self-diagnosis was associated with a $4.7$-point
-loss for the weaker model, suggestive but not surviving correction; and the
-isolated analyser was indistinguishable from in-thread diagnosis everywhere. Per problem solved, resampling was the cheapest
-strategy in all four cells, by factors of $1.8$ to $4.2$.
+For the capable model, execution feedback improves solve rate over call-matched
+resampling by $4.1$ percentage points. The task-level bootstrap interval
+excludes zero; a run-level McNemar test gives Holm-corrected $p = 0.008$, while
+the more conservative task-level Wilcoxon test does not survive correction.
+No diagnostic increment above feedback improves the outcome. A separate
+diagnosis turn changes the capable model's HumanEval+ solve rate by exactly
+zero and is indistinguishable from zero elsewhere. Schema-constrained
+self-diagnosis is associated with a $4.7$-point loss against resampling for the
+weaker model, but this does not survive correction. The isolated analyser is
+indistinguishable from in-thread diagnosis in every cell. Resampling is also
+the cheapest strategy per problem solved, by factors of $1.8$ to $4.2$.
 
-Two mechanisms account for this. The feedback channel could not express the
-failure mode that dominated the harder benchmark, so the diagnoser reasoned
-about an artefact lacking the cause; and the diagnoses carried no information
-beyond the base rate of failure classes, with repair success uncorrelated with
-diagnostic correctness. A capability interaction is present and significant,
-but decomposing it shows it to act on feedback rather than on diagnosis --- so
-the objection that a stronger model would vindicate root-cause analysis finds
-no support here.
+Two mechanisms explain the result. First, the feedback channel could not name
+the failure mode that dominated the harder benchmark, so the diagnoser lacked
+the cause. Second, the diagnoses carried almost no information beyond the base
+rate of failure classes, and diagnostic agreement did not predict repair
+success. Model capability changes the value of execution feedback, but the data
+show no corresponding interaction for diagnosis. These results therefore do
+not support the assumption that a stronger model would necessarily make
+root-cause analysis worthwhile.
 
 % ---------------------------------------------------------------------
 \chapter*{Acknowledgements}

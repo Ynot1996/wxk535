@@ -133,24 +133,24 @@ and pops in descending order, skipping rows that have reached their limit. It is
 correct, and the episode ends at $654$ tokens.
 
 \paragraph{C1 was wrong once and the feedback was enough.} Its first attempt
-pooled a fixed \texttt{min(limits[i], k)} entries per row with the wrong sign,
+used the wrong sign while pooling up to \texttt{k} entries per row,
 and the visible channel returned the discrepancy concretely:
 \emph{``Expected: 7, Got: 5''}. The second attempt corrected both faults. No
 diagnosis step was involved.
 
 \paragraph{C3 spent eighteen times C0's budget and did not solve it.} Its first
-attempt called \texttt{row.sort(reverse=True)} and used the return value, which
-in Python is \texttt{None}; the result was a \texttt{TypeError}. That much the
+attempt used the return value of Python's in-place \texttt{sort}, which is
+\texttt{None}; the result was a \texttt{TypeError}. That much the
 analyser diagnosed correctly. The interesting failure is what happened next. By
 attempt~2 the program had been rewritten to use prefix sums and no longer
 contained the \texttt{sort} fault at all; its feedback now read
 \emph{``Expected: 7, Got: 0''} --- a wrong answer, not an exception. The
 analysis returned for that attempt was nevertheless:
 
-\begin{quote}\small
-\texttt{ERROR\_CLASS: runtime-exception}\\
-\texttt{ROOT\_CAUSE: the code is trying to perform operations on the result of
-the sort function, which returns None\ldots}
+\begin{quote}\small\ttfamily\raggedright
+ERROR\_CLASS: runtime-exception\\
+ROOT\_CAUSE: the code is trying to perform operations on the result of the sort
+function, which returns None\ldots
 \end{quote}
 
 \noindent
@@ -318,12 +318,12 @@ text to both conditions:
 
 \paragraph{C3, diagnosing in-thread, reads the rule.}
 
-\begin{quote}\small
-\texttt{ROOT\_CAUSE: The implementation replaces all occurrences of one or more
-spaces with a single hyphen, instead of preserving single and double spaces as
-underscores.}\\
-\texttt{FIX\_PLAN: first replace sequences of three or more spaces with a
-hyphen, then replace the remaining single and double spaces with underscores.}
+\begin{quote}\small\ttfamily\raggedright
+ROOT\_CAUSE: The implementation replaces all occurrences of one or more spaces
+with a single hyphen, instead of preserving single and double spaces as
+underscores.\\
+FIX\_PLAN: first replace sequences of three or more spaces with a hyphen, then
+replace the remaining single and double spaces with underscores.
 \end{quote}
 
 \noindent
@@ -331,10 +331,10 @@ That is the specification restated as an algorithm. The next attempt passes.
 
 \paragraph{C4, diagnosing in isolation, reads the symptom.}
 
-\begin{quote}\small
-\texttt{ROOT\_CAUSE: The implementation incorrectly replaces the spaces at the
-beginning of the string with '-' when there are more than 2 consecutive spaces
-elsewhere in the string.}
+\begin{quote}\small\ttfamily\raggedright
+ROOT\_CAUSE: The implementation incorrectly replaces the spaces at the beginning
+of the string with '-' when there are more than 2 consecutive spaces elsewhere
+in the string.
 \end{quote}
 
 \noindent
@@ -399,10 +399,10 @@ claim.
 \label{sec:app-passatbudget}
 
 The analysis plan specifies pass@budget curves as a second view of the
-cost-matched comparison. They are computed by
-\texttt{scripts/analyse.py} and written to
-\texttt{analysis/passatbudget.csv}, with figures produced by
-\texttt{scripts/plot\_budget.py}.
+cost-controlled comparison. They are computed by
+\path{scripts/analyse.py} and written to
+\path{analysis/passatbudget.csv}, with figures produced by
+\path{scripts/plot_budget.py}.
 
 They are not reproduced here because they carry the same information as
 Figure~\ref{fig:pareto} in a less legible form. A pass@budget curve shows solve

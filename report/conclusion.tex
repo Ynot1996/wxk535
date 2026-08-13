@@ -1,125 +1,52 @@
 % !TEX root = main.tex
-%
-% Chapter 6 — Conclusion and Future Work
-%
-% Draft 1, 2026-08-04. Target ~2 pages. Deliberately short: everything here has
-% been argued already, and a conclusion that re-argues is a conclusion nobody
-% reads.
 
 \chapter{Conclusion and Future Work}
 \label{ch:conclusion}
 
 \section{Conclusion}
 
-This dissertation asked when root-cause analysis pays off in an LLM code-repair
-loop. It answered it by breaking the loop into a ladder. Each rung adds one component
-of diagnostic machinery. Five of the six specified rungs were run across two
-models and two benchmarks at controlled cost: 6,810 task-runs.
+This dissertation tested when root-cause analysis pays in an LLM code-repair
+loop. Five conditions progressively added execution feedback, free-form
+diagnosis, a fixed RCA schema and an isolated Analyzer. The experiment covered
+two models, two benchmarks and 6,810 task-runs.
 
-Within the design studied, the answer is that it did not pay off. Execution
-feedback itself is worth having for a capable model, and worth $4.1$ percentage
-points over cost-matched resampling; it is the only adjacent contrast in the
-study to survive correction for multiple comparisons (Holm $p = 0.008$).
-Everything added above feedback returned nothing. A separate diagnosis turn
-produced a difference of exactly zero for the capable model on HumanEval+, and
-no difference distinguishable from zero in any of the other three cells.
-Constraining that diagnosis to a root-cause schema did not help the capable
-model and was associated with a $4.7$ percentage-point loss for the weaker one,
-a difference whose interval excludes zero but which does not survive
-correction. Delegating the
-diagnosis to an isolated analyser --- the multi-agent step, and the design
-closest to published RCA-based repair systems --- was indistinguishable from
-doing it in-thread in every cell. Measured per problem actually solved,
-resampling was the cheapest strategy in all four cells, by factors between
-$1.8$ and $4.2$.
+Within this design, RCA did not pay. Execution feedback improved the capable
+model's HumanEval+ solve rate by $4.1$ points over call-matched resampling. The
+task-level bootstrap interval excludes zero; a task-repetition McNemar test
+survives Holm correction ($p=0.008$), while the task-level Wilcoxon test does
+not. A separate diagnosis turn adds exactly zero in that cell and no reliable
+gain elsewhere. Resampling is cheapest per solved problem in every cell, by
+factors of $1.8$ to $4.2$.
 
-Two mechanisms explain the result rather than merely restating it. On the harder
-benchmark, the dominant failure mode for the capable model was excessive running
-time, and the feedback channel had no vocabulary for it: in $71\%$ of those cases
-the model was told only that further tests had failed. A diagnoser cannot
-recover a cause that is absent from its input. And on the one part of a diagnosis a machine can check, the structured
-diagnoses carried almost no information beyond simply naming the commonest
-failure class: an information gain of $+0.4$ and $-0.6$ percentage points for
-the two models. Whether a diagnosis was correct had no bearing on whether the
-repair worked. The diagnoses were not
-wrong. They were vacuous.
+Two mechanisms explain the result. On LiveCodeBench, the capable model's main
+failure was excessive running time, but 71\% of those attempts received only a
+generic message. The cause was absent from the feedback. In addition, the
+checkable diagnosis field carried almost no information beyond the majority
+error class, and agreement did not predict repair success. Diagnosis was often
+well formed but not useful.
 
-The practical statement is conditional rather than flat. The value of a
-diagnosis step is bounded above by what the feedback channel can express about
-the failure, and bounded below by the model's own diagnostic competence.
-Root-cause analysis should be expected to pay off where the failure is visible
-and the diagnoser is capable. Neither condition should be assumed because the
-machinery is available.
-
-A methodological finding accompanies the empirical one. A defect in the LiveCodeBench scoring harness fixed the outcome of a quarter of
-its tasks, whatever any model produced. Because the instrument decided those
-outcomes rather than sampling them, they were identical across repetitions --- so
-the defect also faked low run-to-run variance, which is the statistic one would
-otherwise read as evidence that the measurement was stable. It was caught by an anomaly in the observed pass rates
-rather than by any test, and the validation procedure developed in response is
-reported in Section~\ref{sec:instrument}. The general lesson is that in an
-experiment of this kind the measuring instrument is itself an experimental
-subject, and requires validation independent of the results it produces.
+The conclusion is conditional: diagnosis may help when the failure is visible
+and the model can add information that changes the repair. Neither condition
+should be assumed. The study also shows why scorer validation matters. A
+LiveCodeBench harness defect created deterministic syntax failures for 16 of 63
+tasks and artificially stable results. Rebuilding and independently validating
+the harness removed those false negatives.
 
 \section{Future work}
 
-\paragraph{Test the observability hypothesis directly.} The mechanism proposed
-in Section~\ref{sec:disc-a} predicts that making a failure mode observable
-should restore the value of diagnosis for that mode. The experiment is
-specified: add a leakage-safe performance channel derived from scaled public
-inputs, run C1 and C4 with and without it, and test the interaction. It costs
-approximately 378 task-runs and would convert a proposed mechanism into a tested
-one.
+The first priority is to test observability directly. A leakage-safe performance
+channel can be built from scaled public inputs, then C1 and C4 can be compared
+with and without that signal. Sharing one initial candidate across conditions
+would also make repair rate a controlled contrast rather than a supplementary
+within-condition measure.
 
-\paragraph{Share the initial candidate across conditions.} The metrics
-specification treats repair rate --- the probability of a final pass given that
-the first attempt failed --- as a measure isolating repair ability from
-generation ability. That reading needs the first attempt to be the same in every condition. It is
-not. No provider seed was available, so each condition draws its own initial
-candidate, and the tasks that enter a repair episode differ between them
-(Section~\ref{sec:outcomes}). The fix is a design
-change rather than a parameter: generate one candidate per task and inject it as
-the first attempt of every condition, with C0 resampling from there. That makes
-repair rate a controlled contrast and costs one additional generation per task,
-not a re-run of the ladder.
+The second priority is to separate Analyzer design choices. A C4 variant should
+retain earlier failure history while hiding the Coder's reasoning, and C5 should
+use a different base model. Together they would distinguish fresh context,
+missing history and genuine model independence.
 
-\paragraph{Locate the capability threshold.} The interaction between model
-capability and the value of diagnosis replicated on both benchmarks, but two
-models establish a direction, not a threshold. A ladder run across four or five
-models spanning a wider capability range would give the routing rule of
-Section~\ref{sec:disc-design} an actual boundary.
-
-\paragraph{Diagnosis as a selector rather than a repairer.} Section~\ref{sec:disc-design} proposes drawing $k$ independent samples and
-having the analyser rank them, instead of having it steer a repair. That follows
-from two findings together: resampling is cost-effective, and diagnosis does not
-improve repair. It is untested and is the most interesting
-hypothesis these results generate.
-
-\paragraph{Separate independence from amnesia.} C4's analyser is isolated from
-the Coder's reasoning, which is the intended manipulation, and also from the
-record of previous failed attempts, which is not. A human reviewer has the bug
-report; the multi-agent systems this condition models generally maintain shared
-state a reviewer may read. A variant giving the analyser the full failure
-history while still withholding the Coder's conversation would separate the two,
-would separate the two. Section~\ref{sec:res-shared} finds that the lost history is not what drives the
-deficit, which is already present at the first diagnosis. The variant is
-therefore worth running to make the label accurate, not because it is expected
-to reverse anything. It is cheaper than C5.
-
-\paragraph{Run C5.} The sixth condition was specified as C4 with a different base model as the
-Analyzer. It separates a change of framing from genuine independence, and its
-absence is the main thing standing between the C4 result and a clean conclusion
-about the multi-agent step (Section~\ref{sec:threats}). It is also the cheapest
-outstanding experiment: the substrate already supports a second provider and
-only the condition definition would change.
-
-\paragraph{Repository-scale repair.} Both benchmarks here consist of
-self-contained functions, where fault localisation is trivial because there is
-only one place to look. Repository-scale settings such as
-SWE-bench~\cite{jimenez_swe-bench_2024} are where diagnosis has its strongest
-a-priori case, and where this study's negative result should least be assumed to
-transfer.
-
-\paragraph{The adaptive controller.} The run-time strategy selector originally proposed as RQ4 is now a well-posed
-problem. The results here supply all three of its parts: the variable to switch
-on, the direction of the switch, and the objective to optimise.
+Finally, the experiment should span more model families and repository-scale
+tasks. Repository repair has non-trivial localisation and is therefore where
+RCA has its strongest case. Diagnosis could also be tested as a selector that
+ranks independent samples instead of steering a repair. These experiments would
+locate the boundary of the present result rather than assume that it transfers.

@@ -11,24 +11,17 @@
 \chapter{Results}
 \label{ch:results}
 
-This chapter reports the outcome of 6,810 task-runs across the four cells of the
-design. Section~\ref{sec:res-overview} gives the descriptive picture. Sections
-\ref{sec:res-feedback} and~\ref{sec:res-diagnosis} take the ladder one contrast
-at a time, and Section~\ref{sec:res-cost} turns to cost, where the study's
-central answer lies. Section~\ref{sec:res-interaction} reports the capability
-interaction. Section~\ref{sec:res-mechanism} then asks what the feedback channel
-was able to tell the model at all, which changes how everything before it should
-be read.
+This chapter reports 6,810 task-runs across four model--benchmark cells. It
+moves from solve rates and adjacent contrasts to cost, capability interactions
+and the information available through the feedback channel.
 
-Throughout, HumanEval+ figures are plus-scored --- the hardened suite is the
-pre-specified outcome for that stratum --- and LiveCodeBench figures are its
-single hidden-suite verdict.
-Confidence intervals are bootstrap 95\% intervals on the paired task-level
-difference, resampling tasks. Two paired tests are reported: McNemar's exact
-test, which is standard for binary outcomes, and the Wilcoxon signed-rank test
-on per-task solve rate. Both are corrected for multiple comparisons within each
-cell by the Holm--Bonferroni procedure, and \emph{corrected} $p$-values are the
-ones quoted in the text. Section~\ref{sec:stats} explains the choice.
+HumanEval+ results use the hardened suite; LiveCodeBench uses its hidden-suite
+verdict. Bootstrap 95\% intervals resample tasks. The reported tests are
+McNemar's exact test on task--repetition pairs and Wilcoxon's signed-rank test
+on per-task solve rates averaged across repetitions. Holm--Bonferroni correction
+is applied within each cell. Because repeated runs of one task are clustered,
+the task-level interval and Wilcoxon test provide the more conservative
+inference; Section~\ref{sec:stats} gives the details.
 
 The LiveCodeBench condition contrasts are \emph{descriptive}
 (Section~\ref{sec:analysis}). Nine of its tasks discriminate between conditions,
@@ -71,12 +64,9 @@ own.
   \label{fig:solve-rate}
 \end{figure}
 
-Table~\ref{tab:solve-rates} and Figure~\ref{fig:solve-rate} show the whole
-design at once, and the pattern to notice is not the size of any individual
-difference but the \emph{sign} of all of them. For the 70B model, on both
-benchmarks, every repair condition scores above the resampling control. For the
-8B model, on both benchmarks, every repair condition scores below it. The
-ordering is not a property of one benchmark.
+Table~\ref{tab:solve-rates} and Figure~\ref{fig:solve-rate} show the same sign
+pattern on both benchmarks: every repair condition is above C0 for the 70B
+model and below C0 for the 8B model.
 
 Between-repetition standard deviations range from $0.004$ to $0.036$, so the
 differences discussed below --- typically two to five percentage points --- are
@@ -92,7 +82,7 @@ worth more than spending the same budget on independent samples.
 
 \begin{table}[!ht]
   \centering
-  \caption{C1 $-$ C0: the value of execution feedback over cost-matched
+  \caption{C1 $-$ C0: the value of execution feedback over call-matched
     resampling. C0 and C1 are call-matched by construction (3.33 and 3.28 mean
     calls per task, measured on LiveCodeBench). OR is the McNemar odds ratio on
     discordant pairs: the number of tasks C1 solved and C0 did not, over the
@@ -110,29 +100,23 @@ worth more than spending the same budget on independent samples.
   \end{tabular}
 \end{table}
 
-For the 70B model on HumanEval+, execution feedback is worth $4.1$ percentage
-points over resampling at matched call cost. It is the study's best-supported
-contrast: the bootstrap interval excludes zero, and McNemar's test survives Holm
-correction at $p = 0.008$. So does the cumulative contrast C3 $-$ C0 that
-contains it ($p = 0.004$). No other contrast clears that threshold. LiveCodeBench agrees in sign and magnitude ($+3.2$pp) without
-reaching significance, which is the expected behaviour of a corroborating but
-underpowered replication.
+For the 70B model on HumanEval+, execution feedback improves solve rate by
+$4.1$ percentage points over a matched Coder-call budget. The task-level
+bootstrap interval excludes zero. McNemar's test on task--repetition pairs
+survives Holm correction ($p = 0.008$), as does C3 $-$ C0 ($p = 0.004$), but
+the task-level Wilcoxon test does not. LiveCodeBench agrees in sign and
+magnitude ($+3.2$pp) but is underpowered. C1 $-$ C0 is therefore the
+best-supported contrast, with the significance claim dependent on the unit of
+analysis.
 
-\paragraph{The two tests disagree after correction, and the reason is the unit
-of analysis.} McNemar's test above is computed over all $486$ task-repetition
-pairs. The Wilcoxon signed-rank test averages the three repetitions first and
-operates on $162$ task-level values, of which only $18$ are discordant; it gives
-$p = 0.025$ uncorrected and $p = 0.124$ after Holm correction. This is not a contradiction. The two tests differ in what they count as an
-independent observation, and the more conservative count is the defensible one:
-repetitions of the same task are not independent, a confound named explicitly in
-the checklist this study follows~\cite{kamoi_when_2024}. The bootstrap
-interval resolves the disagreement in the same direction as McNemar while
-clustering correctly, because it resamples \emph{tasks} rather than runs:
-$[+1.0, +7.4]$ percentage points, excluding zero. The effect is therefore
-supported by both procedures that respect the clustering; what depends on the
-choice of test is only whether it clears a corrected significance threshold.
-The claim made here is accordingly that C1 $-$ C0 is the study's best-supported
-contrast, not that it would survive any correction procedure whatever.
+\paragraph{The tests disagree because they use different units.} McNemar's test
+uses all $486$ task--repetition pairs. Wilcoxon averages repetitions and uses
+$162$ task-level values, only $18$ of which differ; it gives $p = 0.025$ before
+and $p = 0.124$ after correction. Repetitions of one task are not independent,
+so the task-level analysis is more conservative~\cite{kamoi_when_2024}. The
+task-resampled bootstrap interval, $[+1.0,+7.4]$ points, excludes zero. Thus the
+direction and interval support an effect, but whether it crosses a corrected
+significance threshold depends on the analysis unit.
 
 For the 8B model the point estimate is \emph{negative} on both benchmarks. In
 neither case does the interval exclude zero, so the correct statement is that
@@ -140,14 +124,11 @@ feedback did not measurably help the smaller model, not that it demonstrably
 harmed it. The direction, however, is consistent across benchmarks and persists
 as the ladder continues.
 
-\paragraph{This contrast is also the study's positive control.} The remaining
-sections report several differences that are indistinguishable from zero, and a
-reader is entitled to ask whether the design could have detected a difference at
-all. The C1 $-$ C0 result answers that question. A paired comparison over the
-same tasks, at the same call structure, with the same instrument, detected a
-four-percentage-point effect that survives correction. Where a later contrast returns
-zero, it is therefore returning zero within a design demonstrably sensitive to
-effects of that size, rather than failing to resolve one.
+\paragraph{This contrast is also a positive control.} The same task set,
+instrument and Coder-call budget resolve a four-point effect with a task-level
+interval excluding zero. Later nulls therefore occur in a design capable of
+resolving an effect of roughly this size, although smaller effects remain
+possible.
 
 \section{Does diagnosis add anything? (C2, C3, C4)}
 \label{sec:res-diagnosis}
@@ -231,9 +212,8 @@ capability interaction of Section~\ref{sec:res-interaction}.
 \section{Cost}
 \label{sec:res-cost}
 
-The comparisons above are made at equal or favourable call budgets for the
-diagnosis conditions, and on that basis diagnosis is merely useless. Priced
-properly, it is expensive.
+The diagnosis conditions receive equal or larger call budgets. Their cost is
+therefore central to the comparison.
 
 \begin{table}[!ht]
   \centering
@@ -279,11 +259,9 @@ properly, it is expensive.
   \label{fig:pareto}
 \end{figure}
 
-There are two ways to hold cost constant. One fixes the budget and compares
-output: Figure~\ref{fig:passatbudget} plots solve rate against cumulative token
-spend, so a vertical cut at any budget shows which strategy solves more for that
-expenditure. The other divides output by spend, which is what
-Table~\ref{tab:cost-per-solve} reports. Both are pre-specified, and they agree.
+Figure~\ref{fig:passatbudget} compares solve rate at a fixed token budget;
+Table~\ref{tab:cost-per-solve} divides spend by solved problems. Both
+pre-specified views agree.
 
 \paragraph{What the marginal token buys.} The pass@budget curve also supports
 the secondary cost measure specified with it: the tokens required per additional
@@ -300,12 +278,9 @@ for a specific reason: the diagnosis conditions do not fail to improve, they
 improve at a price that rises faster than the control's.
 
 
-The resampling control is the cheapest strategy per problem solved in all four
-cells, by factors of $1.8$ to $4.2$. Figure~\ref{fig:pareto} states the same
-result geometrically and is the most compact summary of this study: no
-condition, in any cell, lies up and to the left of C0. Where repair wins on
-solve rate it does so by moving right --- buying accuracy with compute --- and
-where it does not win it moves right anyway.
+Resampling is cheapest per solved problem in all four cells, by factors of
+$1.8$ to $4.2$. In Figure~\ref{fig:pareto}, no condition lies above and left of
+C0. Repair sometimes buys accuracy, but always with more tokens.
 
 Two features of the cost data deserve emphasis. First, the diagnosis conditions
 did not merely fail to justify their expense: they consumed $36$--$42\%$ of
@@ -356,8 +331,7 @@ share no task set.
    excluding zero.}
 \end{table}
 
-The interaction is real and it is large. On HumanEval+, where the design is
-adequately powered, all four intervals exclude zero: every strategy above the
+The interaction is large. On HumanEval+, all four intervals exclude zero: every strategy above the
 resampling control is worth between five and ten percentage points more to the
 capable model than to the weaker one. On LiveCodeBench two of the four intervals
 exclude zero and the other two are positive but wider, as the reduced
@@ -398,11 +372,9 @@ already has feedback --- isolates the diagnosis component.
   {\footnotesize All figures in percentage points. No interval excludes zero.}
 \end{table}
 
-The interaction disappears. Every one of the six intervals contains zero, and
-the point estimates are small and inconsistent in sign. The capability interaction in Table~\ref{tab:did} is therefore almost entirely
-an interaction on \emph{feedback}. The capable model is much better at using
-execution feedback. Once feedback is present, being the capable model buys no
-further advantage in using a diagnosis.
+After re-baselining on C1, all six intervals contain zero and the estimates are
+small and inconsistent in sign. The capability interaction against C0 therefore
+acts mainly through \emph{feedback}, not the added diagnosis steps.
 
 This bears directly on the most natural objection to the study --- that the
 models are simply not strong enough for root-cause analysis to work, and a
@@ -418,7 +390,7 @@ the decomposition above almost all of it is the feedback component that C3
 shares with C1.
 
 For the capable model, repair of some kind is worth having on accuracy grounds,
-though never on cost grounds. For the weaker model, cost-matched resampling is both the most accurate and the
+though never on cost grounds. For the weaker model, call-matched resampling is both the most accurate and the
 cheapest strategy. The more diagnostic apparatus is added, the worse the outcome
 gets --- monotonically on LiveCodeBench, from $0.159$ at C0 to $0.101$ at C4.
 
@@ -430,10 +402,9 @@ holds in both.
 \section{What the feedback channel could express}
 \label{sec:res-mechanism}
 
-The sections above show that diagnosis did not pay off. They do not say why.
-This section and the next report the evidence, and it points to a different
-limit in each model: the strong model was not told what went wrong, and the
-weak model was told but could not use it.
+The mechanism evidence points to a different limit for each model: the strong
+model often lacked informative feedback, while the weak model received it but
+did not benefit from diagnosis.
 
 \begin{figure}[htbp]
   \centering
@@ -685,12 +656,12 @@ of the conditions.
 
 The findings below map onto the three confirmed research questions. F1 to F4
 report the effect of each increment of feedback structure (RQ1); F5 answers the
-cost-matched question (RQ2); F6 and F7 give the capability boundary and the
+cost question (RQ2); F6 and F7 give the capability boundary and the
 mechanism behind the nulls (RQ3 and RQ1). Chapter~\ref{ch:discussion} takes them
 up in that order.
 
 \begin{description}
-  \item[F1.] Execution feedback beats cost-matched resampling for the capable
+  \item[F1.] Execution feedback beats call-matched resampling for the capable
     model ($+4.1$pp on HumanEval+, Holm-corrected $p = 0.008$; $+3.2$pp in the
     same direction on LiveCodeBench), and does not for the weaker one. This is
     the study's best-supported contrast (Section~\ref{sec:res-feedback}).

@@ -13,53 +13,39 @@
 
 \section{Motivation}
 
-Software teams divide work by role. Someone writes, someone reviews, someone
-verifies. The division is not merely administrative, since a reviewer who did
-not write the code brings a perspective that the author cannot: the author's
-own reasoning is what produced the defect.
+Software teams divide work among authors, reviewers and testers. This is more
+than an administrative choice: an independent reviewer is not constrained by
+the reasoning that produced the defect.
 
-Multi-agent systems built on large language models have adopted this structure.
+Multi-agent systems built on large language models (LLMs) use the same pattern.
 Frameworks such as MetaGPT~\cite{hong_metagpt_2024},
 ChatDev~\cite{qian_chatdev_2024} and AutoGen~\cite{wu_autogen_2023} assign
-software-engineering roles to separate model instances and route work between
-them. In automated program repair specifically, a recent line of work inserts an
-explicit \emph{root-cause analysis} step before repair. TraceCoder reasons over
-execution traces to locate the underlying fault~\cite{huang_tracecoder_2026},
-and Ashrafi et al.\ report gains from structured diagnostic
-prompting~\cite{ashrafi_enhancing_2025}. In both, rather than asking the model to
-correct a failing program directly, the system first asks what went wrong, and
-applies a correction only afterwards.
+software-engineering roles to separate model instances. In automated program
+repair, recent work adds an explicit \emph{root-cause analysis} (RCA) step.
+TraceCoder uses execution traces to locate the underlying fault
+~\cite{huang_tracecoder_2026}, while Ashrafi et al.\ report gains from
+structured diagnostic prompting~\cite{ashrafi_enhancing_2025}. Both diagnose a
+failure before asking the model to repair it.
 
-The intuition is borrowed from human debugging practice. Suppose a function
-crashes when given an empty list. One developer adds a guard at the point of the
-crash and moves on; the same underlying fault then resurfaces elsewhere. Another
-traces the crash to a missing input check and repairs that instead, and the
-whole class of failures disappears. Diagnosis is worth its cost when it converts
-the first kind of fix into the second.
+The intuition comes from human debugging. If a function crashes on an empty
+list, patching the crash site may leave the underlying fault intact. Tracing the
+failure to a missing input check may remove the whole class of failures.
+Diagnosis pays only when it enables the second kind of repair.
 
-That intuition is the subject of this dissertation, and the question it raises
-is narrower than it first appears. Every step in such a pipeline consumes
-computation. A diagnosis step is an additional model call on an additional
-context, and those tokens could instead have been spent generating another
-candidate solution. The relevant question is therefore not whether root-cause
-analysis helps compared with doing nothing, since almost any additional
-computation helps compared with doing nothing. It is whether root-cause analysis
-helps compared with spending the same computation differently. Relatively little
-of the existing literature is designed to answer that question, for reasons
-examined in Chapter~\ref{ch:background}.
+This dissertation tests that intuition under a constrained budget. Diagnosis
+adds a model call and context tokens that could instead generate another
+candidate. The relevant question is therefore not whether RCA beats doing
+nothing, but whether it beats another use of the same call budget. Few existing
+studies isolate that comparison, as Chapter~\ref{ch:background} explains.
 
 \section{Scope}
 
-The study is set in code repair because the domain admits an objective and
-automatic ground truth: a program either passes its tests or it does not, and no
-human adjudication is required. This makes it possible to compare feedback
-strategies on a large number of tasks at low cost, which a domain requiring
-human judgement would not permit. The project was originally conceived as the
-construction of a new repair architecture, and was redirected following
-supervisory discussion towards measuring the components of existing ones. This
-dissertation therefore does not propose a repair system. It is a controlled
-experiment on a repair pipeline, and its output is a measurement with
-confidence intervals rather than an artefact with a demonstration.
+Code repair provides an objective, automatic outcome: a program either passes
+its tests or it does not. This permits large-scale comparison without human
+judgement. The project originally aimed to build a new repair architecture, but
+supervisory discussion redirected it towards measuring existing components.
+The result is a controlled experiment with confidence intervals, not a new
+system demonstrated on selected examples.
 
 \section{Research questions}
 
@@ -78,63 +64,50 @@ before any real-model experiment was run.
     and task realism?
 \end{description}
 
-\noindent A fourth question, concerning whether an adaptive controller could
-select a repair strategy at run time, was carried as a stretch objective and is
-not answered here.
+RQ2 keeps the wording agreed at that point. Operationally, C0 and C1 are
+Coder-call-matched; diagnosis conditions add calls, so the study reports their
+realised token cost rather than treating every condition as fully cost-matched.
 
-To address these questions, five conditions were arranged as a ladder running
-from resampling with no feedback at all, through raw execution feedback, to
-structured root-cause analysis performed by an isolated analyser. Each rung adds
-one component of diagnostic machinery, so that each adjacent difference prices
-one design decision. The ladder was run across two models of differing
-capability and two benchmarks of differing difficulty, with three repetitions
-per cell. Chapter~\ref{ch:methodology} specifies the conditions, the controls
-and the analysis procedure in full.
+\noindent A fourth question about selecting a repair strategy at run time was a
+stretch objective and is not answered here.
+
+Five conditions form a ladder from resampling without feedback to structured
+RCA by an isolated analyser. Each rung adds one component, so each adjacent
+contrast prices one design decision. The experiment uses two models, two
+benchmarks and three repetitions per cell. Chapter~\ref{ch:methodology} gives
+the full design and analysis.
 
 \section{Contributions}
 
 \begin{enumerate}
   \item \textbf{A controlled, cost-reported decomposition of the repair loop.}
-    Rather than evaluating a repair system end to end, the study separates four
-    components of the feedback step --- execution feedback, a diagnosis turn,
-    structure imposed on that diagnosis, and the independence of the diagnoser
-    --- and prices each against a resampling control that consumes a comparable
-    number of model calls. Token cost is measured per call and reported
-    alongside every accuracy figure.
+    The study separates execution feedback, a diagnosis turn, diagnostic
+    structure and diagnoser isolation. The baseline uses a comparable call
+    budget for resampling, and measured token cost is reported with accuracy.
 
-  \item \textbf{Evidence that replicates across model and benchmark strata.}
+  \item \textbf{A pattern repeated across models and benchmarks.}
     Execution feedback improves solve rate over resampling for the more capable
-    model, and the components added above it do not. The direction of this
-    effect reverses with model capability, and the reversal is present in both
-    benchmark strata. Measured per problem solved, resampling was the least
-    expensive strategy in every cell of the design.
+    model; the components above it do not. The direction reverses for the weaker
+    model on both benchmarks. Resampling is cheapest per problem solved in all
+    four cells.
 
-  \item \textbf{Two conditions under which diagnosis cannot help, both
-    measured.} A diagnosis can only be as good as what the feedback describes,
-    and as good as the diagnoser. Both limits are observed: on the harder
-    benchmark the dominant failure was excessive running time, which the
-    feedback channel has no way to express, and across both benchmarks the
-    diagnoses carried almost no information beyond simply naming the commonest
-    failure class. This turns a null result into a conditional rule about when
-    to expect a diagnosis step to pay.
+  \item \textbf{Two measured limits on diagnosis.} Diagnosis is limited by both
+    the feedback and the diagnoser. On the harder benchmark, the channel could
+    not express the dominant timeout failure. Across both benchmarks, diagnoses
+    carried almost no information beyond the most common failure class. These
+    limits turn a null result into testable conditions for when RCA may pay.
 
-  \item \textbf{A validation procedure for the scoring harness itself.} A defect
-    in one benchmark's harness was found to fix the outcome of $42.9\%$ of its
-    tasks regardless of what any model produced. The procedure developed in
-    response --- including a probe that is itself checked against a deliberately
-    broken harness, since a check that cannot fail is not evidence --- applies to
-    any study whose conclusions rest on an automatic scorer.
+  \item \textbf{An independently checked scoring harness.} An audit found
+    identical terminal errors across all cells for $42.9\%$ of tasks and traced
+    $16$ of them to syntax failures generated by the scorer itself. The
+    replacement harness is tested with an oracle candidate and a deliberately
+    corrupted scorer.
 \end{enumerate}
 
 \section{Structure of this report}
 
-Chapter~\ref{ch:background} reviews the literature on repair loops,
-self-correction and multi-agent diagnosis, together with the methodological and
-evaluation-validity criticisms that motivate the study's controls, and states
-the resulting research gap. Chapter~\ref{ch:methodology} specifies the condition
-ladder, the fairness controls, the benchmarks, the system implementation and the
-validation of the measuring instrument. Chapter~\ref{ch:results} reports the
-outcome across all four cells of the design. Chapter~\ref{ch:discussion}
-interprets those results, relates them to previously reported findings, and sets
-out the design implications that follow. Chapter~\ref{ch:conclusion} summarises
-the work and identifies the experiments that should follow it.
+Chapter~\ref{ch:background} establishes the research gap.
+Chapter~\ref{ch:methodology} defines the conditions, controls, benchmarks and
+analysis. Chapter~\ref{ch:results} reports the four experimental cells, and
+Chapter~\ref{ch:discussion} interprets them and derives design implications.
+Chapter~\ref{ch:conclusion} summarises the findings and next experiments.
