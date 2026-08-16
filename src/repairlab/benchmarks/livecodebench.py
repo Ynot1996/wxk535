@@ -21,15 +21,38 @@ execute, so this pulls the underlying JSONL/parquet files directly with
 huggingface_hub (same approach validated manually in lcb_probe.py at the
 repo root).
 
-STATUS (2026-07-31): parsing logic below is written against the schema
-lcb_probe.py printed in an earlier manual run (question_id, question_title,
-platform, difficulty, contest_date, starter_code, metadata, public_test_cases,
-private_test_cases). It has NOT been exercised against the real download in
-this environment (no network access here). Before trusting real numbers:
-run `python lcb_probe.py` once to confirm the schema hasn't drifted, then run
-`pytest tests/test_livecodebench.py -k offline` (schema-independent, uses a
-synthetic fixture) and finally `load_problems(n=3)` for real end-to-end.
-Treat any pass rate from this loader as not evidential until that check runs.
+STATUS (2026-08-16): VALIDATED. The schema above was confirmed against the
+real download, the loader was exercised end-to-end, and the LiveCodeBench main
+experiment is complete: 63 call-based tasks x 5 conditions x 3 repetitions x
+2 models = 1,890 task-runs.
+
+One defect was found and fixed after the first collection. The generated
+scoring program embedded each expected value in the TEXT of an assertion
+message, so any payload containing a brace or a quotation mark produced a
+program that would not compile - and that task scored `syntax_error` for every
+candidate, in every condition, whatever the model produced. Because the
+instrument decided those outcomes rather than sampling them, they were
+identical across repetitions, which also faked low run-to-run variance. The
+anomaly that exposed it: 27 of 63 tasks (42.9%) returned an identical error in
+all 15 cells, 16 of them `syntax_error`.
+
+Two fixes followed, both below. The payload now sits in ONE string literal
+iterated by a fixed loop (`_encode_cases` / `_CHECK_TMPL`), so the emitted
+source has the same shape for every task and its compilability does not depend
+on the test data. And `_to_task` admits a task only if its scoring program is
+known to compile (the HARNESS INVARIANT). After the rebuild all 63 compile and
+the instrument-level exclusion set is empty.
+
+The 945 affected task-runs were quarantined under the old `lcb_main_*`
+run-name namespace and re-collected under `lcb_v2_*`; the old files are
+retained as the record the audit is computed from and are never mixed into
+analysis. See docs/planning/experiment_log.md and scripts/lcb_harness_audit.py
+(part C validates the oracle probe against a deliberately corrupted harness).
+
+Re-validating after any change here: `pytest tests/test_livecodebench.py`
+(offline, synthetic fixture, includes the brace/quotation-mark regression
+tests), then `python lcb_probe.py` to confirm the upstream schema has not
+drifted, then `load_problems(n=3)` for a real end-to-end check.
 """
 from __future__ import annotations
 
