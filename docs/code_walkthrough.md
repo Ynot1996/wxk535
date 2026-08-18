@@ -278,6 +278,8 @@ Nothing here touches the raw runs; every script reads `results/` and writes
 | `plot_budget.py` (90) | The pass@budget curves (RQ2). |
 | `lcb_harness_audit.py` (300) | Parts A/B/C: cross-cell identical-outcome detection, the oracle pass-through probe, and its negative control against a deliberately corrupted harness. |
 | `gen_shared_init.py` (new) | Generates one initial candidate per task for replay into every condition. |
+| `lcb_task_dates.py` (new) | Re-derives the studied LiveCodeBench task set with the loader's own filter chain and reports the contest-date span: 175 rows in the release, 63 survive, all 63 run, dates 2025-01-11 to 2025-04-05. The one script here that needs network; its output is committed to `analysis/lcb_task_dates.json` so it need not be re-run. |
+| `replay.py` (250) | Reconstructs any task-run from the stored record — prompt, every candidate, the feedback shown, each diagnosis, per-call cost — using the same history function the run used. `--list` shows tasks that needed a repair. |
 
 **The oracle probe is worth being able to explain.** LiveCodeBench ships no
 reference solutions, so the usual check — "the known-correct answer passes" — is

@@ -1,4 +1,4 @@
-# Handover — state of the project as of 2026-08-14
+# Handover — state of the project as of 2026-08-16
 
 ## 1. Where things stand
 
@@ -6,9 +6,9 @@
 |---|---|
 | **Report** | 53 pages total, **body 32** against a 40-page limit. Builds clean: 0 errors, 0 unresolved references or citations. |
 | **Slide deck** | Submitted to the inspector as `Slide-wxk535.pdf`, 10 pages, on time. |
-| **Backup slides** | 7 slides, separate file, not submitted — for the Q&A only. |
+| **Backup slides** | 7 slides (B1–B7), separate file, not submitted — for the Q&A only. |
 | **Experiments** | Closed. 6,810 report-grade task-runs plus a 2,460-run supplement. |
-| **Code** | 28 files, ~4,000 lines. 39 offline tests pass (2 sandbox-permission failures are environmental). |
+| **Code** | 28 files, ~4,000 lines. 41 tests; 39 pass anywhere, 2 fail only where the sandbox cannot write a temporary file (environmental). |
 
 **Deadlines.** Slides were due 14 Aug (done). Demo 17–28 Aug: 5-minute talk,
 then 15–20 minutes of questions. Report due 1 Sep.
@@ -43,14 +43,22 @@ LiveCodeBench (63), with Llama 3.3 70B and 3.1 8B, three repetitions per cell.
   the study's *best-supported* contrast, not as surviving any correction.
 - **C2 − C1 = 0.000** for the 70B on HumanEval+ (p = 1.000). In the other three
   cells +1.0 to +2.1 pp, every interval spanning zero.
+- **The correction is not what produces the null.** Uncorrected, not one of the
+  twelve diagnosis contrasts is significantly positive in any cell; the two
+  smallest p-values among them (0.057, 0.108) both belong to *negative*
+  differences. Say this when asked whether Holm was too strict.
 - **Cost:** resampling is cheapest per problem solved in all four cells, by
-  1.8× to 4.2×. Diagnoser calls are 36–42% of tokens in C2–C4.
-- **Mechanism, strong model:** 36% of LCB failures were timeouts; 71% of those
-  got only the content-free message; where the verdict was a timeout the
-  structured RCA said `logic` 94.2% of the time.
-- **Mechanism, weak model:** 94.9% of its failures had concrete feedback;
-  diagnosis agreement beat the majority-class base rate by +0.4 and −0.6 pp;
-  agreement did not predict repair success.
+  1.8× (HumanEval+ 70B) to 4.2× (LiveCodeBench 8B). Per cell: 1.8× / 3.1× /
+  2.7× / 4.2×. Diagnoser calls are 36–42% of tokens in C2–C4.
+- **Mechanism, strong model** (LiveCodeBench 70B): timeouts are 36.0% of all
+  C1–C4 attempts — the largest category after assertion failures — and 71.1% of
+  them returned only the content-free message. Of the 326 C3/C4 failing attempts
+  whose hidden verdict was a timeout, the diagnoser said `logic` 94.2% of the
+  time and named a performance-related class 2.8% of the time.
+- **Mechanism, weak model** (LiveCodeBench 8B): 94.9% of assertion failures
+  carried the expression, the expected value and the observed value; diagnosis
+  agreement beat the majority-class base rate by +0.4 and −0.6 pp; agreement did
+  not predict repair success.
 - **Supplementary run** (shared initial candidate, HumanEval+ 70B, 2,460 runs):
   solve rates replicate within 0.4 pp. On repair rate — a controlled contrast,
   all conditions entering repair on the same 72 task-runs — feedback is worth
@@ -59,6 +67,14 @@ LiveCodeBench (63), with Llama 3.3 70B and 3.1 8B, three repetitions per cell.
 - **Harness defect:** 27 of 63 LCB tasks (42.9%) returned an identical error in
   all 15 cells, 16 of them `syntax_error`; after the rebuild, 0. 945 task-runs
   quarantined and re-collected.
+
+**LiveCodeBench sample** (computed 2026-08-16 by `scripts/lcb_task_dates.py`;
+output committed to `analysis/lcb_task_dates.json`): 175 rows in the release,
+**63 survive the filter chain and all 63 were run** — the sample is not a
+truncation. Contest dates **2025-01-11 → 2025-04-05**, all leetcode, 20 hard /
+26 medium / 17 easy. All 63 postdate the Llama 3.x pretraining cutoff
+(December 2023) by 13–16 months. There is **no date filter in the loader**: say
+"the sample's dates span January to April 2025", never "I filtered by date".
 
 ---
 
@@ -77,7 +93,10 @@ reduce length to meet a word limit — so page-count trimming is done by hand.
 **Statistics.** McNemar's exact test (binary paired outcome), bootstrap CIs
 resampling *tasks*, Wilcoxon signed-rank (the paired counterpart of the
 Mann–Whitney U the supervisor asked about), Holm–Bonferroni over each cell's six
-contrasts. All three are reported even where they disagree.
+contrasts — four adjacent (C1−C0, C2−C1, C3−C2, C4−C3) and two cumulative
+(C3−C0, C4−C0), defined in `scripts/analyse.CONTRASTS`. Correction is per cell,
+not across cells, because the cells answer different questions. All three tests
+are reported even where they disagree.
 
 **C4's bundle has four components**, not three: fresh context, artefact-only
 input, separate persona, and — because the artefact is the *current* attempt —
@@ -87,13 +106,53 @@ repetition, cycling through rejected programs, and lost history (the gap is
 already open at the first diagnosis, where there is no history to lose — C3
 repairs 33 tasks at iteration 1 against C4's 23).
 
+**The isolation is in the Analyzer only.** `c4_indep_rca.analyze()` omits
+`coder_history`; `c4_indep_rca.repair()` still uses it, identically to C1–C3.
+Stripping history from the Coder as well would confound diagnoser isolation
+with Coder amnesia and make C4 − C3 unattributable. This is easy to misread
+from the file — check it before answering a question about it.
+
 **Repair rate** is descriptive in the main design because no provider seed was
 available, so each condition sampled its own first attempt. The supplementary
 run fixes this for one cell.
 
 ---
 
-## 5. Open items
+## 5. Known inconsistencies between documents
+
+**The 94.9% figure is a LiveCodeBench number, and slide 7 labels it
+HumanEval+.** `report/results.tex:437` has it right: on *LiveCodeBench*, 94.9%
+of the 8B's assertion failures carried concrete feedback. The submitted deck's
+slide 7 puts "95% of assertion failures had concrete feedback" under a column
+headed "8B / HumanEval+". The actual HumanEval+ 8B figure is 57.9%.
+
+The deck cannot be changed — it is submitted. Handle it verbally:
+
+- Always attribute the "failure was visible and diagnosis still did not help"
+  evidence to **LiveCodeBench 8B**, following the report.
+- If asked about the slide, say the column label is imprecise and the report has
+  the correct attribution. Do not defend the slide.
+- The argument survives the relocation: on LCB 8B the information was present
+  (94.9% concrete) and structured RCA still produced the worst result in the
+  study (C3 = 0.127 against C0 = 0.159).
+
+**Feedback is thin on HumanEval+ too**, and the report says so
+(`results.tex:449`): roughly three in ten failing attempts there received the
+"no examples available" message (30.5% for the 70B, 33.1% for the 8B). Do not
+claim HumanEval+ feedback was uniformly concrete — it was not. The defence
+against "your executor was too weak" rests on LCB 8B, plus the fact that the
+constraint applies identically to all five conditions and so cannot bias a
+contrast.
+
+**Per-attempt error-class shares** recomputed 2026-08-16 from `results/`
+(C1–C4 attempts): timeouts are 36% on LCB 70B, 13% on LCB 8B, and **0.6% / 0.8%
+on HumanEval+**. That last pair is the cleanest single statement of the
+observability axis — same environment, harder tasks, dominant failure mode
+changes from diagnosable to opaque.
+
+---
+
+## 6. Open items
 
 1. **8 pages of headroom.** The body was trimmed 48 → 32; Methodology went 16 → 6
    and Discussion 8 → 4. Check the read-through for anything cut too far,
@@ -105,30 +164,45 @@ run fixes this for one cell.
    against this year's handbook), `frontmatter.tex:58` (exact tool versions).
 3. **No supervisor meeting since early July.** He confirmed the RQs and asked for
    the U-test; results and the statistics were emailed on 6 Aug; no reply.
-4. **README headline table** still shows 0.877 at three decimals where the report
-   settled on the same value — check they agree.
+4. **Consider adding the LCB date span to the report.** The 2025-01 → 2025-04
+   range and the December 2023 cutoff make the contamination argument concrete
+   rather than asserted. It is a two-sentence addition to the benchmark
+   subsection and costs no page budget worth worrying about.
+5. **Confirm the Llama 3.1 / 3.3 pretraining cutoff from the model card**
+   before quoting December 2023 in the viva.
 
 ---
 
-## 6. Tools built along the way
+## 7. Fixed since the previous handover (2026-08-14)
 
-| | |
-|---|---|
-| `scripts/replay.py` | Reconstructs any task-run from the stored record — the task prompt, every candidate, the feedback shown, each diagnosis, the per-call cost — using the same history function the run used. `--list` shows tasks that needed a repair. Good for the demo. |
-| `docs/code_walkthrough.md` | All 28 files: what each does, why it exists, and the question most likely to follow. Ends with five things to be able to say without looking. |
-| `scripts/run_shared_init_experiment.sh` | The supplementary experiment, resumable, ~45 minutes. |
-| `scripts/lcb_harness_audit.py` | The instrument validation, including the oracle probe checked against a deliberately corrupted harness. |
+- `src/repairlab/benchmarks/livecodebench.py` — the module docstring still
+  carried a `STATUS (2026-07-31)` block saying the loader had not been exercised
+  against the real download and that "any pass rate from this loader [is] not
+  evidential". That predated 1,890 completed runs and the harness audit.
+  Replaced with a validated status that records the defect, the two fixes and
+  the quarantine. Comment only; no behaviour changed.
+- `scripts/lcb_task_dates.py` — new, read-only. Re-derives the studied task set
+  with the loader's own filter chain and reports the contest-date span.
+- `README.md` — corrected two substantive errors: the cost multiplier was given
+  as "1.6× (LCB 70B)" where the measured value is 2.7× and the minimum across
+  cells is 1.8× (HumanEval+ 70B); and the test count was 37 where there are now
+  41. Also: C1 was described as "raw traceback", which contradicts the
+  two-channel design — the Coder never sees hidden-suite output. Added the
+  benchmark-sample section, the cost table, the mechanism numbers, and the
+  missing scripts and test file to the repository map.
 
 ---
 
-## 7. How the work has been going
+## 8. How the work has been going
 
 The pattern that has produced the best results: a mechanism gets proposed, then
 tested against the full run before it goes into the report. Several have failed
 that test and been dropped — three for C4's deficit alone. The report says what
 remains unexplained rather than filling the gap, and that is deliberate.
 
-Two errors were caught by reading rather than by any check: the abstract
-overstating cost matching as "the same computation", and a paragraph in Chapter 4
-contradicting its own table about which contrast was exactly zero. Both were
-found during the first full read-through.
+Errors keep being caught by reading rather than by any check: the abstract
+overstating cost matching as "the same computation"; a paragraph in Chapter 4
+contradicting its own table about which contrast was exactly zero; the README
+cost multiplier; the slide-7 benchmark label. Every one surfaced during a
+read-through or a recomputation, none from a test. Budget reading time
+accordingly.
