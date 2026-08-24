@@ -1,6 +1,7 @@
 """F4 mechanism: diagnosis accuracy and its effect on repair (H1, H2).
 
-    PYTHONPATH=src python scripts/diagnosis_accuracy.py
+    PYTHONPATH=src python scripts/diagnosis_accuracy.py                # HumanEval+
+    PYTHONPATH=src python scripts/diagnosis_accuracy.py --prefixes lcb_v2_8b,lcb_v2
 
 Pre-registered metric (research_questions.md, RQ1 mechanism): agreement
 between the model-asserted ERROR_CLASS in a structured diagnosis (C3/C4) and
@@ -11,9 +12,17 @@ Hypotheses tested:
   H2  within a model, repair succeeds more often when the diagnosis agrees
       with the executor's classification than when it disagrees
 
-Writes analysis/diagnosis_accuracy.md, including a confusion matrix of
-asserted vs actual classes and the repair rate split by agreement.
+Writes analysis/diagnosis_accuracy[_<suffix>].md, including a confusion matrix
+of asserted vs actual classes and the repair rate split by agreement.
+
+`--prefixes` selects which run namespaces to analyse. It defaults to the
+HumanEval+ pair so the committed default output is unchanged. It exists because
+the report's headline mechanism figure -- what the diagnoser asserted when the
+hidden verdict was a timeout -- is a LiveCodeBench number, and HumanEval+ has
+almost no timeouts (0.6% of attempts) to compute it from. Without this flag that
+figure could not be reproduced from the committed scripts.
 """
+import argparse
 import json
 import math
 import pathlib
@@ -22,7 +31,13 @@ from collections import defaultdict
 
 RESULTS = pathlib.Path("results")
 OUT = pathlib.Path("analysis")
-RUN_RE = re.compile(r"^(?P<prefix>main8b|main)_s(?P<rep>\d+)_(?P<cond>c\d)$")
+DEFAULT_PREFIXES = ["main8b", "main"]
+
+
+def build_run_re(prefixes):
+    """Longest-first alternation so `lcb_v2_8b` is not eaten by `lcb_v2`."""
+    alt = "|".join(sorted((re.escape(p) for p in prefixes), key=len, reverse=True))
+    return re.compile(rf"^(?P<prefix>{alt})_s(?P<rep>\d+)_(?P<cond>c\d)$")
 EXCLUDED = {"HumanEval/32", "HumanEval/38"}
 STRUCTURED = {"c3", "c4"}          # only these emit a schema with ERROR_CLASS
 
@@ -65,7 +80,9 @@ def binom_two_sided(b, c):
     return min(1.0, 2 * sum(math.comb(n, i) for i in range(k + 1)) / (2 ** n))
 
 
-def main():
+def main(prefixes=None, suffix=""):
+    prefixes = prefixes or DEFAULT_PREFIXES
+    RUN_RE = build_run_re(prefixes)
     # per (model, cond): counts
     agree = defaultdict(int)
     total = defaultdict(int)
@@ -75,7 +92,7 @@ def main():
     ep = defaultdict(lambda: {"agree_rep": 0, "agree_n": 0,
                               "dis_rep": 0, "dis_n": 0})
 
-    for path in sorted(RESULTS.glob("main*_s*_c*.jsonl")):
+    for path in sorted(RESULTS.glob("*_s*_c*.jsonl")):
         m = RUN_RE.match(path.stem)
         if not m or m["cond"] not in STRUCTURED:
             continue
@@ -171,10 +188,20 @@ def main():
         lines.append("")
 
     OUT.mkdir(exist_ok=True)
-    (OUT / "diagnosis_accuracy.md").write_text("\n".join(lines))
+    name = f"diagnosis_accuracy{suffix}.md"
+    (OUT / name).write_text("\n".join(lines))
     print("\n".join(lines))
-    print(f"written: {OUT}/diagnosis_accuracy.md")
+    print(f"written: {OUT}/{name}")
 
 
 if __name__ == "__main__":
-    main()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--prefixes", default=",".join(DEFAULT_PREFIXES),
+                    help="comma-separated run namespaces, e.g. lcb_v2_8b,lcb_v2")
+    ap.add_argument("--suffix", default=None,
+                    help="output becomes analysis/diagnosis_accuracy<suffix>.md")
+    a = ap.parse_args()
+    pref = [x.strip() for x in a.prefixes.split(",") if x.strip()]
+    sfx = a.suffix if a.suffix is not None else (
+        "" if pref == DEFAULT_PREFIXES else "_" + "_".join(pref))
+    main(pref, sfx)

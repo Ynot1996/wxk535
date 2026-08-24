@@ -221,8 +221,16 @@ FB_LABEL = {"visible": "concrete failing example",
             "binary_examples_pass": "binary: 'examples pass, other tests fail'",
             "binary_no_examples": "binary: no examples available",
             "self_error": "candidate's own traceback"}
-FB_COLOR = {"visible": "#2ca02c", "binary_examples_pass": "#d62728",
-            "binary_no_examples": "#ff7f0e", "self_error": "#1f77b4"}
+# Colour alone must not carry the distinction: the four sources differ in
+# luminance as well as hue, so the panel survives greyscale printing, and each
+# also carries a hatch. Ordered dark -> light, which is also informative -> not.
+FB_COLOR = {"visible": "#1b4332", "self_error": "#4b7196",
+            "binary_examples_pass": "#c1666b", "binary_no_examples": "#e6d3a3"}
+FB_HATCH = {"visible": "", "self_error": "\\\\",
+            "binary_examples_pass": "//", "binary_no_examples": ".."}
+# Label text sits on top of the bar, so it follows the bar's luminance.
+FB_TEXT = {"visible": "white", "self_error": "white",
+           "binary_examples_pass": "white", "binary_no_examples": "black"}
 
 
 def fig_observability():
@@ -248,21 +256,25 @@ def fig_observability():
         for src in FB_ORDER:
             vals = [counts[(cell, c)][src] / t for c, t in zip(cats, totals)]
             ax.barh(range(len(cats)), vals, left=bottoms,
-                    color=FB_COLOR[src], label=FB_LABEL[src], height=.6)
+                    color=FB_COLOR[src], label=FB_LABEL[src], height=.6,
+                    hatch=FB_HATCH[src], edgecolor="white", linewidth=.6)
             for i, v in enumerate(vals):
-                if v > .08:
+                if v > .07:
                     ax.text(bottoms[i] + v / 2, i, f"{v:.0%}", ha="center",
-                            va="center", fontsize=8, color="white",
-                            fontweight="bold")
+                            va="center", fontsize=8.5,
+                            color=FB_TEXT[src], fontweight="bold")
+            bottoms_snapshot = list(bottoms)
             bottoms = [b + v for b, v in zip(bottoms, vals)]
         ax.set_yticks(range(len(cats)))
-        ax.set_yticklabels([f"{c}\n(n={t})" for c, t in zip(cats, totals)],
-                           fontsize=8)
+        pretty = {"timeout": "timeout", "assertion_failure": "wrong answer",
+                  "other": "other"}
+        ax.set_yticklabels([f"{pretty[c]}\n(n={t})" for c, t in zip(cats, totals)],
+                           fontsize=8.5)
         ax.set_xlim(0, 1)
         ax.set_title(title, fontsize=10)
         ax.spines[["top", "right"]].set_visible(False)
     h, l = axes[0].get_legend_handles_labels()
-    fig.legend(h, l, loc="lower center", ncol=2, fontsize=8.5, frameon=False)
+    fig.legend(h, l, loc="lower center", ncol=2, fontsize=9, frameon=False)
     fig.suptitle("Feedback the model received, by the error it was scored on "
                  "(C1–C4, failing attempts)", fontsize=11)
     fig.tight_layout(rect=(0, .09, 1, .95))
