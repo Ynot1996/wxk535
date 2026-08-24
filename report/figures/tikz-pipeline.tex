@@ -5,6 +5,7 @@
 
 \begin{figure}[H]
 \centering
+\scalebox{1.13}{%
 \begin{tikzpicture}[
   font=\small,
   node distance=8mm,
@@ -45,7 +46,8 @@
         fit=(diag)] {};
 \end{scope}
 
-\end{tikzpicture}
+\end{tikzpicture}%
+}
 \caption[The repair pipeline and its two test channels]{The pipeline held fixed
 throughout the study. The hidden suite determines the outcome and never enters a
 prompt (dashed); the feedback the model sees comes from the separate visible

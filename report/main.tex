@@ -47,6 +47,7 @@
 \captionsetup{font={small,stretch=1.0},labelfont=bf}
 \usepackage{multirow}
 \usepackage{longtable}
+\usepackage[titles]{tocloft}   % only to tighten the front-matter lists
 
 % ---------- float placement ----------
 % The defaults refuse to place more than 70% of a page as top floats and will
@@ -130,13 +131,33 @@
 
 \begin{document}
 
-% ---------- front matter: roman numerals, not counted in the page limit ----------
+% ---------- front matter ----------
+% Roman numerals are conventional, but note that the 40-page limit counts ALL
+% front matter (title page, declaration, abstract, contents, lists). Only the
+% bibliography and the appendices are excluded, so pages spent here are pages
+% taken from the body.
 \pagenumbering{roman}
 \input{frontmatter}
 
+\begingroup
+% Single spacing and tight leading here: these lists count against the page
+% limit, and the School's guidance reserves 1.5 spacing for the main text.
+\singlespacing
+\setlength{\cftbeforechapskip}{0.35em}
+\setlength{\cftbeforesecskip}{0pt}
+\setlength{\cftbeforefigskip}{0pt}
+\setlength{\cftbeforetabskip}{0pt}
 \tableofcontents
+% The two lists run on from the contents rather than each starting a fresh
+% page: the contents ends part-way down a page, and a page spent on white
+% space is a page taken from the body.
+\let\cleardoublepage\relax
+\let\clearpage\relax
+\bigskip
 \listoffigures
+\bigskip
 \listoftables
+\endgroup
 \clearpage
 
 % ---------- body: arabic numerals restart at 1 ----------
@@ -157,6 +178,14 @@
 \bibliography{references}
 
 \appendix
+% Appendix floats are excluded from the List of Figures and List of Tables.
+% Those lists count against the 40-page limit while the appendix does not, and
+% the appendix is navigable from its own entries in the table of contents.
+\captionsetup{list=no}
+% Likewise, appendix sections are listed in the contents at chapter level only.
+% The appendix does not count towards the page limit but its contents entries
+% do, and the appendix is short enough to navigate from its chapter heading.
+\addtocontents{toc}{\protect\setcounter{tocdepth}{0}}
 \input{appendix}
 
 \end{document}

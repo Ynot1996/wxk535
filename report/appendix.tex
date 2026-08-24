@@ -184,6 +184,22 @@ responsible is identical in all four programs. By the final attempt the repairs
 had introduced a second defect: \texttt{countSubstrings('5701283')} returns $19$
 against an expected $18$, an example the first attempt had passed.
 
+\section{Software architecture}
+\label{sec:architecture}
+
+Chapter~\ref{ch:methodology} argues that the conditions differ only in the
+feedback step. Figure~\ref{fig:implementation} shows why that is a property of
+the code rather than of the author's discipline: everything shared is written
+once, and a condition module can contribute only its diagnosis construction and
+the edges that place it in the graph. A condition therefore cannot differ from
+the others in a component it does not define. The invariant tests described in
+Section~\ref{sec:fairness} check the two properties that the structure alone
+cannot guarantee: that the Coder's message sequence is identical across C1--C4
+apart from the diagnosis exchange, and that no hidden-suite output reaches any
+prompt.
+
+\input{figures/tikz-implementation}
+
 \section{Recorded data schema}
 \label{sec:app-schema}
 
@@ -259,6 +275,26 @@ the same answer in fewer turns.
 
 \section{Data quality}
 \label{sec:app-dataquality}
+
+\paragraph{Which LiveCodeBench tasks discriminate.} A task can contribute to a
+condition contrast only if its outcome is not constant. Nine of the 63 tasks
+qualify for the 70B model: \texttt{lcb/3750}, \texttt{3763}, \texttt{3764},
+\texttt{3773}, \texttt{3776}, \texttt{3785}, \texttt{3793}, \texttt{3799} and
+\texttt{3832}. Thirteen qualify for the 8B model. Every other task passes in all
+fifteen condition--repetition cells or fails in all of them. Under a stricter
+definition --- the majority outcome across the three repetitions differing
+between conditions --- the count falls to five for each model. This is why
+Section~\ref{sec:lcb-power} treats the LiveCodeBench contrasts as descriptive.
+
+\paragraph{Two zero variances, and why they are not the defect signature.} C0
+and C1 on LiveCodeBench with the 8B model have a between-repetition standard
+deviation of exactly zero: all three repetitions solved $10$ and $8$ tasks
+respectively. The solved \emph{sets} differ --- they intersect in seven of
+thirteen for C0 and five of eleven for C1 --- so this is a coincidence of counts
+between three genuinely different samples, not the constant-per-task outcome
+that identified the harness defect. The check is a set comparison over the
+committed runs and can be repeated from them.
+
 
 \begin{table}[!ht]
   \centering
@@ -358,6 +394,72 @@ loss takes: not a diagnoser that fails to produce an analysis, but one that
 produces a confident analysis of the wrong thing and has no accumulated record
 against which to notice.
 
+\section{Two further mechanism tests}
+\label{sec:app-mechanism}
+
+Both tests read the committed runs and are reproduced by
+\texttt{scripts/diagnosis\_mechanism.py}; neither required new data.
+
+\paragraph{H5 --- does diagnosis substitute for thin feedback?} HumanEval+ tasks
+are split by whether the docstring yields a worked example that
+\texttt{executor.extract\_visible\_examples} can extract. The split is
+deterministic and is decided before any condition runs, so it is a property of
+the task rather than an outcome. Intervals resample tasks.
+
+\begin{table}[htbp]
+  \centering
+  \caption{C3 $-$ C1 by whether the task supplies a concrete failing example.}
+  \label{tab:app-stratified}
+  \small
+  \begin{tabular}{@{}llrrrr@{}}
+    \toprule
+    Model & Stratum & Tasks & C1 & C3 & C3 $-$ C1 (95\% CI) \\
+    \midrule
+    70B & example available & 122 & 0.858 & 0.869 & $+1.1$ pp $[-1.6, +3.8]$ \\
+    70B & no example        &  40 & 0.908 & 0.900 & $-0.8$ pp $[-4.2, +2.5]$ \\
+    8B  & example available & 122 & 0.732 & 0.708 & $-2.5$ pp $[-6.0, +1.1]$ \\
+    8B  & no example        &  40 & 0.600 & 0.567 & $-3.3$ pp $[-10.0, +3.3]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{H6 --- was the diagnosis acted on?} In the supplementary run every
+condition repairs the same failing program, so the repairs of one program can be
+compared with each other. There is no same-treatment replicate to serve as a
+null: each condition produces one repair per task-run, and a different
+repetition starts from a different initial program. The test is therefore
+relational. C2, C3 and C4 each receive a diagnosis and C1 does not, so if the
+diagnosis leaves a signature in the code, the diagnosed conditions should
+resemble each other more than any of them resembles C1. Similarity is
+\texttt{difflib}'s ratio after removing blank and comment-only lines.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Pairwise similarity between the repairs of one shared failing
+    program, over the $72$ episodes common to every condition.}
+  \label{tab:app-repair-similarity}
+  \small
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    Pair & Mean similarity & SD \\
+    \midrule
+    C1 vs C2 (diagnosed vs not) & 0.814 & 0.161 \\
+    C1 vs C3 (diagnosed vs not) & 0.842 & 0.164 \\
+    C1 vs C4 (diagnosed vs not) & 0.822 & 0.160 \\
+    C2 vs C3 (both diagnosed)   & 0.829 & 0.163 \\
+    C2 vs C4 (both diagnosed)   & 0.790 & 0.169 \\
+    C3 vs C4 (both diagnosed)   & 0.847 & 0.136 \\
+    \midrule
+    \multicolumn{3}{@{}l}{Mean to the undiagnosed condition $0.826$; mean among the diagnosed $0.822$.} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The measure is not insensitive: the fraction of the given program that each
+condition rewrites is $0.373$ for C0, which draws a fresh sample, against
+$0.124$, $0.176$, $0.147$ and $0.123$ for C1--C4. It separates resampling from
+repair; it does not separate diagnosed repair from undiagnosed repair.
+
 \section{Repair rate by initial error class}
 \label{sec:app-errorclass}
 
@@ -404,14 +506,27 @@ cost-controlled comparison. They are computed by
 \path{analysis/passatbudget.csv}, with figures produced by
 \path{scripts/plot_budget.py}.
 
-They are not reproduced here because they carry the same information as
-Figure~\ref{fig:pareto} in a less legible form. A pass@budget curve shows solve
-rate as a function of cumulative token spend, so the comparison between two
-conditions must be read off the vertical distance between two curves at a chosen
-budget. The cost--accuracy plane of Figure~\ref{fig:pareto} places each condition
-at its realised cost and solve rate, which makes the same comparison a matter of
-relative position. The curves are retained in the repository so that the reading
-can be checked.
+The curve for the cell that carries the main result is reproduced below. It is
+kept out of the body because it carries the same information as
+Figure~\ref{fig:pareto} in a less legible form: a pass@budget curve requires the
+comparison between two conditions to be read off the vertical distance between
+two lines at a chosen budget, whereas the cost--accuracy plane places each
+condition at its realised cost and solve rate and makes the same comparison a
+matter of relative position.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.86\textwidth]{passatbudget_main}
+  \caption[Pass@budget, HumanEval+ 70B]{Solve rate as a function of cumulative
+    token spend, HumanEval+ with the 70B model. This is the fixed-budget view of
+    the same comparison: read vertically at any budget to see which strategy
+    solves more for that expenditure. C0 is above or level with every repair
+    condition until well beyond the budget at which it terminates.}
+  \label{fig:passatbudget}
+\end{figure}
+
+The remaining cells are in \path{analysis/} and may be regenerated with
+\path{scripts/plot_budget.py}.
 
 \section{Reproducing the results}
 \label{sec:app-repro}

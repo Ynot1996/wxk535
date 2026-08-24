@@ -92,11 +92,16 @@ message sequences before every batch.
 \paragraph{Two test channels.}
 \label{sec:oracle}
 The hidden suite decides whether a program passes and assigns an error class,
-but its test data and output are never shown to a model. Feedback comes from a
-separate visible channel. It may contain the program's own traceback, up to three
-failed examples already present in the task, or only the statement that further
-tests failed. Each attempt records which source was used. This prevents a repair
-from succeeding by copying a hidden answer.
+but its test data and output are never shown to a model. Feedback comes instead
+from a separate visible channel, carrying the program's own traceback, up to
+three failed examples already present in the task, or only the statement that
+further tests failed. Without this separation a repair could succeed by copying
+a hidden answer, and the conditions that see more feedback turns would copy
+more. Every attempt records which of the four sources was used, so the price of
+the control can be quantified rather than assumed. Figure~\ref{fig:pipeline}
+shows the two channels and the single step in which the conditions differ.
+
+\input{figures/tikz-pipeline}
 
 \paragraph{A fixed executor.} The Executor is a deterministic program, not an
 LLM agent. It applies the same tests, timeout and error taxonomy to every
@@ -113,15 +118,16 @@ solved rather than describing all conditions as cost-matched.
 
 \paragraph{Frozen settings.} Prompts, the schema and feedback policy were frozen
 before report-grade runs. All conditions use temperature $T=0.6$ and pinned model
-identifiers. The pipeline was implemented as condition graphs over a shared
-state. Shared generation, execution, history and recording code is defined once;
-a condition supplies only its feedback or diagnosis step. Offline tests also
-assert that no Coder history reaches the C4 Analyzer and no hidden-suite output
+identifiers. The pipeline is a set of condition graphs over a
+shared state: everything shared is defined once and a condition supplies only
+its diagnosis step, so the invariant is a property of the module structure
+rather than of the author's discipline (Appendix~\ref{sec:architecture}).
+Offline tests assert the two properties structure alone cannot guarantee: that
+no Coder history reaches the C4 Analyzer, and that no hidden-suite output
 reaches any prompt.
 
-Candidate programs run in a subprocess with timeouts. This is adequate for the
-non-adversarial benchmarks used here, but it is not a security boundary for
-untrusted code.
+Candidate programs run in a subprocess with timeouts: adequate for the
+non-adversarial benchmarks used here, but not a security boundary.
 
 \section{Benchmarks and task selection}
 \label{sec:benchmarks}
@@ -143,10 +149,10 @@ feedback strategy.
 
 \paragraph{Repository-scale tasks.}
 \label{sec:benchmarks-swe}
-A SWE-bench Lite stratum was proposed but left outside the confirmed core scope.
-Repository repair requires a different execution and localisation process. It
-remains important future work because diagnosis may be more useful when a fault
-can be far from its symptom~\cite{jimenez_swe-bench_2024}.
+A SWE-bench Lite stratum was proposed but left outside the confirmed scope: it
+requires a different execution and localisation process. It remains important
+future work, because diagnosis may matter more when a fault is far from its
+symptom~\cite{jimenez_swe-bench_2024}.
 
 \section{Instrument validation}
 \label{sec:instrument}
@@ -178,35 +184,37 @@ receiving less time per case.
 \section{Data and outcome measures}
 \label{sec:recording}
 
-The system records one raw row per model call, including task, model, condition,
-repetition, attempt, outcome, feedback source and token counts. Aggregation is
-performed only during analysis. HumanEval+ predates per-call logging, so its
-task-level outcomes and token totals are complete but diagnosis-cost
-decomposition and program trajectories are available only for LiveCodeBench.
-Appendix~\ref{sec:app-schema} lists the schema.
+The system records one raw row per model call --- task, model, condition,
+repetition, attempt, outcome, feedback source and token counts --- and
+aggregates only during analysis (Appendix~\ref{sec:app-schema}). HumanEval+
+predates per-call logging, so its task-level outcomes and token totals are
+complete but the diagnosis-cost decomposition and program trajectories exist
+only for LiveCodeBench.
 
 \label{sec:outcomes}
 The primary outcome is \textbf{final solve rate}: the proportion of task-runs
-passing the hidden suite within budget. It evaluates the whole pipeline. Each
+passing the hidden suite within budget, which evaluates the whole pipeline. Each
 condition sampled its own initial candidate because the provider supplied no
-deterministic seed. Cross-condition differences therefore compare complete
-pipelines; they do not hold the first program fixed.
-
-Within-condition repair rate,
-$P(\text{final pass}\mid\text{initial attempt failed})$, is supplementary. The
-tasks entering repair differ between conditions, so this measure cannot by
-itself establish that one repair strategy is better. Cost is reported as total
-tokens and tokens per solved problem.
+deterministic seed, so cross-condition differences compare complete pipelines
+rather than holding the first program fixed. Within-condition repair rate,
+$P(\text{final pass}\mid\text{initial attempt failed})$, is supplementary: the
+tasks entering repair differ between conditions, so it cannot by itself
+establish that one repair strategy is better. Cost is reported as total tokens
+and tokens per solved problem.
 
 \section{Analysis procedure}
 \label{sec:analysis}
 \label{sec:stats}
 
 Conditions are compared on the same tasks. The analysis reports the solve-rate
-difference in percentage points and a task-level bootstrap 95\% interval based
-on 20,000 resamples. Resampling tasks, rather than individual task-runs, keeps
-the three repetitions of one task together and avoids treating them as
-independent evidence.
+difference in percentage points and a task-level bootstrap 95\% interval from
+$2{,}000$ resamples, and $5{,}000$ for the difference-in-differences.
+Resampling tasks, rather than individual task-runs, keeps the three repetitions
+of one task together and avoids the pseudo-replication that would follow from
+treating the $486$ correlated task-runs of a HumanEval+ cell --- $189$ on
+LiveCodeBench --- as independent observations. Two thousand resamples suffice because
+interval resolution is bounded by the task count rather than the resample count:
+eight seeds move each bound by at most $0.2$ points.
 
 Two paired tests are also reported. McNemar's exact test uses binary
 task-repetition outcomes and asks whether disagreements favour one condition.
@@ -221,17 +229,22 @@ between the 70B and 8B models.
 \label{sec:exclusions}
 
 HumanEval/32 is excluded because several valid polynomial roots can be correct,
-making equality with one reference output invalid. HumanEval/38 is excluded
-because its reference check uses unseeded randomness. Both exclusions depend on
-the instrument, not on condition results, and are applied to every model and
-condition. The rebuilt LiveCodeBench harness excluded no tasks.
+so equality with one reference output is not a valid test; HumanEval/38 because
+its reference check uses unseeded randomness. Both depend on the instrument
+rather than on condition results, and apply to every model and condition. The
+rebuilt LiveCodeBench harness excluded no tasks.
 
-LiveCodeBench condition tests are treated as descriptive. With 63 tasks and low
-solve rates, a difference of two percentage points is roughly one task. For the
-70B model, only nine tasks vary across conditions; the others always pass or
-always fail. Point estimates and intervals are therefore reported without using
-a non-significant result as proof of equivalence. Cost and mechanism analyses
-use many more attempts and are less constrained by this task count.
+\subsection{Statistical power on LiveCodeBench}
+\label{sec:lcb-power}
+
+LiveCodeBench condition tests are treated as descriptive. With 63 tasks two
+percentage points is roughly one task, and only nine of them produce a different
+outcome anywhere in the design for the 70B model, thirteen for the 8B: every
+other task passes in all fifteen condition--repetition cells or fails in all of
+them, so it cannot contribute to any contrast
+(Appendix~\ref{sec:app-dataquality}). Estimates and intervals are reported
+without treating a non-significant result as proof of equivalence; cost and
+mechanism analyses use many more attempts and are less constrained.
 
 \section{Threats to validity}
 \label{sec:threats}
@@ -240,13 +253,21 @@ The visible channel cannot express every cause. In particular, a slow program
 may pass small public examples and receive only a generic failure message. This
 limits any diagnosis built from that channel and becomes part of the result.
 
+The instrument check establishes less than it may appear to. It shows that no
+task is decided by the scorer rather than the candidate, but not that a timeout
+always means a slow candidate rather than an under-budgeted suite: on
+LiveCodeBench $64.5\%$ of timeouts occurred on candidates whose visible examples
+had all passed, which is consistent with either reading. The budget is
+LiveCodeBench's own convention and identical across conditions, so it cannot
+bias a contrast, but it bounds how far ``timeout'' can be interpreted.
+
 C4 bundles several changes: fresh context, a separate persona, artefact-only
 input and no history of earlier failed repairs. It uses the same model weights
 as C3. The missing C5 condition means this study cannot separate role framing
 from a genuinely different Analyzer model.
 
-The models come from one family and provider, and both benchmarks contain
-single-file tasks. Results should not be extrapolated to reasoning-tuned models,
-other model families or repository-scale repair. Sampling at $T=0.6$ also means
-the experiment is not bit-reproducible; the raw report-grade records and analysis
-scripts are retained as the evidence for the reported numbers.
+The models come from one family and provider and both benchmarks contain
+single-file tasks, so results should not be extrapolated to reasoning-tuned
+models, other families or repository-scale repair. Sampling at $T=0.6$ makes the
+experiment non-reproducible bit for bit; the committed records and scripts are
+the evidence for the reported numbers.

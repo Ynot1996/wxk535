@@ -53,6 +53,8 @@ not account for the extra inference: several model calls are compared with one.
 \section{Multi-agent decomposition and root-cause analysis}
 \label{sec:bg-multiagent}
 
+Pan et al.'s survey of self-correction~\cite{pan_automatically_2023} groups these designs by the source of the corrective signal and reaches the same conclusion as the critical work below: the strategies that hold up are those with an external signal, not those that rely on the model inspecting itself.
+
 A second strand distributes work across specialised roles. Frameworks such as
 MetaGPT~\cite{hong_metagpt_2024}, ChatDev~\cite{qian_chatdev_2024} and
 AutoGen~\cite{wu_autogen_2023} assign software-engineering personas to separate
@@ -69,6 +71,8 @@ structured diagnostic prompting, and CodeCoR~\cite{pan_codecor_2025} inserts
 self-reflective quality checks between agents. These systems report gains over
 simpler pipelines, and the reported gains are consistent across several
 benchmarks.
+
+Recent surveys of LLM-based agents for code generation and software engineering~\cite{dong_survey_2025,liu_large_2025} catalogue dozens of such systems and note the same pattern: role decomposition is nearly universal, while controlled evidence for any individual role is scarce.
 
 Two limitations matter here. First, whole-system evaluation cannot identify
 which component caused a gain or whether another use of the same computation
@@ -153,6 +157,40 @@ work: separate each diagnostic increment; compare it with resampling rather
 than one attempt; hold the feedback policy constant and free of hidden-test
 content; and repeat the comparison across model capability and benchmark
 difficulty.
+
+Table~\ref{tab:related-comparison} sets out why the combination is missing.
+The multi-agent systems are evaluated against a simpler pipeline or against
+ablations of themselves, so a gain shows that the extra machinery helps but not
+that it helps more than the same computation spent elsewhere. The
+self-correction studies compare against a single attempt, which prices repair
+against no repair rather than against resampling. Only Olausson et
+al.~\cite{olausson_is_2024} match the budget, and they vary the feedback
+provider rather than the diagnostic structure. Access to the failing test
+differs again: several systems let the model see the case it failed, so an
+apparent diagnosis gain may be a feedback gain, which is exactly the confound
+Kamoi et al.~\cite{kamoi_when_2024} identify. Fixing the feedback policy while
+varying only the diagnosis step is what isolates the quantity of interest.
+
+\begin{table}[htbp]
+  \centering
+  \caption[How related work sets up its comparison]{How the comparison is set up in representative related work. A gain
+    is interpretable as a gain \emph{from diagnosis} only when the baseline
+    spends the same budget and both arms see the same feedback.}
+  \label{tab:related-comparison}
+  \small
+  \begin{tabular}{@{}p{3.0cm}p{3.4cm}p{1.5cm}p{5.4cm}@{}}
+    \toprule
+    Work & Compared against & Budget matched & Feedback available to the model \\
+    \midrule
+    MetaGPT, ChatDev, AutoGen & no repair baseline (system demonstrations) & --- & --- \\
+    AgentCoder, MapCoder & a simpler pipeline & no & generated tests, executed \\
+    TraceCoder, CodeCoR & ablations of the same system & no & execution traces or reflection output \\
+    Self-Refine, Self-Debug, Reflexion & a single attempt & no & varies; sometimes the failing test \\
+    Olausson et al. & cost-matched sampling & yes & the failing test \\
+    \textbf{This study} & \textbf{cost-matched resampling (C0)} & \textbf{yes, Coder calls} & \textbf{visible channel only; hidden-suite output never enters a prompt} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 The ladder in Chapter~\ref{ch:methodology} combines these requirements. Its top
 contrast appears absent from the reviewed literature: schema-constrained RCA by

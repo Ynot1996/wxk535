@@ -68,7 +68,11 @@ Table~\ref{tab:solve-rates} and Figure~\ref{fig:solve-rate} show the same sign
 pattern on both benchmarks: every repair condition is above C0 for the 70B
 model and below C0 for the 8B model.
 
-Between-repetition standard deviations range from $0.004$ to $0.036$, so the
+Between-repetition standard deviations range from $0.000$ to $0.036$. The two
+zeros --- C0 and C1 on LiveCodeBench with the 8B model --- arise because three
+independent repetitions solved the same \emph{number} of tasks, not the same
+tasks, and so are not the constant-outcome signature that exposed the harness
+defect (Appendix~\ref{sec:app-dataquality}). So the
 differences discussed below --- typically two to five percentage points --- are
 of the same order as, or somewhat larger than, ordinary sampling variation. This
 is why the paired analysis matters: comparing conditions task by task removes
@@ -237,16 +241,6 @@ therefore central to the comparison.
   \end{tabular}
 \end{table}
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.86\textwidth]{passatbudget_main}
-  \caption[Pass@budget, HumanEval+ 70B]{Solve rate as a function of cumulative
-    token spend, HumanEval+ with the 70B model. This is the fixed-budget view of
-    the same comparison: read vertically at any budget to see which strategy
-    solves more for that expenditure. C0 is above or level with every repair
-    condition until well beyond the budget at which it terminates.}
-  \label{fig:passatbudget}
-\end{figure}
 
 \begin{figure}[htbp]
   \centering
@@ -259,9 +253,10 @@ therefore central to the comparison.
   \label{fig:pareto}
 \end{figure}
 
-Figure~\ref{fig:passatbudget} compares solve rate at a fixed token budget;
-Table~\ref{tab:cost-per-solve} divides spend by solved problems. Both
-pre-specified views agree.
+Two pre-specified views of the same comparison agree.
+Table~\ref{tab:cost-per-solve} divides spend by solved problems, and the
+pass@budget curve (Appendix~\ref{sec:app-passatbudget}) fixes the spend and
+reads off the output.
 
 \paragraph{What the marginal token buys.} The pass@budget curve also supports
 the secondary cost measure specified with it: the tokens required per additional
@@ -662,9 +657,11 @@ up in that order.
 
 \begin{description}
   \item[F1.] Execution feedback beats call-matched resampling for the capable
-    model ($+4.1$pp on HumanEval+, Holm-corrected $p = 0.008$; $+3.2$pp in the
-    same direction on LiveCodeBench), and does not for the weaker one. This is
-    the study's best-supported contrast (Section~\ref{sec:res-feedback}).
+    model, and does not for the weaker one: $+4.1$pp on HumanEval+, task-level
+    bootstrap $[+1.0, +7.4]$, Holm-corrected McNemar $p = 0.008$ but Wilcoxon
+    not surviving; $+3.2$pp in the same direction on LiveCodeBench. This is the
+    study's best-supported contrast, which is weaker than significance under
+    every unit (Section~\ref{sec:res-feedback}).
 
   \item[F2.] Adding a diagnosis step on top of feedback changes nothing.
     C2 $-$ C1 is exactly zero for the 70B model on HumanEval+ and
