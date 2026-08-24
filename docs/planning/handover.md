@@ -8,7 +8,7 @@
 | **Slide deck** | Submitted to the inspector as `Slide-wxk535.pdf`, 10 pages, on time. |
 | **Backup slides** | 7 slides (B1–B7), separate file, not submitted — for the Q&A only. |
 | **Experiments** | Closed. 6,810 report-grade task-runs plus a 2,460-run supplement. |
-| **Code** | 28 files, ~4,000 lines. 41 tests; 39 pass anywhere, 2 fail only where the sandbox cannot write a temporary file (environmental). |
+| **Code** | 28 files, ~4,000 lines. **41 tests, all passing** (offline, mocked LLM, no API key). Two exercise the execution sandbox and need a writable temp directory. |
 
 **Deadlines.** Slides were due 14 Aug (done). Demo 17–28 Aug: 5-minute talk,
 then 15–20 minutes of questions. Report due 1 Sep.
@@ -152,6 +152,64 @@ changes from diagnosable to opaque.
 
 ---
 
+## 5b. A candidate program modified the environment mid-experiment (found 2026-08-16)
+
+**What happened.** The sandbox is a subprocess that inherits this process's
+environment, so a candidate can install packages. One did. On HumanEval/32 in
+`shared_s3_c3`, after three attempts failed with `No module named 'scipy'`, the
+Coder wrote:
+
+    try:
+        import scipy
+        from scipy.optimize import fsolve
+    except ImportError:
+        import subprocess, sys
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "scipy"])
+
+The attempt itself failed (`name_error`), but **the pip call succeeded**:
+`.venv/.../scipy-1.18.0.dist-info` has mtime 2026-08-10 21:44:44 local, seven
+seconds after that run's timestamp of 21:44:37. (The mount reports UTC; the
+one-hour offset was calibrated against four result files whose in-record
+timestamps are known.) scipy was absent for the entire study before that moment
+and present after it.
+
+**Blast radius: zero analysed task-runs.** Every candidate in the entire corpus
+that mentions scipy is on HumanEval/32 - verified by scanning all 17,495 stored
+candidates - and HumanEval/32 is excluded by `repairlab/exclusions.py`, so it is
+in no denominator. Concretely:
+
+- The HumanEval+ main runs (26-28 July) and both LiveCodeBench main runs
+  (1-2 August) predate the event entirely.
+- Only `shared_s3_c4.jsonl` and the fifteen `shared_*.rescore.json` files were
+  written afterwards, so only those executed in a scipy-available environment.
+  No candidate in them imports scipy except on HumanEval/32.
+
+The exclusion of HumanEval/32 was pre-specified in July for an unrelated reason
+(the reference check accepts any valid root), and it independently quarantines
+this incident. That is luck, not design - say so if asked.
+
+**Related checks, all clean.** The same scan of 17,495 candidates found zero
+network use (`requests`, `urllib`, `socket`, `urlopen`, ...), zero filesystem
+access (`open(`, `shutil`, `os.remove`, ...), and zero self-inspection
+(`__file__`, `inspect.getsource`, `linecache`) - the last matters because the
+candidate and the hidden test suite are written to the SAME temporary file, so a
+candidate could in principle read the answer key at run time. `eval(` appears 11
+times, all on HumanEval/160, where evaluating an arithmetic expression is the
+task. `subprocess.` appears once: the incident above.
+
+**How to present this.** Volunteer it. A threat that was theoretical is now
+documented as having occurred once, with its impact bounded to zero by
+independent means and its absence elsewhere verified by an exhaustive scan.
+Refusing to state it and being asked "could generated code have changed your
+environment?" is much worse.
+
+**Fixed forward.** `runner.run` now records an `environment` block in every
+config: Python version, platform, interpreter path, package count, and a
+SHA-256 of the pinned package list (`runner.environment_fingerprint`). Two runs
+can now be proved to have seen the same environment. This does not repair the
+collected data; it closes the gap for anything collected from now on. The
+stronger fix is Docker behind `run_tests`, already listed as a limitation.
+
 ## 6. Open items
 
 1. **8 pages of headroom.** The body was trimmed 48 → 32; Methodology went 16 → 6
@@ -192,6 +250,25 @@ changes from diagnosable to opaque.
   missing scripts and test file to the repository map.
 
 ---
+
+## 7b. Reproducibility gaps closed (2026-08-16)
+
+Two figures the report quotes could not be produced by any committed script.
+Both now can, and both reproduce the reported values exactly.
+
+- `scripts/analyse_shared_init.py` (new). `analyse.py` matches only the four
+  main namespaces, so nothing read `shared_s*`. The new script confirms the
+  control holds -- the five episode sets are **identical**, 72 task-runs over 33
+  tasks -- and returns C0 0.264 / C1 0.514 / C2 0.500 / C3 0.556 / C4 0.403,
+  C1-C0 = +25.0pp (Holm 0.007), C4-C3 = -15.3pp (Holm 0.051). It also reports
+  two cumulative contrasts the backup slide omits: C3-C0 = +29.2pp (Holm 0.001)
+  and C4-C0 = +13.9pp (Holm 0.192). It reuses `analyse.holm_bonferroni` and
+  `analyse.CONTRASTS`, so the correction is provably the same one. Writes
+  `analysis/shared_init.md` and `analysis/fig_repair_rate_shared.png` -- the
+  supplementary run had no figure before this.
+- `scripts/diagnosis_accuracy.py --prefixes lcb_v2_8b,lcb_v2` (new flag). The
+  94.2% timeout figure is a LiveCodeBench number and the script matched only
+  `main*`. The default output is unchanged.
 
 ## 8. How the work has been going
 

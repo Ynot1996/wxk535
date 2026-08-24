@@ -215,6 +215,8 @@ scripts/
   plot_results.py         — the four report figures
   lcb_harness_audit.py    — instrument validation for LiveCodeBench
   lcb_task_dates.py       — contest-date span of the 63 studied LCB tasks
+  analyse_shared_init.py  — the supplementary run: repair rate as a paired,
+                            controlled contrast (+ fig_repair_rate_shared.png)
   replay.py               — reconstruct any task-run from the stored record
   gen_shared_init.py · run_shared_init_experiment.sh — the supplementary run
   error_classes.py · diagnosis_accuracy.py · fixation.py · plot_budget.py
@@ -239,9 +241,9 @@ pip install -r requirements.txt
 PYTHONPATH=src python -m pytest tests/ -q
 ```
 
-41 tests, no network or API key required. 39 pass anywhere; 2 fail on machines
-where the sandbox cannot write a temporary file, which is environmental and
-not a defect in the code under test.
+41 tests, all passing. No network or API key required: the LLM is mocked and
+the benchmark fixtures are synthetic. Two of the tests exercise the execution
+sandbox and therefore need a writable temporary directory.
 
 ### Reproducing every number in the report, from the committed data
 
@@ -252,6 +254,10 @@ PYTHONPATH=src python scripts/export_raw.py     # results/ -> analysis/raw/*.csv
 PYTHONPATH=src python scripts/analyse.py        # tables + McNemar + bootstrap + Holm
 PYTHONPATH=src python scripts/plot_results.py   # the four figures
 PYTHONPATH=src python scripts/replay.py --list  # task-runs that needed a repair
+PYTHONPATH=src python scripts/analyse_shared_init.py            # supplementary run
+PYTHONPATH=src python scripts/diagnosis_accuracy.py             # HumanEval+ mechanism
+PYTHONPATH=src python scripts/diagnosis_accuracy.py \
+    --prefixes lcb_v2_8b,lcb_v2                                 # LiveCodeBench mechanism
 ```
 
 `scripts/lcb_task_dates.py` is the one script that needs network: it
