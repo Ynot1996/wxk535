@@ -93,6 +93,55 @@ def completed_task_ids(out_path: pathlib.Path) -> Set[str]:
     return done
 
 
+def environment_fingerprint() -> dict:
+    """Record WHICH Python and WHICH installed packages produced a run.
+
+    Motivation (added 2026-08-16, after the fact). The sandbox is a subprocess
+    that INHERITS this process's environment, so a candidate that imports a
+    library succeeds or fails according to what happens to be installed at run
+    time. That makes the installed set part of the measuring instrument, and it
+    was not being recorded: a run collected weeks after another could differ in
+    a way no later analysis could detect.
+
+    The already-collected runs cannot be repaired retrospectively, but the gap
+    is bounded and checkable from the data that exists: across all 17,495
+    stored candidates the missing-module rate is 0.04-1.13% per cell, and the
+    same module (scipy) is absent in both the July and the August runs, so no
+    drift is observable over the collection window. This function closes the
+    gap for anything collected from now on.
+
+    Cheap by construction: the package list is hashed rather than stored, so a
+    config file stays small, while `packages_sha256` still proves whether two
+    runs saw the same environment. `packages` keeps the top-level names only
+    (no versions) as a human-readable fallback; set REPAIRLAB_FULL_FREEZE=1 to
+    store the fully pinned list instead.
+
+    Never raises: a fingerprint is diagnostic metadata, and failing to collect
+    it must not abort an eight-hour experiment.
+    """
+    import hashlib
+    import platform
+    import sys as _sys
+
+    info = {"python": platform.python_version(),
+            "implementation": platform.python_implementation(),
+            "platform": platform.platform(),
+            "executable": _sys.executable}
+    try:
+        from importlib import metadata as _md
+        pinned = sorted(f"{d.metadata['Name']}=={d.version}"
+                        for d in _md.distributions()
+                        if d.metadata and d.metadata.get("Name"))
+        info["packages_sha256"] = hashlib.sha256(
+            "\n".join(pinned).encode()).hexdigest()
+        info["n_packages"] = len(pinned)
+        info["packages"] = (pinned if os.environ.get("REPAIRLAB_FULL_FREEZE")
+                            else sorted({p.split("==")[0] for p in pinned}))
+    except Exception as e:                      # diagnostic only - never fatal
+        info["packages_error"] = f"{type(e).__name__}: {e}"
+    return info
+
+
 def run(condition: str, n: int, max_iterations: int = 3, k: int = 4,
         temperature: float = 0.6, offset: int = 0,
         mock_responses: Optional[List[str]] = None,
@@ -127,6 +176,9 @@ def run(condition: str, n: int, max_iterations: int = 3, k: int = 4,
               "rep": rep if rep is not None else parse_rep(run_name),
               "timeout_s": TIMEOUT_S,
               "shared_init": shared_init,
+              # The sandbox inherits this environment, so it is part of the
+              # instrument; see environment_fingerprint().
+              "environment": environment_fingerprint(),
               "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S")}
     config_path = RESULTS_DIR / f"{run_name}.config.json"
     if not config_path.exists():
