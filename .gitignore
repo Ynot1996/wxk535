@@ -28,6 +28,11 @@ results/*.config.json
 !results/lcb_v2_s*.config.json
 !results/lcb_v2_8b_s*.jsonl
 !results/lcb_v2_8b_s*.config.json
+# Supplementary experiment (shared initial candidate, HumanEval+ 70B).
+# The report cites its repair-rate contrasts, so its raw runs are evidence and
+# must travel with the repository.
+!results/shared_s*.jsonl
+!results/shared_s*.config.json
 
 # Analysis-ready exports: small, and the form every statistic is computed from.
 !analysis/raw/*.csv

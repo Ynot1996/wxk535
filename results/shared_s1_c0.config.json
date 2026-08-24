@@ -1,0 +1,15 @@
+{
+  "condition": "c0",
+  "n": 164,
+  "offset": 0,
+  "max_iterations": 3,
+  "k": 4,
+  "temperature": 0.6,
+  "benchmark": "humaneval",
+  "model": "llama-3.3-70b-versatile",
+  "run_name": "shared_s1_c0",
+  "rep": 1,
+  "timeout_s": 15,
+  "shared_init": "results/shared_init_humaneval_s1.json",
+  "timestamp": "2026-08-10T21:31:27"
+}
