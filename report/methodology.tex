@@ -171,8 +171,11 @@ all 63 tasks compiled.
 
 LiveCodeBench provides no reference solutions, so validation used an oracle
 candidate that returned each expected value in sequence. It passed all 63 tasks
-with a median traversal time of 0.04 seconds and failed when the harness was
-deliberately corrupted. This checks decoding, ordering, comparison semantics and
+with a median traversal time of 0.04 seconds. A two-sided mutation control
+confirms the probe could have failed: corrupting the scorer's comparison
+rejects the oracle and admits a null candidate. The defect itself, the emitted
+code that would not compile and the rebuilt template are shown in
+Appendix~\ref{sec:app-harness-defect}. This checks decoding, ordering, comparison semantics and
 timeout behaviour, although it cannot prove that upstream expected values are
 correct.
 
@@ -193,7 +196,13 @@ only for LiveCodeBench.
 
 \label{sec:outcomes}
 The primary outcome is \textbf{final solve rate}: the proportion of task-runs
-passing the hidden suite within budget, which evaluates the whole pipeline. Each
+passing the hidden suite within budget, which evaluates the whole pipeline.
+Every condition terminates on the same rule --- the hidden suite passing, or the
+call budget being exhausted --- so C0 is not asked to select which of its $k$
+samples to submit, and each repair condition receives the same early exit from
+the budget. That makes C0 a deliberately strong control rather than a weak one;
+the rule, its relation to pass@$k$ and every estimator below are stated formally
+in Appendix~\ref{sec:app-stats}. Each
 condition sampled its own initial candidate because the provider supplied no
 deterministic seed, so cross-condition differences compare complete pipelines
 rather than holding the first program fixed. Within-condition repair rate,
@@ -256,7 +265,7 @@ limits any diagnosis built from that channel and becomes part of the result.
 The instrument check establishes less than it may appear to. It shows that no
 task is decided by the scorer rather than the candidate, but not that a timeout
 always means a slow candidate rather than an under-budgeted suite: on
-LiveCodeBench $64.5\%$ of timeouts occurred on candidates whose visible examples
+LiveCodeBench $59.2\%$ of timeouts occurred on candidates whose visible examples
 had all passed, which is consistent with either reading. The budget is
 LiveCodeBench's own convention and identical across conditions, so it cannot
 bias a contrast, but it bounds how far ``timeout'' can be interpreted.

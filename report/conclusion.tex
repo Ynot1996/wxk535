@@ -7,46 +7,46 @@
 
 This dissertation tested when root-cause analysis pays in an LLM code-repair
 loop. Five conditions progressively added execution feedback, free-form
-diagnosis, a fixed RCA schema and an isolated Analyzer. The experiment covered
-two models, two benchmarks and 6,810 task-runs.
+diagnosis, a fixed RCA schema and an isolated Analyzer, across two models, two
+benchmarks and 6,810 task-runs.
 
 Within this design, RCA did not pay. Execution feedback improved the capable
-model's HumanEval+ solve rate by $4.1$ points over call-matched resampling. The
-task-level bootstrap interval excludes zero; a task-repetition McNemar test
-survives Holm correction ($p=0.008$), while the task-level Wilcoxon test does
+model's HumanEval+ solve rate by $4.1$ points over call-matched resampling: the
+task-level bootstrap interval excludes zero and a task-repetition McNemar test
+survives Holm correction ($p=0.008$), though the task-level Wilcoxon test does
 not. A separate diagnosis turn adds exactly zero in that cell and no reliable
-gain elsewhere. Resampling is cheapest per solved problem in every cell, by
+gain elsewhere, and resampling is cheapest per solved problem in every cell, by
 factors of $1.8$ to $4.2$.
 
-Two analyses bound where diagnosis could have helped. On LiveCodeBench, the capable model's main
-failure was excessive running time, but 71\% of those attempts received only a
-generic message. The cause was absent from the feedback. In addition, the
-checkable diagnosis field carried almost no information beyond the majority
-error class, and agreement did not predict repair success. Diagnosis was often
-well formed but not useful.
+Two analyses bound where diagnosis could have helped. On LiveCodeBench the
+capable model's main failure was excessive running time, yet 71\% of those
+attempts received only a generic message: the cause was absent from the
+feedback. The checkable diagnosis field also carried almost no information
+beyond the majority error class, and agreement did not predict repair success.
+Diagnosis was often well formed but not useful.
 
-The conclusion is conditional: diagnosis may help when the failure is visible
-and the model can add information that changes the repair. Neither condition
-should be assumed. The study also shows why scorer validation matters. A
-LiveCodeBench harness defect created deterministic syntax failures for 16 of 63
-tasks and artificially stable results. Rebuilding and independently validating
-the harness removed those false negatives.
+The conclusion is therefore conditional: diagnosis may help when the failure is
+visible and the model can add information that changes the repair, and neither
+condition should be assumed. The study also shows why scorer validation
+matters, since a harness defect created deterministic syntax failures for 16 of
+63 LiveCodeBench tasks and artificially stable results until the harness was
+rebuilt and independently validated.
 
 \section{Future work}
 
-The first priority is to test observability directly. A leakage-safe performance
-channel can be built from scaled public inputs, then C1 and C4 can be compared
-with and without that signal. Sharing one initial candidate across conditions
-would also make repair rate a controlled contrast rather than a supplementary
-within-condition measure.
+The first priority is to test observability directly. A leakage-safe
+performance channel can be built from scaled public inputs, and C1 and C4 then
+compared with and without that signal. Sharing one initial candidate across
+conditions would also make repair rate a controlled contrast rather than a
+supplementary within-condition measure.
 
 The second priority is to separate Analyzer design choices. A C4 variant should
-retain earlier failure history while hiding the Coder's reasoning, and C5 should
-use a different base model. Together they would distinguish fresh context,
-missing history and genuine model independence.
+retain earlier failure history while hiding the Coder's reasoning, and C5
+should use a different base model; together they would distinguish fresh
+context, missing history and genuine model independence.
 
 Finally, the experiment should span more model families and repository-scale
-tasks. Repository repair has non-trivial localisation and is therefore where
-RCA has its strongest case. Diagnosis could also be tested as a selector that
-ranks independent samples instead of steering a repair. These experiments would
-locate the boundary of the present result rather than assume that it transfers.
+tasks, where non-trivial localisation gives RCA its strongest case. Diagnosis
+could also be tested as a selector that ranks independent samples instead of
+steering a repair. These experiments would locate the boundary of the present
+result rather than assume that it transfers.

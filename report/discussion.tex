@@ -89,7 +89,9 @@ the 70B model, $36\%$ of attempts fail on time, $71\%$ of those receive only the
 message that further tests failed, and the diagnoser nevertheless labels $94\%$
 of diagnosed timeouts a logic error. That is not a hedge about an invisible
 cause but a different cause named with confidence, which the repair then
-followed.
+followed. Appendix~\ref{sec:app-observability-episode} follows one such episode
+call by call: three diagnoses, three repairs, and an enumeration loop that is
+byte-identical throughout.
 
 The interpretation turns on a comparison the ladder makes available. The same
 model and the same schema score $0.93$ on HumanEval+, where timeouts are $0.6\%$
@@ -138,10 +140,8 @@ feedback had not already delivered.
 
 Only \texttt{ERROR\_CLASS} can be checked mechanically. The free-text
 \texttt{ROOT\_CAUSE} and \texttt{FIX\_PLAN} fields were not scored, so they may
-carry information this test misses. Two further checks bound that possibility.
-
-Two further checks, reported in full in Appendix~\ref{sec:app-mechanism},
-bound that possibility. \textbf{H5:} if a diagnosis were valuable mainly where
+carry information this test misses. Two further checks, reported in full in
+Appendix~\ref{sec:app-mechanism}, bound that possibility. \textbf{H5:} if a diagnosis were valuable mainly where
 the raw feedback is uninformative, its benefit should concentrate on the tasks
 whose docstring yields no worked example. HumanEval+ splits deterministically on
 that property before any condition runs, and C3 $-$ C1 is null on both sides of
@@ -156,7 +156,9 @@ repair that followed a diagnosis from one that did not.
 The practical conclusion is therefore narrower than a claim that the model
 ``reasoned badly''. A diagnosis call is useful only when it adds information
 that changes the next repair. Here it usually restated the feedback or the most
-common error class, while consuming additional tokens.
+common error class, while consuming additional tokens;
+Appendix~\ref{sec:app-vacuous-episode} gives a schema-conformant, correctly
+classified diagnosis that uses none of the three counterexamples it was given.
 
 \subsection{What was ruled out (H7--H10)}
 
@@ -215,12 +217,11 @@ space before automating it was therefore the correct order.
 \label{sec:disc-future}
 \label{sec:disc-limits}
 
-The second of these is now partly answered: H6 compares the repairs
-themselves and finds no signature of the diagnosis in them. What remains is the
-stronger version, matching each program change against the stated
-\texttt{FIX\_PLAN} to separate a repair that ignored the diagnosis from one that
-followed a diagnosis that was itself unhelpful. The free-text
-\texttt{ROOT\_CAUSE} fields could also be checked for paraphrase and diversity.
+H6 already compares the repairs themselves and finds no signature of the
+diagnosis in them. The stronger version remains open: matching each program
+change against the stated \texttt{FIX\_PLAN} would separate a repair that
+ignored its diagnosis from one that followed an unhelpful diagnosis, and the
+\texttt{ROOT\_CAUSE} fields could be checked for paraphrase and diversity.
 
 Four limits bound the claim. The two models come from one family and one
 provider. Both benchmarks contain self-contained functions rather than

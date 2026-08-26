@@ -27,8 +27,9 @@ standing, and the proposal states explicitly that HumanEval+ results are to be
 against the planning documents and the framing was corrected
 (Section~\ref{sec:benchmarks}). The revised text now states the deviation
 directly --- that LiveCodeBench ended up carrying less inferential weight
-because only nine of its tasks discriminate between conditions, which is a
-property of the collected data rather than a design decision --- and shows that
+because only nine of its tasks discriminate between conditions for the 70B
+model and thirteen for the 8B, which is a property of the collected data rather
+than a design decision --- and shows that
 every reported claim holds on both strata. The episode is recorded because a
 drafting assistant will smooth an inconvenient design into a conventional one
 if it is not checked against the plan.
@@ -184,6 +185,125 @@ responsible is identical in all four programs. By the final attempt the repairs
 had introduced a second defect: \texttt{countSubstrings('5701283')} returns $19$
 against an expected $18$, an example the first attempt had passed.
 
+\section{When the feedback channel cannot express the cause}
+\label{sec:app-observability-episode}
+
+Section~\ref{sec:disc-mechanism} states the observability ceiling numerically:
+on LiveCodeBench with the 70B model, $36\%$ of attempts fail on running time,
+$71\%$ of those receive only a generic message, and the diagnoser nevertheless
+labels $94\%$ of diagnosed timeouts a logic error. This section shows one such
+episode in full, because the aggregate does not convey what the failure looks
+like.
+
+The task is \texttt{lcb/3696}: count the substrings of a digit string that are
+divisible by their own last digit. The condition is C4 (isolated Analyzer), 70B,
+repetition 1. The first candidate enumerates every substring and converts each
+one to an integer:
+
+\begin{lstlisting}[language=Python]
+for length in range(1, len(s) + 1):
+    for i in range(len(s) - length + 1):
+        substring = s[i:i + length]
+        if is_divisible(substring):
+            count += 1
+\end{lstlisting}
+
+\noindent
+The quadratic enumeration, with an integer conversion whose cost grows with the
+substring, exceeds the per-case budget. Every visible example passes, so the
+executor returns the binary message --- the only thing the visible channel can
+say when the hidden suite is the only thing that failed:
+
+\begin{quote}\small\ttfamily\raggedright
+The implementation passes all examples shown in the task description but fails
+additional tests. Re-examine the specification for unstated edge cases.
+\end{quote}
+
+\noindent
+That text contains no timing information, because supplying any would leak the
+hidden suite. The Analyzer, given the program and this message, returns:
+
+\begin{quote}\small\ttfamily\raggedright
+ERROR\_CLASS: logic\\
+LOCATION: the loop that generates all substrings of s\\
+ROOT\_CAUSE: the current implementation does not account for the case where the
+substring has a leading zero and its last digit is not zero, which could lead to
+incorrect divisibility checks.\\
+FIX\_PLAN: modify the is\_divisible function to handle the case where the
+substring has a leading zero \dots
+\end{quote}
+
+\noindent
+The diagnosis is confident, well formed, schema-conformant, and about a
+different program than the one that failed. The repair adds
+\texttt{substring.lstrip('0')} and leaves the double loop untouched. It times
+out again, on the same message. The second Analyzer call then diagnoses the
+\emph{first repair} as the cause --- ``it removes leading zeros before checking
+for divisibility, which changes the value of the substring'' --- and the third
+candidate reverts to the original expression. The fourth adds a special case for
+the single character \texttt{"0"}, which changes the answer enough to fail an
+assertion in $0.1$ seconds instead of timing out.
+
+Three observations follow, and each is a different claim.
+
+\begin{itemize}
+  \item \textbf{The cause was absent, not misread.} Nothing in the Analyzer's
+    input distinguishes ``too slow'' from ``wrong''. A schema can organise
+    information; it cannot recover information its input does not contain.
+  \item \textbf{The failure is not fixation.} The three diagnoses are
+    different from each other, and the second contradicts the first. This is
+    consistent with the rejection of H7 and H8 in
+    Section~\ref{sec:res-shared}: the isolated Analyzer does not repeat itself,
+    it produces a fresh incorrect explanation each round.
+  \item \textbf{The loop never changed.} Across four candidates the enumeration
+    is byte-identical. Three diagnosis calls and three repair calls were spent
+    without touching the construct responsible for the failure.
+\end{itemize}
+
+\section{A diagnosis that restated its input}
+\label{sec:app-vacuous-episode}
+
+The complementary case is the 8B model on LiveCodeBench, where $94.9\%$ of
+assertion failures carried a concrete counterexample. Here information
+\emph{was} available. Task \texttt{lcb/3805}, condition C3, repetition 2: the
+visible channel returned three worked counterexamples, naming the call, the
+expected value and the observed value.
+
+\begin{quote}\small\ttfamily\raggedright
+Example: Solution().maxActiveSectionsAfterTrade('01') \quad Expected: 1 \quad Got: 0\\
+Example: Solution().maxActiveSectionsAfterTrade('0100') \quad Expected: 4 \quad Got: 1\\
+Example: Solution().maxActiveSectionsAfterTrade('1000100') \quad Expected: 7 \quad Got: 2
+\end{quote}
+
+\noindent
+The diagnosis produced from that input was:
+
+\begin{quote}\small\ttfamily\raggedright
+ERROR\_CLASS: logic\\
+LOCATION: the faulty lines of code (the logic of updating dp[i][0] and dp[i][1])\\
+ROOT\_CAUSE: The implementation is not correctly tracking the maximum number of
+active sections after a trade.\\
+FIX\_PLAN: Update the dp array to correctly track the maximum number of active
+sections before and after a trade.
+\end{quote}
+
+\noindent
+Every field is filled and the schema is satisfied. \texttt{ERROR\_CLASS} is even
+correct, and counts as agreement in Table~\ref{tab:diagnosis-accuracy}.
+\texttt{LOCATION} names ``the faulty lines of code''. \texttt{ROOT\_CAUSE}
+restates the task title as a negation, and \texttt{FIX\_PLAN} restates
+\texttt{ROOT\_CAUSE} as an imperative. The three counterexamples are not used:
+no field mentions a value, an input or a case.
+
+This is what the information-theoretic result in
+Section~\ref{sec:disc-vacuity} looks like at the level of a single call. A
+diagnosis that names the majority error class and paraphrases the specification
+is scored as accurate by any check that can be automated, while adding nothing
+the Coder did not already have. It is also why H2 (``the diagnoses were simply
+wrong'') is not supported and H3 (``right, but no better than a constant
+guess'') is: the failure mode is vacuity, not error.
+
+
 \section{Software architecture}
 \label{sec:architecture}
 
@@ -324,6 +444,72 @@ Section~\ref{sec:instrument} and re-collected in full. No run was dropped for
 provider or API failure: the runner retries and records, and every task in every
 cell has three completed repetitions. Task-level counts are $164$ HumanEval
 tasks less the two excluded, and $63$ LiveCodeBench call-based tasks.
+
+\section{The scoring-program defect, before and after}
+\label{sec:app-harness-defect}
+
+Section~\ref{sec:instrument} reports that the first LiveCodeBench collection was
+discarded because the generated scoring program failed to compile for 16 of 63
+tasks. The mechanism is worth showing, because the defect is invisible in any
+summary statistic: the affected tasks did not look broken, they looked hard.
+
+The original builder emitted one assertion per test case and carried the payload
+in the \emph{text} of the assertion message:
+
+\begin{lstlisting}[language=Python]
+body.append(f"    _got = candidate(*{args!r})")
+body.append(f"    assert _got == {expected!r}, "
+            f"f'input={args!r} expected={expected!r} got=' + repr(_got)")
+\end{lstlisting}
+
+\noindent
+\texttt{repr(expected)} is interpolated into the source of a nested f-string.
+Whenever an expected value's repr contains a brace or a quotation mark, the
+emitted line is not valid Python:
+
+\begin{lstlisting}[language=Python]
+assert _got == "{'a': 1}", f'input=(1,) expected="{'a': 1}" got=' + repr(_got)
+# SyntaxError: f-string: expecting '}'
+
+assert _got == ["it's"], f'input=(1,) expected=["it's"] got=' + repr(_got)
+# SyntaxError: unterminated string literal
+\end{lstlisting}
+
+\noindent
+The consequence is specific and severe. Such a task is scored
+\texttt{syntax\_error} for \emph{every} candidate, in every condition, in every
+repetition, whatever the model produced. It is a false negative no output can
+escape, and because the instrument rather than the sampler decides it, the
+outcome is identical across repetitions --- which also manufactures artificially
+low run-to-run variance. The anomaly that exposed it was
+Part~A of \path{scripts/lcb_harness_audit.py}: 27 of 63 tasks returned an
+identical terminal error in all 15 condition--repetition cells, 16 of them
+\texttt{syntax\_error}.
+
+The rebuilt builder carries every byte derived from the test data inside a
+single string literal produced by \texttt{repr()}, which is a valid Python
+literal regardless of content, and iterates it with fixed source text:
+
+\begin{lstlisting}[language=Python]
+_CASES = _ast.literal_eval("...")          # or pickle+base64 for large payloads
+
+def check(candidate):
+    for _args, _expected in _CASES:
+        ...
+        _got = candidate(*_args)
+        assert _got == _expected, ("input=" + repr(_args) + ...)
+\end{lstlisting}
+
+\noindent
+The emitted program now has the same shape for every task, so its compilability
+no longer depends on the test data. A construction-time invariant additionally
+refuses any task whose scoring program does not compile, so a recurrence would
+remove the task from the study rather than silently fail it. After the rebuild
+all 63 tasks compile, no task is dropped, and Part~A falls from 27 structurally
+decided tasks to one --- which the oracle passes, and which a null candidate
+fails in $0.04$ seconds, so it is a difficulty result rather than an instrument
+result.
+
 
 \section{Two diagnosers, one starting program}
 \label{sec:app-shared-episode}
@@ -527,6 +713,127 @@ matter of relative position.
 
 The remaining cells are in \path{analysis/} and may be regenerated with
 \path{scripts/plot_budget.py}.
+
+\section{Outcome definitions and statistical procedures}
+\label{sec:app-stats}
+
+Section~\ref{sec:stats} states the analysis procedure in prose. This section
+gives the definitions and estimators it refers to, so that each reported number
+can be reproduced from \path{scripts/analyse.py} without reading the code.
+
+\paragraph{Termination and the outcome variable.}
+Let a \emph{task-run} be one execution of one condition on one task, and let
+$B$ be the per-run call budget: $k=4$ samples for C0 and $1+3$ generation calls
+for C1--C4, which is what makes the ladder cost-matched. Every condition
+terminates on the same rule --- the hidden suite passing, or the budget being
+exhausted:
+\[
+  \texttt{done} \iff \texttt{passed} \ \lor\ \texttt{iteration} \ge B .
+\]
+The outcome $Y_{c,t,r} \in \{0,1\}$ of condition $c$ on task $t$ in repetition
+$r$ is $1$ if any candidate produced within the budget passes the hidden suite.
+This is worth stating explicitly because it is the strongest form of the
+control: C0 is not required to \emph{choose} which of its $k$ samples to
+submit, it stops as soon as one is correct. No information crosses back into any
+prompt --- the hidden suite is never rendered as feedback
+(Section~\ref{sec:oracle}) --- so the design invariant is preserved, and every
+repair condition receives exactly the same stopping rule and the same early
+exit from the token budget. The comparison is therefore symmetric, and it is
+symmetric in the direction that makes the reported conclusion harder rather
+than easier to reach.
+
+\paragraph{Relation to pass@$k$.}
+Under this rule C0 is operationally pass@$k$ with $k=4$: the probability that at
+least one of $k$ independent draws is correct. The unbiased estimator of
+Chen et al.~\cite{chen_evaluating_2021},
+\[
+  \widehat{\text{pass@}k} \;=\; \mathop{\mathbb{E}}_{\text{tasks}}
+    \left[\,1 - \frac{\binom{n-c}{k}}{\binom{n}{k}}\,\right],
+\]
+estimates that quantity from $n > k$ draws per task, of which $c$ are correct.
+It is not used here. This study does not draw a larger sample and subsample
+from it; it runs the ladder at a fixed $k$ and repeats the whole design three
+times, because the object of interest is a \emph{difference between conditions}
+under a matched budget, not the pass rate of one sampler. The plug-in estimate
+$\bar{Y}_c = \frac{1}{|T| R}\sum_{t,r} Y_{c,t,r}$ is unbiased for that quantity
+at the budget actually spent, and it applies unchanged to C1--C4, for which no
+pass@$k$ estimator is defined.
+
+\paragraph{Solve rate and repair rate.}
+With $T$ the task set after the pre-specified exclusions
+(Section~\ref{sec:exclusions}) and $R=3$ repetitions, the reported solve rate is
+$\bar{Y}_c$ above, and a contrast is $\Delta_{a\to b} = \bar{Y}_b - \bar{Y}_a$
+in percentage points. Repair rate is the conditional
+$P(Y_{c}=1 \mid \text{first candidate failed})$; it is descriptive in the main
+experiment because the conditioning event differs between conditions, and
+becomes a controlled contrast only in the shared-initialisation run
+(Section~\ref{sec:res-shared}), where the conditioning event is identical by
+construction.
+
+\paragraph{Task-clustered bootstrap interval.}
+The three repetitions of one task are not independent, so the resampling unit is
+the task, not the task-run. For $b = 1,\dots,B$ with $B=2{,}000$
+($5{,}000$ for the difference-in-differences), draw $|T|$ tasks from $T$ with
+replacement, recompute $\Delta^{(b)}_{a\to b}$ over the resampled multiset
+retaining all repetitions of each drawn task, and report the $2.5$th and
+$97.5$th percentiles of $\{\Delta^{(b)}\}$. Resampling task-runs instead would
+treat the $486$ correlated runs of a HumanEval+ cell ($189$ on LiveCodeBench) as
+independent and would understate the interval.
+
+\paragraph{McNemar's exact test.}
+Pairing is by (task, repetition). Let $n_{01}$ be the number of pairs that $b$
+solves and $a$ does not, and $n_{10}$ the reverse; concordant pairs carry no
+information about a difference and are discarded. Under $H_0$ each discordant
+pair is equally likely to favour either condition, so
+$n_{01} \sim \text{Binomial}(n_{01}+n_{10}, \tfrac12)$ and the two-sided exact
+$p$-value is computed from that binomial rather than from the $\chi^2$
+approximation, which is unreliable at the discordant counts observed here.
+
+\paragraph{Wilcoxon signed-rank test.}
+The second paired test uses a different unit: repetitions are first averaged
+within a task, giving one value per task per condition, and the signed-rank test
+is applied to the $|T|$ paired differences. McNemar has more pairs and ignores
+clustering; Wilcoxon respects clustering and has fewer units. They are reported
+together because agreement in \emph{direction} across two different units is
+stronger evidence than either $p$-value alone.
+
+\paragraph{Holm--Bonferroni correction.}
+The family is one model--benchmark cell, containing the six planned contrasts of
+Section~\ref{sec:analysis}: four adjacent rungs and two cumulative. With
+$p_{(1)} \le \dots \le p_{(m)}$, $m=6$, the adjusted values are
+\[
+  \tilde p_{(i)} \;=\; \max_{j \le i}\, \min\!\big(1,\; (m-j+1)\,p_{(j)}\big),
+\]
+the running maximum enforcing monotonicity. Holm is used rather than plain
+Bonferroni because it controls the same family-wise error rate while being
+uniformly more powerful. Corrections are not applied across cells, which answer
+different questions.
+
+\paragraph{Difference-in-differences.}
+The capability interaction is the pre-specified test for RQ3. Observing that a
+contrast is positive for one model and negative for the other is not a test that
+they differ; this is. With $\Delta^{M}_{a \to b}$ the contrast measured under
+model $M$,
+\[
+  \text{DiD} \;=\; \Delta^{70\text{B}}_{a\to b} - \Delta^{8\text{B}}_{a\to b},
+\]
+bootstrapped over tasks \emph{independently within each stratum}, because the
+two strata do not share a task set. The same estimator with the benchmark
+namespaces in place of the models gives the benchmark interaction.
+
+\paragraph{Pass@budget.}
+For a token budget $g$, the curve reports the fraction of task-runs of condition
+$c$ that both passed and consumed no more than $g$ tokens:
+\[
+  \text{pass@budget}_c(g) \;=\;
+    \frac{\big|\{(t,r) : Y_{c,t,r}=1 \ \wedge\ \tau_{c,t,r} \le g\}\big|}
+         {\big|\{(t,r)\}\big|},
+\]
+with $\tau$ the total prompt plus completion tokens of that task-run, evaluated
+on a $40$-point grid up to the largest observed spend. It is the fixed-budget
+view of Figure~\ref{fig:pareto}; the curves are in
+Section~\ref{sec:app-passatbudget}.
+
 
 \section{Reproducing the results}
 \label{sec:app-repro}

@@ -27,9 +27,13 @@ revision. This study holds that generate--execute--repair pipeline fixed while
 varying the feedback step.
 
 The loop can spend computation in two ways. \emph{Resampling} draws independent
-candidates and keeps one that passes, as in AlphaCodium's flow engineering
-~\cite{ridnik_code_2024} and pass@$k$. \emph{Repair} uses an observed failure to
-guide the next attempt. They are alternative uses of the same budget.
+candidates and keeps one that passes: this is the regime pass@$k$
+measures~\cite{chen_evaluating_2021} and the cost-matched baseline Olausson et
+al.~\cite{olausson_is_2024} argue repair must beat. \emph{Repair} uses an
+observed failure to guide the next attempt. They are alternative uses of the
+same budget, and deployed flows commonly combine the two
+(Section~\ref{sec:bg-multiagent}), which is why a gain reported by such a flow
+cannot be attributed to either one.
 
 \section{Self-correction and refinement}
 \label{sec:bg-selfcorr}
@@ -73,6 +77,13 @@ simpler pipelines, and the reported gains are consistent across several
 benchmarks.
 
 Recent surveys of LLM-based agents for code generation and software engineering~\cite{dong_survey_2025,liu_large_2025} catalogue dozens of such systems and note the same pattern: role decomposition is nearly universal, while controlled evidence for any individual role is scarce.
+
+AlphaCodium~\cite{ridnik_code_2024} makes the bundling explicit. Its flow
+generates several candidate solutions and ranks them, then iterates on the
+public tests and again on tests the model itself writes. The headline figure ---
+pass@5 rising from $19\%$ under a single direct prompt to $44\%$ under the flow
+--- therefore prices resampling, repair and an enlarged test set together, and
+attributes the total to none of them.
 
 Two limitations matter here. First, whole-system evaluation cannot identify
 which component caused a gain or whether another use of the same computation
@@ -185,6 +196,7 @@ varying only the diagnosis step is what isolates the quantity of interest.
     MetaGPT, ChatDev, AutoGen & no repair baseline (system demonstrations) & --- & --- \\
     AgentCoder, MapCoder & a simpler pipeline & no & generated tests, executed \\
     TraceCoder, CodeCoR & ablations of the same system & no & execution traces or reflection output \\
+    AlphaCodium & a single direct prompt & no & public tests and model-written tests, executed \\
     Self-Refine, Self-Debug, Reflexion & a single attempt & no & varies; sometimes the failing test \\
     Olausson et al. & cost-matched sampling & yes & the failing test \\
     \textbf{This study} & \textbf{cost-matched resampling (C0)} & \textbf{yes, Coder calls} & \textbf{visible channel only; hidden-suite output never enters a prompt} \\

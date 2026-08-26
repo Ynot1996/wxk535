@@ -17,6 +17,9 @@
 % "1.5 lines"; a literal \setstretch{1.5} is noticeably looser.
 \onehalfspacing
 \usepackage{parskip}
+% parskip's default inter-paragraph gap is half a line; 0.4 keeps the
+% paragraph break visible under 1.5 line spacing at a lower page cost.
+\setlength{\parskip}{0.4\baselineskip plus 2pt}
 
 % ---------- language & fonts ----------
 \usepackage[T1]{fontenc}
@@ -108,8 +111,15 @@
 % headings. Install with:  sudo tlmgr install titlesec
 \IfFileExists{titlesec.sty}{%
   \usepackage{titlesec}%
-  \titlespacing*{\chapter}{0pt}{-6pt}{24pt}%
-  \titlespacing*{name=\chapter,numberless}{0pt}{-6pt}{24pt}%
+  \titlespacing*{\chapter}{0pt}{-24pt}{12pt}%
+  \titlespacing*{name=\chapter,numberless}{0pt}{-24pt}{12pt}%
+  % Section and paragraph headings carry the class defaults (3.5ex above,
+  % 2.3ex below), which on a document with this many short sections costs
+  % more than a page in white space alone. These values keep the headings
+  % clearly separated from the text without buying that page with content.
+  \titlespacing*{\section}{0pt}{2.2ex plus .2ex minus .2ex}{1.1ex}%
+  \titlespacing*{\subsection}{0pt}{2.0ex plus .2ex minus .2ex}{0.9ex}%
+  \titlespacing*{\paragraph}{0pt}{1.4ex plus .2ex minus .2ex}{1em}%
 }{%
   \GenericWarning{}{Package titlesec not installed; using default chapter
   spacing. Run: sudo tlmgr install titlesec}%

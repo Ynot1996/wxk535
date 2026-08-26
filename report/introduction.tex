@@ -32,26 +32,33 @@ list, patching the crash site may leave the underlying fault intact. Tracing the
 failure to a missing input check may remove the whole class of failures.
 Diagnosis pays only when it enables the second kind of repair.
 
-This dissertation tests that intuition under a constrained budget. Diagnosis
-adds a model call and context tokens that could instead generate another
-candidate. The relevant question is therefore not whether RCA beats doing
-nothing, but whether it beats another use of the same call budget. Few existing
-studies isolate that comparison, as Chapter~\ref{ch:background} explains.
+This dissertation tests that intuition under a constrained budget. Diagnosis is
+not free: it adds a model call and context tokens that could instead have
+produced another candidate. Two questions therefore have to be separated, and
+neither is settled in advance. The first is whether an explicit diagnosis
+improves the repair at all, when the loop around it is held fixed. The second is
+whether any improvement that does exist survives comparison with the same budget
+spent on independent samples, and whether either answer holds across models and benchmarks. Few
+existing studies isolate these comparisons, as Chapter~\ref{ch:background}
+explains.
 
 \section{Scope}
 
 Code repair provides an objective, automatic outcome: a program either passes
 its tests or it does not. This permits large-scale comparison without human
-judgement. The project originally aimed to build a new repair architecture, but
-supervisory discussion redirected it towards measuring existing components.
-The result is a controlled experiment with confidence intervals, not a new
-system demonstrated on selected examples.
+judgement. The work was scoped as measurement rather than construction. A new
+repair architecture would be evaluated as a whole, and a whole-system result
+cannot say which of its parts produced the gain or whether the same computation
+spent differently would have matched it --- which is the question at issue here.
+The contribution is therefore a controlled experiment with confidence intervals,
+not a system demonstrated on selected examples.
 
 \section{Research questions}
 
-The study addresses three research questions, reproduced verbatim from the
-metrics specification sent to and confirmed by the supervisor on 2026-07-08,
-before any real-model experiment was run.
+The study addresses three research questions. They are reproduced unchanged
+from the metrics specification that fixed them, which was written before any
+real-model experiment was run; no question was added or reworded after the
+results were seen.
 
 \begin{description}
   \item[RQ1 --- Effect and mechanism.] How does feedback structure affect repair
@@ -64,16 +71,20 @@ before any real-model experiment was run.
     and task realism?
 \end{description}
 
-RQ2 keeps the wording agreed at that point. Operationally, C0 and C1 are
-Coder-call-matched; diagnosis conditions add calls, so the study reports their
-realised token cost rather than treating every condition as fully cost-matched.
+RQ2's ``cost-matched'' is precise about what is matched. C0 and C1 are matched
+on Coder calls; the diagnosis conditions add a call by construction, so their
+realised token cost is measured and reported rather than assumed away.
 
-\noindent A fourth question about selecting a repair strategy at run time was a
-stretch objective and is not answered here.
+\noindent A fourth question, on selecting a repair strategy at run time, is not
+addressed. A controller can only switch between strategies whose relative value
+is known, so the measurement reported here is its precondition; it is developed
+as future work in Section~\ref{sec:disc-rq4}.
 
 Five conditions form a ladder from resampling without feedback to structured
 RCA by an isolated analyser. Each rung adds one component, so each adjacent
-contrast prices one design decision. The experiment uses two models, two
+contrast prices one design decision: the rungs above raw feedback answer whether
+diagnosis adds anything at all, and the resampling control answers whether what
+it adds is worth the budget it consumes. The experiment uses two models, two
 benchmarks and three repetitions per cell. Chapter~\ref{ch:methodology} gives
 the full design and analysis.
 
@@ -110,4 +121,7 @@ Chapter~\ref{ch:background} establishes the research gap.
 Chapter~\ref{ch:methodology} defines the conditions, controls, benchmarks and
 analysis. Chapter~\ref{ch:results} reports the four experimental cells, and
 Chapter~\ref{ch:discussion} interprets them and derives design implications.
-Chapter~\ref{ch:conclusion} summarises the findings and next experiments.
+Chapter~\ref{ch:conclusion} summarises the findings and next experiments. The
+appendix records what was delegated to generative AI, the worked episodes behind
+the mechanism argument, the instrument audit, and the formal definition of every
+estimator used.
