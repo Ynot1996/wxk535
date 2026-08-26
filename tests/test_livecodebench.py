@@ -290,6 +290,65 @@ def test_timeout_marker_maps_onto_the_shared_taxonomy():
     assert executor.classify_error(trace, False) == "timeout"
 
 
+
+# ---------------------------------------------------------------------------
+# The oracle probe and its negative control (scripts/lcb_harness_audit.py,
+# parts C and D). Reproduced here offline so a reader can verify the claim
+# "the oracle failed when the harness was deliberately corrupted" without
+# downloading LiveCodeBench: the probe's sensitivity is a property of the
+# generated check(), not of the real task set.
+# ---------------------------------------------------------------------------
+import importlib.util as _ilu
+
+_AUDIT = _ilu.module_from_spec(
+    _ilu.spec_from_file_location(
+        "lcb_harness_audit",
+        pathlib.Path(__file__).resolve().parents[1]
+        / "scripts" / "lcb_harness_audit.py"))
+_AUDIT.__spec__.loader.exec_module(_AUDIT)
+
+_PROBE_SUITES = {
+    "syn/plain": [((1, 2), 3), ((5, 5), 10)],
+    "syn/brace": [((1,), "{'a': 1}"), ((2,), "}{")],
+    "syn/quote": [((1,), 'he said "hi"'), ((2,), "it's")],
+    "syn/list": [(([1, 2],), [2, 1]), (([],), [])],
+}
+
+
+def _probe_tasks():
+    return [{"task_id": tid, "test": lcb._build_check(cases),
+             "entry_point": "Solution().f"}
+            for tid, cases in _PROBE_SUITES.items()]
+
+
+def test_oracle_passes_and_noop_fails_on_the_real_harness():
+    """Part C's premise: the probe agrees with the suite, a null candidate
+    does not. Without the second half, 'the oracle passes' is compatible
+    with a scorer that accepts anything."""
+    for t in _probe_tasks():
+        assert executor.run_tests(_AUDIT._ORACLE_CANDIDATE, t["test"],
+                                  t["entry_point"]).passed, t["task_id"]
+        assert not executor.run_tests(_AUDIT._NOOP_CANDIDATE, t["test"],
+                                      t["entry_point"]).passed, t["task_id"]
+
+
+def test_negative_control_flips_the_verdict_in_both_directions():
+    """Part D: neutering the single comparison must let the no-op through,
+    and forcing it to fail must reject the oracle. If either mutation left
+    the verdict unchanged, the scorer would not be measuring the candidate."""
+    assert _AUDIT.audit_negative_control(_probe_tasks(), executor) == 0
+
+
+def test_negative_control_detects_template_drift():
+    """The control must not go vacuously green if _CHECK_TMPL changes and the
+    mutation stops applying — a silent no-op mutation would 'validate'
+    anything."""
+    drifted = [{"task_id": "syn/drift",
+                "test": "def check(candidate):\n    pass\n",
+                "entry_point": "Solution().f"}]
+    assert _AUDIT.audit_negative_control(drifted, executor) == 1
+
+
 if __name__ == "__main__":
     test_entry_point_and_shape()
     test_hidden_channel_scores_correct_and_buggy_solutions()
@@ -307,4 +366,7 @@ if __name__ == "__main__":
     test_per_case_budget_fails_fast()
     test_fast_candidate_unaffected_by_the_timer()
     test_timeout_marker_maps_onto_the_shared_taxonomy()
+    test_oracle_passes_and_noop_fails_on_the_real_harness()
+    test_negative_control_flips_the_verdict_in_both_directions()
+    test_negative_control_detects_template_drift()
     print("all offline livecodebench tests passed")

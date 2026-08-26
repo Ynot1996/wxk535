@@ -22,6 +22,16 @@ This script answers two questions the ladder cannot answer for itself:
      timeout budget: if the harness alone approaches TIMEOUT_S, `timeout` stops
      measuring the candidate and starts measuring the instrument.
 
+  C. ORACLE PASS-THROUGH (requires the dataset)
+     A candidate that returns each case's expected value must pass every
+     task; a failure is an instrument defect no candidate could escape.
+
+  D. NEGATIVE CONTROL (requires the dataset)
+     Part C is only evidence if it could have failed. The single comparison
+     in the generated check() is replaced with `True` and with `False`, and
+     the verdict must flip in both directions: the no-op must pass the
+     neutered scorer, and the oracle must fail the always-false one.
+
 Usage:
     PYTHONPATH=src python3 scripts/lcb_harness_audit.py            # A only
     PYTHONPATH=src python3 scripts/lcb_harness_audit.py --dataset  # A and B
@@ -41,7 +51,17 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-RESULTS_GLOB = str(ROOT / "results" / "lcb_*.jsonl")
+# Report-grade LiveCodeBench runs only. The earlier glob was `lcb_*.jsonl`,
+# which also matched the quarantined `lcb_main_*` collection and the smoke
+# runs: pooling the pre-rebuild data with the post-rebuild data both inflates
+# the attempt counts and MASKS the very defect this script exists to detect,
+# because a task decided by the broken scorer in all fifteen quarantined cells
+# is no longer uniform once thirty healthy cells are added. Audit the
+# quarantined set explicitly instead:
+#   --pattern 'results/lcb_main_s[0-9]_c[0-9].jsonl'
+RUN_NEGATIVE_CONTROL = True
+
+RESULTS_GLOB = str(ROOT / "results" / "lcb_v2*_s[0-9]_c[0-9].jsonl")
 
 
 # ---------------------------------------------------------------- part A
@@ -176,9 +196,7 @@ def audit_dataset(n: int = 63) -> None:
           "      pass: that is an instrument defect, not a difficulty signal.",
           flush=True)
 
-    stub = ("class Solution:\n"
-            "    def __getattr__(self, _n):\n"
-            "        return lambda *a, **k: None\n")
+    stub = _NOOP_CANDIDATE
     lats, self_timeouts = [], []
     for i, t in enumerate(tasks[:n], 1):
         ts = time.time()
@@ -204,6 +222,8 @@ def audit_dataset(n: int = 63) -> None:
     print(f"  part B wall time: {time.time() - t0:.1f}s")
 
     oracle_failures = audit_oracle(tasks, executor)
+    if RUN_NEGATIVE_CONTROL:
+        audit_negative_control(tasks, executor)
 
     excluded = sorted(set(self_timeouts) | set(oracle_failures))
     print("\n" + "=" * 72)
@@ -212,6 +232,15 @@ def audit_dataset(n: int = 63) -> None:
     print("=" * 72)
     for t in excluded:
         print(f"  excluded: {t}")
+
+
+# A candidate that answers None to everything. It must FAIL on the real
+# harness (part B) and PASS once the comparison is neutered (part D, M1).
+_NOOP_CANDIDATE = """\
+class Solution:
+    def __getattr__(self, _n):
+        return lambda *a, **k: None
+"""
 
 
 # The strongest instrument check available without ground-truth solutions.
@@ -273,6 +302,90 @@ def audit_oracle(tasks, executor, limit: int = 0) -> list:
     return [f[0] for f in failures]
 
 
+
+# ---------------------------------------------------------------- part D
+#
+# NEGATIVE CONTROL for part C.
+#
+# Part C is a one-sided test: the oracle passes everywhere. On its own that is
+# consistent with a harness that passes EVERYTHING — a scorer whose assertion
+# never fires would also yield 63/63, and would be worthless. A validation
+# that cannot fail validates nothing, so the probe must be shown to be
+# sensitive before its success is evidence.
+#
+# The control mutates the SCORING LOGIC, not the test data: rotating or
+# corrupting `_CASES` would be compensated for by the oracle, which reads its
+# answers from `_CASES` inside the same program and would still agree with
+# itself. The single comparison in `_CHECK_TMPL` is the discriminating
+# operation, so that is what is replaced:
+#
+#   M1  assert _got == _expected  ->  assert True   the NO-OP must now PASS
+#       (it fails on the real harness) => the comparison is what rejects
+#       wrong answers; part C's passes are not a scorer that accepts anything.
+#
+#   M2  assert _got == _expected  ->  assert False  the ORACLE must now FAIL
+#       => the harness is able to report failure and the executor propagates
+#       it; part C's passes are not a harness that cannot report one.
+#
+# Both directions must hold on every task. A mutation that does not change the
+# verdict is reported as a control FAILURE, not silently tolerated.
+_ASSERT_SITE = "assert _got == _expected, ("
+
+_MUTATIONS = (
+    ("M1 always-true ", "assert True, (", "_NOOP_CANDIDATE", True),
+    ("M2 always-false", "assert False, (", "_ORACLE_CANDIDATE", False),
+)
+
+
+def audit_negative_control(tasks, executor, limit: int = 0) -> int:
+    """Return the number of control violations (0 = the probe is sensitive)."""
+    print("\n" + "=" * 72)
+    print("D. NEGATIVE CONTROL — the oracle probe must be able to fail")
+    print("=" * 72)
+    print("Part C is only evidence if the check it passes could have failed.\n"
+          "Each task's scoring program is re-emitted with its single\n"
+          "comparison replaced, and the verdict must flip.\n", flush=True)
+
+    subset = tasks[:limit] if limit else tasks
+    candidates = {"_NOOP_CANDIDATE": _NOOP_CANDIDATE,
+                  "_ORACLE_CANDIDATE": _ORACLE_CANDIDATE}
+    violations = []
+    unmutated = [t["task_id"] for t in subset
+                 if _ASSERT_SITE not in t["test"]]
+    if unmutated:
+        # Template drift would make every mutation a no-op and the whole
+        # control vacuously green. Fail loudly instead.
+        print(f"  !! {len(unmutated)} task(s) do not contain the expected\n"
+              f"     assertion site {_ASSERT_SITE!r}; the check template has\n"
+              f"     changed and this control is INVALID until updated.")
+        return len(unmutated)
+
+    for label, repl, cand_name, want_pass in _MUTATIONS:
+        cand = candidates[cand_name]
+        bad = []
+        for t in subset:
+            mutated = t["test"].replace(_ASSERT_SITE, repl)
+            res = executor.run_tests(cand, mutated, t["entry_point"])
+            if res.passed != want_pass:
+                bad.append((t["task_id"], res.error_class))
+        verdict = "OK" if not bad else f"VIOLATED on {len(bad)}"
+        print(f"  {label}  {cand_name:19s} expect "
+              f"{'PASS' if want_pass else 'FAIL'}  "
+              f"[{len(subset) - len(bad)}/{len(subset)}]  {verdict}",
+              flush=True)
+        for task_id, cls in bad[:10]:
+            print(f"      !! {task_id:14s} {cls or 'pass'}")
+        violations.extend(bad)
+
+    if not violations:
+        print("\n  Probe validated in both directions: the harness passes a\n"
+              "  correct candidate ONLY because the comparison holds, and it\n"
+              "  reports failure when the comparison is made to fail. Part C's\n"
+              "  63/63 is therefore evidence of a working instrument rather\n"
+              "  than of an instrument that cannot say no.")
+    return len(violations)
+
+
 def _count_cases(check_src: str) -> int:
     """Recover the private-case count from a built check() without re-decoding
     the raw row (the decode is the expensive step and is already paid)."""
@@ -289,7 +402,12 @@ def main() -> None:
     ap.add_argument("--dataset", action="store_true",
                     help="also run part B (downloads LCB; needs network)")
     ap.add_argument("--pattern", default=RESULTS_GLOB)
+    ap.add_argument("--no-negative-control", action="store_true",
+                    help="skip part D (the mutation control for part C)")
     args = ap.parse_args()
+
+    global RUN_NEGATIVE_CONTROL
+    RUN_NEGATIVE_CONTROL = not args.no_negative_control
 
     audit_results(args.pattern)
     if args.dataset:

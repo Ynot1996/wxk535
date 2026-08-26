@@ -276,7 +276,7 @@ Nothing here touches the raw runs; every script reads `results/` and writes
 | `fixation.py` (119) | Tests the hypothesis that a wrong diagnosis anchors the repair. Rejected — one of the three eliminations behind the mechanism argument. |
 | `error_classes.py` (82) | Repair rate stratified by first-failure error class (RQ1's mechanism metric). |
 | `plot_budget.py` (90) | The pass@budget curves (RQ2). |
-| `lcb_harness_audit.py` (300) | Parts A/B/C: cross-cell identical-outcome detection, the oracle pass-through probe, and its negative control against a deliberately corrupted harness. |
+| `lcb_harness_audit.py` (418) | Parts A/B/C/D: cross-cell identical-outcome detection, instrument calibration on the rebuilt task set, the oracle pass-through probe, and the two-sided mutation control that proves the probe could have failed. |
 | `gen_shared_init.py` (new) | Generates one initial candidate per task for replay into every condition. |
 | `lcb_task_dates.py` (new) | Re-derives the studied LiveCodeBench task set with the loader's own filter chain and reports the contest-date span: 175 rows in the release, 63 survive, all 63 run, dates 2025-01-11 to 2025-04-05. The one script here that needs network; its output is committed to `analysis/lcb_task_dates.json` so it need not be re-run. |
 | `replay.py` (250) | Reconstructs any task-run from the stored record — prompt, every candidate, the feedback shown, each diagnosis, per-call cost — using the same history function the run used. `--list` shows tasks that needed a repair. |
@@ -286,9 +286,18 @@ reference solutions, so the usual check — "the known-correct answer passes" �
 unavailable. Instead an *oracle candidate* ignores its arguments and returns each
 case's expected value in order. Unlike a trivial candidate, which fails at the
 first case and proves nothing about the rest, the oracle traverses the whole
-suite. It passed 63/63 at a median 0.04 s. It was then validated against a
-deliberately corrupted harness to confirm it fails when it should — a check that
-cannot fail is not evidence.
+suite. It passed 63/63 at a median 0.04 s.
+
+A check that cannot fail is not evidence, so part D corrupts the scorer itself
+— not the test data, which the oracle reads from inside the same program and
+would compensate for. The one comparison in the generated `check()` is replaced
+twice: with `True`, after which the null candidate (which fails on the real
+harness) must now pass; and with `False`, after which the oracle must now fail.
+Both directions must flip on every task, and a mutation that no longer applies
+because the template changed is reported as a control failure rather than
+silently passing. The same control runs offline against synthetic suites in
+`tests/test_livecodebench.py`, so the claim is verifiable without downloading
+LiveCodeBench.
 
 ---
 

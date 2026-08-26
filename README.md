@@ -241,7 +241,7 @@ pip install -r requirements.txt
 PYTHONPATH=src python -m pytest tests/ -q
 ```
 
-41 tests, all passing. No network or API key required: the LLM is mocked and
+44 tests, all passing. No network or API key required: the LLM is mocked and
 the benchmark fixtures are synthetic. Two of the tests exercise the execution
 sandbox and therefore need a writable temporary directory.
 
