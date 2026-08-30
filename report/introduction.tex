@@ -18,14 +18,14 @@ than an administrative choice: an independent reviewer is not constrained by
 the reasoning that produced the defect.
 
 Multi-agent systems built on large language models (LLMs) use the same pattern.
-Frameworks such as MetaGPT~\cite{hong_metagpt_2024},
-ChatDev~\cite{qian_chatdev_2024} and AutoGen~\cite{wu_autogen_2023} assign
-software-engineering roles to separate model instances. In automated program
-repair, recent work adds an explicit \emph{root-cause analysis} (RCA) step.
-TraceCoder uses execution traces to locate the underlying fault
-~\cite{huang_tracecoder_2026}, while Ashrafi et al.\ report gains from
-structured diagnostic prompting~\cite{ashrafi_enhancing_2025}. Both diagnose a
-failure before asking the model to repair it.
+MetaGPT~\cite{hong_metagpt_2024} and ChatDev~\cite{qian_chatdev_2024} assign
+software-engineering roles to separate model instances, on general multi-agent
+infrastructure such as AutoGen~\cite{wu_autogen_2023}. In automated program repair, recent work adds an
+explicit \emph{root-cause analysis} (RCA) step. TraceCoder uses execution traces
+to locate the underlying fault~\cite{huang_tracecoder_2026}, while Ashrafi et
+al.\ combine multi-agent collaboration with runtime execution
+feedback~\cite{ashrafi_enhancing_2025}. Both act on the failure's own output
+before asking for a repair.
 
 The intuition comes from human debugging. If a function crashes on an empty
 list, patching the crash site may leave the underlying fault intact. Tracing the

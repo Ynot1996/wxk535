@@ -59,10 +59,10 @@ not account for the extra inference: several model calls are compared with one.
 
 Pan et al.'s survey of self-correction~\cite{pan_automatically_2023} groups these designs by the source of the corrective signal and reaches the same conclusion as the critical work below: the strategies that hold up are those with an external signal, not those that rely on the model inspecting itself.
 
-A second strand distributes work across specialised roles. Frameworks such as
-MetaGPT~\cite{hong_metagpt_2024}, ChatDev~\cite{qian_chatdev_2024} and
-AutoGen~\cite{wu_autogen_2023} assign software-engineering personas to separate
-model instances. In the repair setting, AgentCoder~\cite{huang_agentcoder_2024}
+A second strand distributes work across specialised roles.
+MetaGPT~\cite{hong_metagpt_2024} and ChatDev~\cite{qian_chatdev_2024} assign
+software-engineering personas to separate model instances, on general
+multi-agent conversation infrastructure such as AutoGen~\cite{wu_autogen_2023}. In the repair setting, AgentCoder~\cite{huang_agentcoder_2024}
 separates a programmer agent from a test designer and a test executor, and
 MapCoder~\cite{islam_mapcoder_2024} organises retrieval, planning, coding and
 debugging as distinct agents.
@@ -70,9 +70,9 @@ debugging as distinct agents.
 Recent systems add explicit root-cause analysis.
 TraceCoder~\cite{huang_tracecoder_2026} augments repair with reasoning over
 execution traces in order to locate the underlying fault rather than the
-symptom. Ashrafi et al.~\cite{ashrafi_enhancing_2025} report improvements from
-structured diagnostic prompting, and CodeCoR~\cite{pan_codecor_2025} inserts
-self-reflective quality checks between agents. These systems report gains over
+symptom. Ashrafi et al.~\cite{ashrafi_enhancing_2025} evaluate multi-agent collaboration
+combined with runtime execution feedback, and CodeCoR~\cite{pan_codecor_2025}
+inserts self-reflective quality checks between agents. These systems report gains over
 simpler pipelines, and the reported gains are consistent across several
 benchmarks.
 
