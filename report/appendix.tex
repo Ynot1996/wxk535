@@ -136,7 +136,7 @@ diagnosis step was involved.
 \paragraph{C3 spent eighteen times C0's budget and did not solve it.} Its first
 attempt used the return value of Python's in-place \texttt{sort}, which is
 \texttt{None}; the result was a \texttt{TypeError}. That much the
-analyser diagnosed correctly. The interesting failure is what happened next. By
+Analyzer diagnosed correctly. The interesting failure is what happened next. By
 attempt~2 the program had been rewritten to use prefix sums and no longer
 contained the \texttt{sort} fault at all; its feedback now read
 \emph{``Expected: 7, Got: 0''} --- a wrong answer, not an exception. The
@@ -149,7 +149,7 @@ function, which returns None\ldots
 \end{quote}
 
 \noindent
-The class contradicts the feedback the analyser was given, and the cause
+The class contradicts the feedback the Analyzer was given, and the cause
 described belongs to a version of the program that had already been replaced.
 The diagnosis is not a poor explanation of the current failure; it is an
 explanation of a previous one. C3 exhausted its four attempts.
@@ -173,7 +173,7 @@ program enumerates every substring of the input and converts each to an integer,
 which is $O(n^{3})$ overall; it passes both worked examples and fails the hidden
 suite on time. Because the visible examples pass, the feedback is the
 content-free message, and the word \emph{slow} never appears. Across three
-repair iterations the analyser returned \texttt{ERROR\_CLASS: logic} each time
+repair iterations the Analyzer returned \texttt{ERROR\_CLASS: logic} each time
 and attributed the fault to the handling of leading zeros. The nested loop
 responsible is identical in all four programs. By the final attempt the repairs
 had introduced a second defect: \texttt{countSubstrings('5701283')} returns $19$
@@ -508,7 +508,7 @@ result.
 \section{Two diagnosers, one starting program}
 \label{sec:app-shared-episode}
 
-Section~\ref{sec:res-shared} reports that the isolated analyser is associated
+Section~\ref{sec:res-shared} reports that the isolated Analyzer is associated
 with a $15.3$-point loss in repair rate against the same analysis performed
 in-thread. In the supplementary run the first attempt is shared, so that
 contrast can be inspected on a task where the two conditions begin from a

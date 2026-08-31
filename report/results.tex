@@ -193,7 +193,7 @@ weaker model, to make the repair worse.
 contrast --- the multi-agent step, and the design closest to published
 RCA-based repair systems --- is indistinguishable from zero in all four cells.
 Its two negative point estimates fall on the 70B HumanEval+ cell ($-1.9$pp) and
-the 8B LiveCodeBench cell ($-2.7$pp). Giving the diagnosis to a fresh analyser
+the 8B LiveCodeBench cell ($-2.7$pp). Giving the diagnosis to a fresh Analyzer
 that sees only the artefact, rather than to the model that wrote the code, did
 not improve repair anywhere in this design.
 
@@ -583,13 +583,13 @@ dilution applies to C4 $-$ C3, and removing it changes the picture. On solve
 rate that contrast is $-1.9$ points with an interval touching zero
 (Table~\ref{tab:ladder-contrasts}); on repair rate it is $-15.3$ points with an
 interval that excludes zero, though at $p = 0.051$ it does not clear Holm
-correction. Delegating the diagnosis to an isolated analyser is not merely
+correction. Delegating the diagnosis to an isolated Analyzer is not merely
 failing to help. On the population where a diagnosis can matter at all, it is
 associated with a substantial loss against performing the same
 schema-constrained analysis in-thread.
 
 \paragraph{The deficit is present at the first diagnosis, which constrains what
-can explain it.} One suspicion is that the isolated analyser suffers cumulatively. Its artefact
+can explain it.} One suspicion is that the isolated Analyzer suffers cumulatively. Its artefact
 is the \emph{current} attempt, so it never sees which repairs have already
 failed, and its prompt stays flat across iterations: $588$, $597$, $600$ mean
 tokens at iterations 0, 1 and 2, where the in-thread diagnoser's grows to $614$,
@@ -600,11 +600,11 @@ one failing program and its execution output, and the prompts are within $5\%$
 of the same length. Yet the gap is already open there. C3 repairs $33$ tasks at the first iteration
 against C4's $23$, and $9$ of the $14$ task-runs C3 solves and C4 does not are
 solved by C3 on that first attempt. Whatever
-disadvantages the isolated analyser is present before any accumulation can occur.
+disadvantages the isolated Analyzer is present before any accumulation can occur.
 
 Two further explanations were tested across the whole run and rejected. No
 diagnosis is reproduced word for word in either condition, and the isolated
-analyser cycles through previously rejected programs no more than the others
+Analyzer cycles through previously rejected programs no more than the others
 ($22.0\%$ of its multi-iteration tasks against $18.8\%$ for C3 and $31.4\%$ for
 C1). It is not fixated, not looping, and not starved of history where the
 difference arises. What remains is the manipulation itself. A diagnosis produced from the artefact
@@ -679,7 +679,7 @@ that order, and says where the evidence stops short.
     against C2, $-4.7$pp against the control) whose intervals exclude zero but
     which does not survive correction, so it is reported as suggestive.
 
-  \item[F4.] Delegating the diagnosis to an independent analyser --- the
+  \item[F4.] Delegating the diagnosis to an independent Analyzer --- the
     multi-agent step --- is indistinguishable from doing it in-thread in all
     four cells.
 
