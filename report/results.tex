@@ -264,7 +264,8 @@ percentage point solved, taken between adjacent budget levels. On HumanEval+
 with the 70B model the first $600$ tokens per task buy between $56$ and $58$
 points in \emph{every} condition, because that expenditure is the initial
 generation and the conditions have not yet diverged. Beyond it they separate
-sharply. C0 reaches $90.7\%$ of its final total at $1{,}800$ tokens and stops;
+sharply. C0 comes within half a point of its final total at $1{,}800$ tokens
+and effectively stops;
 its last resolved point costs $366$ tokens. C1 continues to $3{,}900$ tokens,
 paying between $480$ and $1{,}500$ tokens for each further point. C3 is still
 gaining at $7{,}500$ tokens, and above $2{,}400$ tokens it never again buys a
@@ -281,7 +282,7 @@ Two features of the cost data deserve emphasis. First, the diagnosis conditions
 did not merely fail to justify their expense: they consumed $36$--$42\%$ of
 their tokens on diagnoser calls, so diagnosis is close to half of what is being
 paid for. Second, and more damaging to the diagnosis hypothesis, C2--C4 ran at
-approximately $1.6\times$ the call budget of C0 and C1
+approximately $1.7\times$ the call budget of C0 and C1
 (Section~\ref{sec:costmatch}). The comparison is therefore \emph{unfavourable to
 the control}, and the diagnosis conditions still lose. Correcting the asymmetry
 would widen the gap, not close it.

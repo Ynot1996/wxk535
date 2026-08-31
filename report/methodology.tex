@@ -206,7 +206,8 @@ deterministic seed, so cross-condition differences compare complete pipelines
 rather than holding the first program fixed. Within-condition repair rate,
 $P(\text{final pass}\mid\text{initial attempt failed})$, is supplementary: the
 tasks entering repair differ between conditions, so it cannot by itself
-establish that one repair strategy is better. Cost is reported as total tokens
+establish that one repair strategy is better; Section~\ref{sec:res-shared}
+removes that difference by replaying one candidate into every condition. Cost is reported as total tokens
 and tokens per solved problem.
 
 \section{Analysis procedure}
@@ -226,9 +227,8 @@ eight seeds move any bound by at most $0.6$ points.
 Two paired tests are also reported. McNemar's exact test uses binary
 task-repetition outcomes and asks whether disagreements favour one condition.
 Because repetitions are clustered within tasks, a Wilcoxon signed-rank test is
-also applied to per-task solve rates after averaging the repetitions. The tests
-use different units, so agreement in direction is more important than a single
-threshold. Six planned contrasts per model-benchmark cell are corrected with
+also applied to per-task solve rates after averaging the repetitions; the two
+use different units. Six planned contrasts per model-benchmark cell are corrected with
 Holm's procedure. Difference-in-differences compares the same condition contrast
 between the 70B and 8B models.
 
@@ -264,17 +264,17 @@ The instrument check establishes less than it may appear to. It shows that no
 task is decided by the scorer rather than the candidate, but not that a timeout
 always means a slow candidate rather than an under-budgeted suite: on
 LiveCodeBench $59.2\%$ of timeouts occurred on candidates whose visible examples
-had all passed, which is consistent with either reading. The budget is
-LiveCodeBench's own convention and identical across conditions, so it cannot
-bias a contrast, but it bounds how far ``timeout'' can be interpreted.
+had all passed, consistent with either reading. The budget is LiveCodeBench's
+own convention and identical across conditions, so it cannot bias a contrast,
+but it bounds how far ``timeout'' can be read.
 
 C4 bundles several changes: fresh context, a separate persona, artefact-only
-input and no history of earlier failed repairs. It uses the same model weights
-as C3. The missing C5 condition means this study cannot separate role framing
-from a genuinely different Analyzer model.
+input and no history of earlier failed repairs, all at the same model weights as
+C3. Without C5, role framing cannot be separated from a genuinely different
+Analyzer model.
 
-The models come from one family and provider and both benchmarks contain
-single-file tasks, so results should not be extrapolated to reasoning-tuned
-models, other families or repository-scale repair. Sampling at $T=0.6$ makes the
-experiment non-reproducible bit for bit; the committed records and scripts are
-the evidence for the reported numbers.
+The models share one family and provider, and both benchmarks are single-file,
+so results should not be extrapolated to other families, reasoning-tuned models
+or repository-scale repair. Sampling at $T=0.6$ makes the experiment
+non-reproducible bit for bit; the committed records are the evidence for the
+reported numbers.
