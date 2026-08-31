@@ -179,9 +179,9 @@ honest.
 \section{Design implications}
 \label{sec:disc-design}
 
-The null result is conditional, and the conditions are measurable. Table~\ref{tab:conditions}
-states them as checks to run before adding a diagnosis step, with what this
-study observed against each.
+The null result is conditional, and the conditions are measurable.
+Table~\ref{tab:conditions} states them as checks to run before adding a
+diagnosis step, with what this study observed against each.
 
 \begin{table}[htbp]
   \centering
@@ -190,44 +190,19 @@ study observed against each.
     diagnoser, and both can be measured before any RCA step is built.}
   \label{tab:conditions}
   \small
-  \begin{tabular}{@{}p{4.1cm}p{5.1cm}p{4.6cm}@{}}
+  \begin{tabular}{@{}p{4.0cm}p{4.7cm}p{4.9cm}@{}}
     \toprule
     Condition & How to measure it & Observed here \\
     \midrule
     The cause must be expressible in the feedback channel &
-    share of the dominant failure mode that arrives with a concrete
-    counterexample &
-    $29\%$ of LiveCodeBench timeouts (70B) \\
+    share of failing attempts, and of the dominant failure mode, that arrive
+    with a concrete counterexample rather than a content-free message &
+    $57\%$ of LiveCodeBench failures for the 70B model, but only $28\%$ of the
+    timeouts that dominate them \\
     \addlinespace
     The diagnosis must beat the class prior &
     agreement minus the majority-class base rate &
     $+0.4$pp (70B), $-0.6$pp (8B) \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-The conditional conclusion can be stated as two requirements, each measurable
-before any diagnosis step is built.
-
-\begin{table}[htbp]
-  \centering
-  \caption[When diagnosis can pay]{The two conditions under which diagnosis
-    could pay, how each is measured, and what this study observed.}
-  \label{tab:conditions}
-  \small
-  \begin{tabular}{@{}p{4.1cm}p{4.6cm}p{4.9cm}@{}}
-    \toprule
-    Condition & Measurement & Observed here \\
-    \midrule
-    The cause must reach the feedback channel &
-    Share of failing attempts that arrive with a concrete counterexample rather
-    than a content-free message &
-    $57\%$ (70B) and $89\%$ (8B) on LiveCodeBench, but only $28\%$ of the 70B
-    timeouts that dominate it \\
-    \addlinespace
-    The diagnosis must beat the class prior &
-    Error-class agreement minus the majority-class base rate &
-    $+0.4$pp (70B) and $-0.6$pp (8B) \\
     \bottomrule
   \end{tabular}
 \end{table}
