@@ -301,7 +301,7 @@ guess'') is: the failure mode is vacuity, not error.
 
 Chapter~\ref{ch:methodology} argues that the conditions differ only in the
 feedback step. Figure~\ref{fig:implementation} shows why that is a property of
-the code rather than of the author's discipline: everything shared is written
+the code: everything shared is written
 once, and a condition module can contribute only its diagnosis construction and
 the edges that place it in the graph. A condition therefore cannot differ from
 the others in a component it does not define. The invariant tests described in
@@ -736,9 +736,7 @@ submit, it stops as soon as one is correct. No information crosses back into any
 prompt --- the hidden suite is never rendered as feedback
 (Section~\ref{sec:oracle}) --- so the design invariant is preserved, and every
 repair condition receives exactly the same stopping rule and the same early
-exit from the token budget. The comparison is therefore symmetric, and it is
-symmetric in the direction that makes the reported conclusion harder rather
-than easier to reach.
+exit from the token budget. The comparison is therefore symmetric.
 
 \paragraph{Relation to pass@$k$.}
 Under this rule C0 is operationally pass@$k$ with $k=4$: the probability that at
