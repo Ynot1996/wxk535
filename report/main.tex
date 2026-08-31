@@ -50,7 +50,19 @@
 \captionsetup{font={small,stretch=1.0},labelfont=bf}
 \usepackage{multirow}
 \usepackage{longtable}
-\usepackage[titles]{tocloft}   % only to tighten the front-matter lists
+% tocloft only tightens the front-matter lists. It is not in a minimal TeX
+% installation, so fall back gracefully rather than failing the build: the
+% report is one line longer without it, not broken. Install with:
+%   sudo tlmgr install tocloft
+\newif\ifhavetocloft
+\IfFileExists{tocloft.sty}{%
+  \usepackage[titles]{tocloft}%
+  \havetoclofttrue
+}{%
+  \havetocloftfalse
+  \GenericWarning{}{Package tocloft not installed; front-matter lists use the
+  class defaults. Run: sudo tlmgr install tocloft}%
+}
 
 % ---------- float placement ----------
 % The defaults refuse to place more than 70% of a page as top floats and will
@@ -153,10 +165,12 @@
 % Single spacing and tight leading here: these lists count against the page
 % limit, and the School's guidance reserves 1.5 spacing for the main text.
 \singlespacing
-\setlength{\cftbeforechapskip}{0.35em}
-\setlength{\cftbeforesecskip}{0pt}
-\setlength{\cftbeforefigskip}{0pt}
-\setlength{\cftbeforetabskip}{0pt}
+\ifhavetocloft
+  \setlength{\cftbeforechapskip}{0.35em}
+  \setlength{\cftbeforesecskip}{0pt}
+  \setlength{\cftbeforefigskip}{0pt}
+  \setlength{\cftbeforetabskip}{0pt}
+\fi
 \tableofcontents
 % The contents gets its own page; the two lists then share the next one. Each
 % list starting a fresh page would cost a further page, and a page spent on
