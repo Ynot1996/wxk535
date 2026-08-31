@@ -24,8 +24,8 @@ the task-level interval and Wilcoxon test provide the more conservative
 inference; Section~\ref{sec:stats} gives the details.
 
 The LiveCodeBench condition contrasts are \emph{descriptive}
-(Section~\ref{sec:analysis}). Nine of its tasks discriminate between conditions,
-which cannot support a hypothesis test. They are used to corroborate or
+(Section~\ref{sec:analysis}). Nine of its tasks discriminate between conditions for
+the 70B model and thirteen for the 8B, which cannot support a hypothesis test. They are used to corroborate or
 contradict the HumanEval+ results, never as evidence of an effect on their
 own.
 
@@ -68,15 +68,13 @@ Table~\ref{tab:solve-rates} and Figure~\ref{fig:solve-rate} show the same sign
 pattern on both benchmarks: every repair condition is above C0 for the 70B
 model and below C0 for the 8B model.
 
-Between-repetition standard deviations range from $0.000$ to $0.036$. The two
-zeros --- C0 and C1 on LiveCodeBench with the 8B model --- arise because three
-independent repetitions solved the same \emph{number} of tasks, not the same
-tasks, and so are not the constant-outcome signature that exposed the harness
-defect (Appendix~\ref{sec:app-dataquality}). So the
-differences discussed below --- typically two to five percentage points --- are
-of the same order as, or somewhat larger than, ordinary sampling variation. This
-is why the paired analysis matters: comparing conditions task by task removes
-the shared component of task difficulty that dominates the raw variance.
+Between-repetition standard deviations range from $0.000$ to $0.036$; the two
+zeros are checked in Section~\ref{sec:res-checks} and are not the harness
+signature. The differences discussed below --- typically two to five percentage
+points --- are therefore of the same order as, or somewhat larger than, ordinary
+sampling variation. This is why the paired analysis matters: comparing
+conditions task by task removes the shared component of task difficulty that
+dominates the raw variance.
 
 \section{Does execution feedback help? (C1 versus C0)}
 \label{sec:res-feedback}
@@ -202,8 +200,10 @@ not improve repair anywhere in this design.
 \paragraph{The cumulative contrasts.} Comparing the top of the ladder directly
 against the control makes the pattern explicit. For the 70B model on HumanEval+, C3 $-$ C0 $= +4.7$pp ($[+1.4, +8.4]$,
 $p = 0.0006$) and C4 $-$ C0 $= +2.9$pp ($[+0.2, +6.0]$, $p = 0.029$). Both beat
-resampling. Neither beats C1's $+4.1$pp, which is obtained with no diagnosis at
-all.
+resampling, but neither improves on C1: every rung above it is individually
+indistinguishable from zero (Table~\ref{tab:ladder-contrasts}), so C3's extra $0.6$
+points over C1 cannot be separated from noise. C1 reaches $+4.1$pp with no
+diagnosis at all.
 For the 8B model on HumanEval+, C3 $-$ C0 $= -4.7$pp, with a confidence
 interval excluding zero ($[-8.9, -0.8]$) and an uncorrected $p$ of $0.017$.
 This result does \emph{not} survive Holm correction within its family
@@ -263,15 +263,31 @@ the secondary cost measure specified with it: the tokens required per additional
 percentage point solved, taken between adjacent budget levels. On HumanEval+
 with the 70B model the first $600$ tokens per task buy between $56$ and $58$
 points in \emph{every} condition, because that expenditure is the initial
-generation and the conditions have not yet diverged. Beyond it they separate
-sharply. C0 comes within half a point of its final total at $1{,}800$ tokens
-and effectively stops;
-its last resolved point costs $366$ tokens. C1 continues to $3{,}900$ tokens,
-paying between $480$ and $1{,}500$ tokens for each further point. C3 is still
-gaining at $7{,}500$ tokens, and above $2{,}400$ tokens it never again buys a
-point for less than $365$. The curves therefore agree with the per-solve totals
-for a specific reason: the diagnosis conditions do not fail to improve, they
-improve at a price that rises faster than the control's.
+generation and the conditions have not yet diverged. Beyond it they separate, as
+Table~\ref{tab:marginal} shows: the diagnosis conditions do not fail to improve,
+they go on improving past the budget at which the control has already stopped.
+
+\begin{table}[!ht]
+  \centering
+  \caption[Where each condition is still improving]{Where each condition is
+    still improving, HumanEval+ with the 70B model. C0 exhausts its four samples
+    and stops; the repair conditions keep gaining, but only by spending beyond
+    that point. Budgets are tokens per task; the last column is the cost of one
+    further percentage point between adjacent budget levels.}
+  \label{tab:marginal}
+  \small
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    Condition & Still improving to & Points gained above $2{,}400$ & Tokens per point \\
+    \midrule
+    C0 & $2{,}700$  & $+0.2$ & $1{,}495$ \\
+    C1 & $5{,}400$  & $+2.5$ & $484$--$1{,}500$ \\
+    C2 & $10{,}500$ & $+5.1$ & $241$--$1{,}500$ \\
+    C3 & $10{,}500$ & $+4.5$ & $365$--$1{,}500$ \\
+    C4 & $6{,}300$  & $+3.5$ & $361$--$1{,}500$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 
 Resampling is cheapest per solved problem in all four cells, by factors of
@@ -440,9 +456,8 @@ own errors unaided~\cite{huang_large_2024}.
 
 \paragraph{Feedback is thin on HumanEval+ too.} $29\%$ of failing attempts there
 received the ``no examples available'' message, because the docstring held no
-extractable worked examples. For three failures in ten the model was told only
-that it had failed --- so to that extent the comparison is between what
-different strategies do with an empty input.
+extractable worked example: for three failures in ten the comparison is between
+what different strategies do with an empty input.
 
 \section{How much information the diagnoses carried}
 \label{sec:res-diagnosis-quality}
@@ -601,10 +616,9 @@ be so is not settled by this data.
 
 \paragraph{Standing of this result.} It is one cell, one model, one benchmark,
 and its central contrast does not survive correction. It is reported because it
-delivers a pre-specified metric that the main design could not support, and
-because it agrees with the main result everywhere the two overlap. It does not
-displace Table~\ref{tab:solve-rates}; it explains why one contrast looks smaller
-there than it is.
+delivers a pre-specified metric the main design could not support and agrees
+with the main result everywhere the two overlap: it explains why one contrast
+looks smaller in Table~\ref{tab:solve-rates} than it is, rather than displacing it.
 
 \section{Manipulation and instrument checks}
 \label{sec:res-checks}
@@ -619,50 +633,42 @@ which is free-form by design, $0$ of $417$ diagnoses matched the schema. The
 structural manipulation was fully effective in both directions.
 
 \paragraph{Sampling behaved as sampling.} Solve counts vary across repetitions
-in the manner expected of independent draws --- for instance $17/16/15$ for C0
-and $18/19/17$ for C1 on LiveCodeBench with the 70B model. One apparent
-exception requires comment: the 8B LiveCodeBench runs produced exactly $10$
-solves in each of the three repetitions for C0 and exactly $8$ for C1, a
-standard deviation of zero. This is the signature of the harness defect
-described in Section~\ref{sec:instrument}, so it was checked before being
-interpreted. The \emph{sets} of solved tasks differ between repetitions ($6$ of
-$63$ tasks change status in each condition) and the generated programs are
+as independent draws would --- $17/16/15$ for C0 and $18/19/17$ for C1 on
+LiveCodeBench with the 70B model. One exception needs comment: the 8B
+LiveCodeBench runs gave exactly $10$ solves in all three repetitions for C0 and
+exactly $8$ for C1, a standard deviation of zero, which is the signature of the
+harness defect of Section~\ref{sec:instrument}. It was checked before being
+interpreted: the \emph{sets} of solved tasks differ between repetitions ($6$ of
+$63$ change status in each condition) and the generated programs are
 byte-distinct in $62$--$63$ of $63$ tasks. The equal totals are a coincidence of
 counts, not a fixed outcome.
 
-\paragraph{The instrument was validated independently.} As reported in
-Section~\ref{sec:instrument}, the oracle candidate passed on all $63$
-LiveCodeBench tasks, and the probe was itself verified against a deliberately
-corrupted harness. No task in the reported runs was scored by a program that had
-not been shown to compile.
+\paragraph{The instrument was validated independently.} No task in the reported
+runs was scored by a program that had not been shown to compile, and the oracle
+probe that establishes this was itself checked against a corrupted harness
+(Section~\ref{sec:instrument}).
 
 \section{Summary of findings}
 \label{sec:res-summary}
 
-\paragraph{Where the gains are concentrated by error class.} RQ1 asks this
-directly, and the answer is that they are not concentrated anywhere the design
-can resolve. Stratifying repair rate by the executor's classification of the first failure
-leaves cells too small to compare. Assertion failures account for most first
-failures in every condition, and the remaining classes carry one to five
-observations per condition per cell.
-Appendix~\ref{sec:app-errorclass} gives the counts. The stratification is
-reported as specified and is uninformative for a reason that is a property of
-the benchmarks --- their failures are overwhelmingly of one kind --- rather than
-of the conditions.
+RQ1 also asks where gains concentrate by error class. They do not concentrate
+anywhere this design can resolve: assertion failures dominate first failures in
+every condition, leaving the other classes with one to five observations each,
+which is a property of the benchmarks rather than of the conditions
+(Appendix~\ref{sec:app-errorclass}).
 
-The findings below map onto the three confirmed research questions. F1 to F4
-report the effect of each increment of feedback structure (RQ1); F5 answers the
-cost question (RQ2); F6 and F7 give the capability boundary and the
-mechanism behind the nulls (RQ3 and RQ1). Chapter~\ref{ch:discussion} takes them
-up in that order.
+The findings below map onto the three confirmed research questions: F1--F4
+report the effect of each increment of feedback structure (RQ1), F5 answers the
+cost question (RQ2), and F6--F7 give the capability boundary and the mechanism
+behind the nulls (RQ3 and RQ1). Chapter~\ref{ch:discussion} takes them up in
+that order, and says where the evidence stops short.
 
 \begin{description}
   \item[F1.] Execution feedback beats call-matched resampling for the capable
-    model, and does not for the weaker one: $+4.1$pp on HumanEval+, task-level
-    bootstrap $[+1.0, +7.4]$, Holm-corrected McNemar $p = 0.008$ but Wilcoxon
-    not surviving; $+3.2$pp in the same direction on LiveCodeBench. This is the
-    study's best-supported contrast, which is weaker than significance under
-    every unit (Section~\ref{sec:res-feedback}).
+    model, and does not for the weaker one: $+4.1$pp on HumanEval+ and $+3.2$pp
+    in the same direction on LiveCodeBench. This is the study's best-supported
+    contrast, and it is still weaker than significance under every unit
+    (Section~\ref{sec:res-feedback}).
 
   \item[F2.] Adding a diagnosis step on top of feedback changes nothing.
     C2 $-$ C1 is exactly zero for the 70B model on HumanEval+ and
@@ -670,9 +676,8 @@ up in that order.
 
   \item[F3.] Constraining the diagnosis to a root-cause schema does not help the
     capable model, and is associated with a loss for the weaker one ($-3.7$pp
-    against C2, $-4.7$pp against the control). The confidence intervals exclude
-    zero but the contrasts do not survive correction for multiple comparisons,
-    so this is reported as suggestive.
+    against C2, $-4.7$pp against the control) whose intervals exclude zero but
+    which does not survive correction, so it is reported as suggestive.
 
   \item[F4.] Delegating the diagnosis to an independent analyser --- the
     multi-agent step --- is indistinguishable from doing it in-thread in all
@@ -688,10 +693,7 @@ up in that order.
     matters worse.
 
   \item[F7.] The structured diagnoses carry essentially no information beyond
-    the class prior --- an information gain of $+0.4$pp for the 70B model and
-    $-0.6$pp for the 8B --- and repair success is uncorrelated with whether the
-    diagnosis was correct.
+    the class prior ($+0.4$pp for the 70B model, $-0.6$pp for the 8B), and
+    repair success is uncorrelated with diagnostic correctness.
 \end{description}
 
-Chapter~\ref{ch:discussion} takes up what these findings imply for the design of
-repair pipelines, and where the evidence stops short.
