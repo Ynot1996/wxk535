@@ -132,25 +132,18 @@ and the visible channel returned the discrepancy concretely:
 diagnosis step was involved.
 
 \paragraph{C3 spent eighteen times C0's budget and did not solve it.} Its first
-attempt used the return value of Python's in-place \texttt{sort}, which is
-\texttt{None}; the result was a \texttt{TypeError}. That much the
-diagnosis identified correctly. The interesting failure is what happened next. By
-attempt~2 the program had been rewritten to use prefix sums and no longer
-contained the \texttt{sort} fault at all; its feedback now read
-\emph{``Expected: 7, Got: 0''} --- a wrong answer, not an exception. The
-analysis returned for that attempt was nevertheless:
-
-\begin{quote}\small\ttfamily\raggedright
-ERROR\_CLASS: runtime-exception\\
-ROOT\_CAUSE: the code is trying to perform operations on the result of the sort
-function, which returns None\ldots
-\end{quote}
-
-\noindent
-The class contradicts the feedback the diagnoser was given, and the cause
-described belongs to a version of the program that had already been replaced.
-The diagnosis is not a poor explanation of the current failure; it is an
-explanation of a previous one. C3 exhausted its four attempts.
+attempt indexed an integer as though it were a list and raised a
+\texttt{TypeError}; the diagnosis named that cause correctly. So did the next
+two. The second attempt, rewritten around prefix sums, applied a unary minus to
+the value returned by an in-place \texttt{sort}, and was diagnosed as
+\texttt{runtime-exception} with that \texttt{None} return as the root cause ---
+which is what it was. The third returned a wrong answer rather than an exception
+(\emph{``Expected: 7, Got: 0''}) and was classified \texttt{logic}, also
+correctly. Each analysis was schema-conformant, correctly classified, and about
+the failure actually in front of it. The task was still unsolved when the budget
+ran out, at $11{,}939$ tokens against the $654$ C0 spent to solve it on a single
+draw. The failure here is not that the diagnoses were wrong. It is that being
+right about each successive failure did not accumulate into a correct program.
 
 \paragraph{What the episode does and does not show.} Read alone it would be
 misleading, and the last column of Table~\ref{tab:worked-ladder} is the reason.
@@ -160,8 +153,8 @@ structured diagnosis, which is why the study runs three repetitions and reports
 paired tests over $63$ tasks rather than narrating cases. What the episode does
 show is the shape of the mechanism the aggregates detect: the additional
 machinery is not idle --- it produces confident, well-formed, schema-conformant
-analyses --- and the cost of producing them is real, whether or not they are
-about the right thing.
+analyses --- and the cost of producing them is real whether or not they move the
+program closer to a correct one.
 
 \paragraph{A second pattern, on the failure mode the channel cannot express.}
 Section~\ref{sec:res-mechanism} reports that where the hidden verdict was a
@@ -257,14 +250,14 @@ have suggested speed, and none of the three diagnoses drew that inference.
 
 The complementary case is the 8B model on LiveCodeBench, where $94.9\%$ of
 assertion failures carried a concrete counterexample. Here information
-\emph{was} available. Task \texttt{lcb/3805}, condition C3, repetition 2: the
-visible channel returned three worked counterexamples, naming the call, the
-expected value and the observed value.
+\emph{was} available. Task \texttt{lcb/3805}, condition C3, repetition 2, at its
+second repair: the visible channel returned three worked counterexamples, naming
+the call, the expected value and the observed value.
 
 \begin{quote}\small\ttfamily\raggedright
-Example: Solution().maxActiveSectionsAfterTrade('01') \quad Expected: 1 \quad Got: 0\\
-Example: Solution().maxActiveSectionsAfterTrade('0100') \quad Expected: 4 \quad Got: 1\\
-Example: Solution().maxActiveSectionsAfterTrade('1000100') \quad Expected: 7 \quad Got: 2
+Example: Solution().maxActiveSectionsAfterTrade('01') \quad Expected: 1 \quad Got: 2\\
+Example: Solution().maxActiveSectionsAfterTrade('0100') \quad Expected: 4 \quad Got: 3\\
+Example: Solution().maxActiveSectionsAfterTrade('1000100') \quad Expected: 7 \quad Got: 3
 \end{quote}
 
 \noindent
