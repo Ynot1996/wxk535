@@ -186,7 +186,12 @@
 % contents. Add it explicitly.
 \clearpage
 \addcontentsline{toc}{chapter}{References}
+% Single-spaced, per the School's formatting guidance.
+\begingroup
+\singlespacing
+\setlength{\bibsep}{0.6em}
 \bibliography{references}
+\endgroup
 
 \appendix
 % Appendix floats are excluded from the List of Figures and List of Tables.
