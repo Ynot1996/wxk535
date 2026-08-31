@@ -23,8 +23,7 @@ against the planning documents and the framing was corrected
 directly --- that LiveCodeBench ended up carrying less inferential weight
 because only nine of its tasks discriminate between conditions for the 70B
 model and thirteen for the 8B, which is a property of the collected data rather
-than a design decision --- and shows that
-every reported claim holds on both strata. The episode is recorded because a
+than a design decision --- and shows that every reported claim is directionally consistent on both strata. The episode is recorded because a
 drafting assistant will smooth an inconvenient design into a conventional one
 if it is not checked against the plan.
 
@@ -241,9 +240,9 @@ assertion in $0.1$ seconds instead of timing out.
 Three observations follow, and each is a different claim.
 
 \begin{itemize}
-  \item \textbf{The cause was absent, not misread.} Nothing in the Analyzer's
-    input distinguishes ``too slow'' from ``wrong''. A schema can organise
-    information; it cannot recover information its input does not contain.
+  \item \textbf{The discriminating evidence was absent, not misread.} Nothing the
+channel supplied separates ``too slow'' from ``wrong''; only the code could
+have suggested speed, and none of the three diagnoses drew that inference.
   \item \textbf{The failure is not fixation.} The three diagnoses are
     different from each other, and the second contradicts the first. This is
     consistent with the rejection of H7 and H8 in
@@ -718,7 +717,8 @@ can be reproduced from \path{scripts/analyse.py} without reading the code.
 \paragraph{Termination and the outcome variable.}
 Let a \emph{task-run} be one execution of one condition on one task, and let
 $B$ be the per-run call budget: $k=4$ samples for C0 and $1+3$ generation calls
-for C1--C4, which is what makes the ladder cost-matched. Every condition
+for C1--C4, which matches the ladder on generation calls; the diagnosis calls
+of C2--C4 are additional and enter the reported cost per solve. Every condition
 terminates on the same rule --- the hidden suite passing, or the budget being
 exhausted:
 \[

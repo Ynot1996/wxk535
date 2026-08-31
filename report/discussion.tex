@@ -10,7 +10,8 @@ The findings of Chapter~\ref{ch:results} support a stronger statement than
 ``diagnosis did not help''. Explicit diagnosis is not a free improvement to a
 repair loop; it is a purchase. In this study it was never worth its price, and
 for the weaker model every point estimate ran the other way. What execution feedback bought was real but small; what was added on top of it
---- reflection, structure, an independent Analyzer --- bought nothing at all.
+--- reflection, structure, an independent Analyzer --- bought nothing
+distinguishable from zero.
 
 Stated as a bounded claim: \textbf{in this experiment, explicit diagnosis added
 cost without a reliable gain above execution feedback.} Feedback itself helped
@@ -96,8 +97,9 @@ The interpretation turns on a comparison the ladder makes available. The same
 model and the same schema score $0.93$ on HumanEval+, where timeouts are $0.2\%$
 of attempts, and $0.49$ on LiveCodeBench, where they are $36\%$. Nothing about
 the diagnoser changed between those two numbers; only what the channel could
-express did. A schema can organise information, but it cannot recover
-information absent from its input.
+express did. A schema can organise evidence, but it cannot supply discriminating evidence
+the channel withholds --- and inferring the cause from the code alone is what
+the diagnosers almost never did.
 
 This is the mechanism behind the gap between this study and systems such as
 TraceCoder~\cite{huang_tracecoder_2026}, which reason over execution traces

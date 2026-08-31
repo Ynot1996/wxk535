@@ -433,12 +433,11 @@ invisible to the channel.} Excessive running time accounted for $36.0\%$ of all
 attempts on that benchmark --- the largest single category after assertion
 failures --- and in $71.1\%$ of those cases the model received only the binary
 message stating that its code passed every visible example but failed further
-tests. It was never informed that the problem was speed. The diagnosers in
-C2--C4 were therefore analysing an artefact that did not contain the cause of
-failure. Whatever the quality of a root-cause analysis, it cannot recover
-information absent from its input.
+tests. It was never informed that the problem was speed. The feedback therefore gave the diagnosers in C2--C4 nothing that distinguishes
+a slow program from a wrong one; the cause could only have been inferred from
+the code itself.
 
-That consequence can be measured. Of the $326$ failing attempts in C3 and C4 whose hidden verdict was a timeout,
+How rarely that inference occurred can be measured. Of the $326$ failing attempts in C3 and C4 whose hidden verdict was a timeout,
 the diagnoser asserted \texttt{logic} in $94.2\%$ of cases and a
 performance-related class in $2.8\%$. It did not hedge about a cause it could
 not see. It named a different one with confidence, and the repair followed
@@ -459,7 +458,7 @@ received the ``no examples available'' message, because the docstring held no
 extractable worked example: for roughly one failure in three the comparison is
 between what different strategies do with an empty input.
 
-\section{The diagnoses carried no information the prior did not}
+\section{The checkable diagnosis field carried little beyond the prior}
 \label{sec:res-diagnosis-quality}
 
 The strong model was not told what went wrong. The weak model was, and still did
