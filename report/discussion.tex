@@ -68,7 +68,7 @@ of them.
     \toprule
     & Hypothesis & Verdict & Evidence \\
     \midrule
-    H1  & The feedback channel could not carry the cause & Supported & \S\ref{sec:disc-mechanism} \\
+    H1  & The feedback channel could not carry the cause & Supported & \S\ref{sec:res-mechanism} \\
     H2  & The diagnoses were simply wrong & Not supported & \S\ref{sec:disc-vacuity} \\
     H3  & They were right, but no better than a constant guess & Supported & \S\ref{sec:disc-vacuity} \\
     H4  & A correct diagnosis guided the repair & Not supported & \S\ref{sec:disc-vacuity} \\
@@ -174,16 +174,7 @@ does not identify the one that operates, and this report does not claim to have
 found it. Reporting the eliminations is what keeps the remaining explanation
 honest.
 
-\paragraph{Outcome denominator.} Final solve rate includes tasks solved on the
-first attempt, where feedback cannot matter, so an effect that exists only in
-repair episodes is divided by roughly five. The primary whole-pipeline
-comparison sampled initial candidates independently, which is why repair rate is
-descriptive there. Section~\ref{sec:res-shared} is different: it replayed the
-same initial candidate across conditions, so every condition entered repair on
-the same task-runs and repair rate became a controlled contrast within that
-cell. Measured that way, execution feedback is worth $25.0$ points rather than
-$4.1$, and the isolated Analyzer's deficit is larger. That supplementary
-analysis supports the primary one; it does not replace it.
+\paragraph{Outcome denominator.} Final solve rate includes tasks solved on the first attempt, where feedback cannot matter, so an effect confined to repair episodes is divided by roughly five. Section~\ref{sec:res-shared} removes that dilution by replaying one initial candidate into every condition: measured there, execution feedback is worth $25.0$ points rather than $4.1$, and the isolated Analyzer's deficit is larger.
 
 \section{Design implications}
 \label{sec:disc-design}
@@ -223,16 +214,5 @@ change against the stated \texttt{FIX\_PLAN} would separate a repair that
 ignored its diagnosis from one that followed an unhelpful diagnosis, and the
 \texttt{ROOT\_CAUSE} fields could be checked for paraphrase and diversity.
 
-Four limits bound the claim. The two models come from one family and one
-provider. Both benchmarks contain self-contained functions rather than
-repository-scale faults. Only one four-field RCA schema was tested. Finally, C4
-changes context, persona and history together but not model weights; the unrun
-C5 condition is needed to test a genuinely different Analyzer model. These
-limits prevent a universal verdict on RCA.
+The four limits set out in Section~\ref{sec:threats} bound the claim: one model family and provider, single-file tasks on both benchmarks, one RCA schema, and a C4 that changes context, persona and history together but not model weights. They prevent a universal verdict on RCA.
 
-\section{Summary}
-
-Accuracy gains came from execution feedback, while resampling remained cheapest.
-Diagnosis may still help when the failure is visible and the diagnoser can add
-useful information, but neither condition should be assumed. Both should be
-measured before adding an RCA step.

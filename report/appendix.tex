@@ -833,22 +833,3 @@ with $\tau$ the total prompt plus completion tokens of that task-run, evaluated
 on a $40$-point grid up to the largest observed spend. It is the fixed-budget
 view of Figure~\ref{fig:pareto}; the curves are in
 Section~\ref{sec:app-passatbudget}.
-
-
-\section{Reproducing the results}
-\label{sec:app-repro}
-
-All report-grade raw runs are committed. No API key or network access is
-required to regenerate every number, table and figure in this report:
-
-\begin{lstlisting}[basicstyle=\ttfamily\footnotesize]
-PYTHONPATH=src python scripts/export_raw.py     # results/ -> analysis/raw/*.csv
-PYTHONPATH=src python scripts/analyse.py        # tables, McNemar, bootstrap, DiD
-PYTHONPATH=src python scripts/plot_results.py   # the four figures
-\end{lstlisting}
-
-The offline test suite, which requires no model access, is run with
-\texttt{PYTHONPATH=src python -m pytest tests/ -q}. Re-running the experiment
-itself produces different data rather than the same data, since sampling is
-performed at $T = 0.6$ without a provider seed; this is why the raw runs are
-retained rather than treated as regenerable.

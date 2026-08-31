@@ -164,7 +164,9 @@
 \clearpage
 \let\cleardoublepage\relax
 \let\clearpage\relax
+\addcontentsline{toc}{chapter}{List of Figures}
 \listoffigures
+\addcontentsline{toc}{chapter}{List of Tables}
 \listoftables
 \endgroup
 \clearpage
@@ -196,5 +198,6 @@
 % do, and the appendix is short enough to navigate from its chapter heading.
 \addtocontents{toc}{\protect\setcounter{tocdepth}{0}}
 \input{appendix}
+\input{gitlab}
 
 \end{document}

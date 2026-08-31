@@ -1,0 +1,99 @@
+% !TEX root = main.tex
+%
+% Appendix B — required by the submission rules: repository URL, a description
+% of its contents, and instructions for running the code.
+
+\chapter{GitLab repository}
+\label{ch:gitlab}
+
+\section{Repository URL}
+
+\begin{quote}
+\url{https://git.cs.bham.ac.uk/projects-2025-26/wxk535.git}
+\end{quote}
+
+\noindent
+The contents of this repository at the submission deadline constitute the code
+submission. Everything cited in this report --- the experimental substrate, the
+raw runs, the analysis scripts and the figures --- is committed there.
+
+\section{Repository contents}
+
+\begin{tabular}{@{}p{4.2cm}p{10.2cm}@{}}
+  \toprule
+  Path & Contents \\
+  \midrule
+  \path{src/repairlab/} &
+    the experimental substrate: one LangGraph per condition in
+    \path{conditions/}, with \path{conditions/common.py} holding every node the
+    conditions share; \path{executor.py} (the two test channels and the error
+    taxonomy); \path{benchmarks/livecodebench.py}; \path{runner.py}. See
+    Section~\ref{sec:architecture}. \\
+  \path{scripts/} &
+    analysis and validation: \path{analyse.py} (descriptives, McNemar,
+    bootstrap, difference-in-differences), \path{export_raw.py},
+    \path{plot_results.py}, \path{rescore.py} (HumanEval+ differential
+    rescoring), \path{lcb_harness_audit.py} (the instrument audit of
+    Section~\ref{sec:instrument}), and the run scripts. \\
+  \path{tests/} &
+    the offline test suite: ladder invariants, the LiveCodeBench loader and
+    harness, the logging contract, and the negative control for the oracle
+    probe. \\
+  \path{results/} &
+    every report-grade raw run, one JSONL record per task-run with its
+    per-attempt and per-call logs, plus the configuration of each run. \\
+  \path{analysis/} &
+    the tidy CSV exports, the figures reproduced in this report, and the
+    analysis outputs the tables are read from. \\
+  \path{docs/} &
+    the design documents: the condition ladder and its fairness rules, the
+    architecture notes, the dated experiment log, and the supervisor meeting
+    minutes. \\
+  \path{report/} & the \LaTeX{} sources of this document. \\
+  \bottomrule
+\end{tabular}
+
+\section{Running the code}
+\label{sec:app-repro}
+
+All report-grade raw runs are committed, so \textbf{no API key and no network
+access are required} to regenerate every number, table and figure in this
+report:
+
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize]
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+
+PYTHONPATH=src python scripts/export_raw.py     # results/ -> analysis/raw/*.csv
+PYTHONPATH=src python scripts/analyse.py        # tables, McNemar, bootstrap, DiD
+PYTHONPATH=src python scripts/plot_results.py   # the figures
+\end{lstlisting}
+
+\noindent
+The offline test suite needs no model access either:
+
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize]
+PYTHONPATH=src python -m pytest tests/ -q
+\end{lstlisting}
+
+\noindent
+Re-running the experiment itself requires an API key and roughly eight hours,
+and \emph{produces different data rather than the same data}, since sampling is
+performed at $T = 0.6$ without a provider seed. This is why the raw runs are
+retained rather than treated as regenerable, and why the committed
+\path{results/} are the evidence for the reported numbers.
+
+\section{Dependencies}
+
+Python 3.13 with the four packages pinned in \path{requirements.txt}:
+\texttt{langgraph} (the orchestration substrate), \texttt{openai} (the
+provider-agnostic client), \texttt{evalplus} (the HumanEval+ task set) and
+\texttt{pytest}. Reproducing the LiveCodeBench task set additionally requires
+\texttt{huggingface\_hub}; the analysis scripts require \texttt{matplotlib}.
+
+\section{Notes}
+
+Generated code is executed in a subprocess with a wall-clock timeout. This is
+adequate for the non-adversarial benchmarks used here but is \emph{not} a
+security boundary, and the code should not be run on untrusted model output
+without a stronger sandbox.
