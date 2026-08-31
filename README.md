@@ -174,7 +174,7 @@ so LiveCodeBench corroborates the HumanEval+ result; it cannot test it.
 ```
 docs/
   architecture.md         — condition graphs + design invariants
-  code_walkthrough.md     — all 28 files: what each does and why
+  code_walkthrough.md     — every file: what each does and why
   research_questions.md   — authoritative RQ statements (confirmed 2026-07-08)
   meetings/               — supervisor meeting minutes
   planning/

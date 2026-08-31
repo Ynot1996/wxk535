@@ -1,6 +1,6 @@
 # Code walkthrough
 
-Roughly 4,000 lines in 28 files, in three layers:
+37 files in three layers:
 
 ```
 src/repairlab/     the experiment itself      ~1,200 lines

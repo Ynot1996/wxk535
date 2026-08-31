@@ -1,17 +1,18 @@
-# Handover — state of the project as of 2026-08-16
+# Project state at submission (1 Sep 2026)
 
 ## 1. Where things stand
 
 | | |
 |---|---|
-| **Report** | 53 pages total, **body 32** against a 40-page limit. Builds clean: 0 errors, 0 unresolved references or citations. |
+| **Report** | `report/Kang-wxk535.pdf`. 62 pages total; **40 countable** against the 40-page limit (front matter counts, bibliography and appendices do not). Builds clean: 0 errors, 0 unresolved references or citations. |
 | **Slide deck** | Submitted to the inspector as `Slide-wxk535.pdf`, 10 pages, on time. |
-| **Backup slides** | 7 slides (B1–B7), separate file, not submitted — for the Q&A only. |
-| **Experiments** | Closed. 6,810 report-grade task-runs plus a 2,460-run supplement. |
-| **Code** | 28 files, ~4,000 lines. **41 tests, all passing** (offline, mocked LLM, no API key). Two exercise the execution sandbox and need a writable temp directory. |
+| **Demonstration** | Held and passed. |
+| **Experiments** | Closed 2026-08-12. 6,810 report-grade task-runs plus a 2,460-run supplement; 945 quarantined runs retained under `lcb_main_*` as the record the harness audit is computed from. |
+| **Code** | 37 files. **44 tests, all passing** (offline, mocked LLM, no API key). Two exercise the execution sandbox and need a writable temp directory. |
 
-**Deadlines.** Slides were due 14 Aug (done). Demo 17–28 Aug: 5-minute talk,
-then 15–20 minutes of questions. Report due 1 Sep.
+**Deliverables.** Slide deck 14 Aug (submitted), demonstration 17–28 Aug
+(held), report 1 Sep. The GitLab repository at the deadline is the code
+submission; Appendix B of the report describes it.
 
 ---
 
