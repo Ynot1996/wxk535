@@ -1,15 +1,18 @@
 # When Does Root-Cause Analysis Pay Off?
 ### A Controlled Study of Feedback Strategies in Multi-Agent Code Repair
 
-MSc Computer Science (Conversion) Dissertation — Wen-Teng (Tony) Kang
+MSc Computer Science (Conversion) Dissertation — Wen-Teng Kang
 University of Birmingham, 2025/26 — Supervisor: Dr. Chen Tao
+
+Report: `report/Kang-wxk535.pdf`. This repository is the code submission; its
+contents at the submission deadline are what was submitted.
 
 > **Scope note.** The project began as *"Self-Adaptive Multi-Agent Systems for
 > Automated Software Engineering"* (see `docs/proposal/archive/`). Following
-> supervisor Meetings 1–2, the scope was sharpened to a **cost-matched,
-> fairness-controlled empirical study** of the feedback/repair step; the
-> self-adaptive framing is retained as a stretch goal (RQ4). This narrowing is
-> deliberate and supervisor-endorsed, not scope loss.
+> supervisor Meetings 1–2 the scope was narrowed to a **cost-matched,
+> fairness-controlled empirical study** of the feedback/repair step, because a
+> whole-system result cannot say which component produced a gain. The
+> self-adaptive framing became RQ4, which is declared as future work.
 
 ## Overview
 
@@ -25,7 +28,7 @@ varies between conditions:
 | **C2** | + free-form self-diagnosis | self (same thread, full history) |
 | **C3** | + structured self-RCA (ERROR_CLASS/LOCATION/ROOT_CAUSE/FIX_PLAN) | self |
 | **C4** | + the same schema from an independent reviewer (multi-agent step) | isolated Analyzer (fresh context, artifact-only) |
-| C5 (stretch) | as C4, distinct base model | isolated, different model |
+| C5 (not run) | as C4, distinct base model | isolated, different model |
 
 "Execution feedback" is never the hidden suite's output. The hidden suite
 scores the attempt; the feedback shown to any model is derived only from the
@@ -57,39 +60,30 @@ the authoritative wording; the statements below are summaries.
    different execution protocol, which would have meant the conditions differed
    in more than the feedback step. LiveCodeBench provides the realism contrast
    within the existing single-file protocol.*
-4. **RQ4 — Stretch.** Can a MAPE-K-style adaptive controller Pareto-dominate
-   fixed strategies on the cost–accuracy frontier? **Not attempted**; declared
-   as future work.
+4. **RQ4 — Not attempted.** Whether a MAPE-K-style adaptive controller could
+   Pareto-dominate fixed strategies is declared as future work: a controller
+   can only switch between strategies whose relative value is known, and
+   supplying that measurement is what this study does.
 
 The condition-to-RQ mapping is maintained in `docs/planning/experiment_matrix.md`.
 
-## Status
+## What was run
 
-- [x] Initial proposal submitted (15 Jun) — archived
-- [x] Scope refined; one-page summary delivered (Meeting 2) — archived
-- [x] Scope endorsed by supervisor (Meeting 2, 2026-07-03)
-- [x] LangGraph substrate: condition ladder (C0–C4, frozen 2026-07-06) with uniform
-      full-history policy and isolated-Analyzer C4 — see `docs/architecture.md`
-- [x] RQs confirmed (2026-07-08); `docs/research_questions.md` is authoritative
-- [x] Oracle-leakage control: hidden suite scores, visible channel feeds back
-      (`executor.run_tests` / `run_visible`)
-- [x] Pilot runs on HumanEval+
-- [x] **Main experiment, HumanEval+ — 4,920 task-runs** (164 tasks × 5
-      conditions × 3 repetitions × 2 models), plus-rescored. 162 tasks are
-      analysed; two are excluded by `repairlab/exclusions.py`.
-- [x] **Main experiment, LiveCodeBench — 1,890 task-runs** (63 call-based
-      tasks × 5 × 3 × 2), collected under the `lcb_v2_*` run-name namespace
-- [x] LCB harness defect found, fixed and the affected data quarantined
-      (2026-08-02; 945 task-runs re-collected — see
-      `docs/planning/experiment_log.md`)
-- [x] **Supplementary experiment, shared initial candidate — 2,460 task-runs**
-      (HumanEval+ 70B), making repair rate a controlled contrast
-- [x] Raw per-call logging (role/step/tokens) and tidy CSV exports
-- [x] **DATA COLLECTION IS CLOSED** (2026-08-12). No further runs are planned.
-- [x] Slide deck submitted (14 Aug), 10 pages; 7 backup slides held for Q&A
-- [ ] Report, max 40 pp — due 1 Sep. Body currently 32 pp of a 40-page limit.
-- [ ] Demo, 17–28 Aug: 5-minute talk + 15–20 minutes of questions
-- [ ] C5 (distinct base model) — **not attempted**, declared as future work
+| | |
+|---|---|
+| HumanEval+ main experiment | **4,920 task-runs** — 164 tasks × 5 conditions × 3 repetitions × 2 models, plus-rescored; 162 tasks analysed, two excluded by `repairlab/exclusions.py` |
+| LiveCodeBench main experiment | **1,890 task-runs** — 63 call-based tasks × 5 × 3 × 2, under the `lcb_v2_*` run-name namespace |
+| Supplementary experiment | **2,460 task-runs** — HumanEval+ 70B with one initial candidate replayed into every condition, making repair rate a controlled contrast |
+| **Total** | **9,270 task-runs**, of which 6,810 carry the main result |
+
+Data collection closed on 2026-08-12. The `lcb_main_*` namespace holds 945
+quarantined task-runs collected before a defect in the LiveCodeBench scoring
+harness was found and fixed; they are retained as the record the instrument
+audit is computed from and are never mixed into analysis
+(`docs/planning/experiment_log.md`, `scripts/lcb_harness_audit.py`).
+
+C5 — a distinct base model for the isolated Analyzer — was specified but not
+run, and is declared as future work.
 
 ## Headline results
 
