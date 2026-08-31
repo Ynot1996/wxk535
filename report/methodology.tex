@@ -19,14 +19,12 @@ capability: \texttt{llama-3.3-70b-versatile} and
 \texttt{llama-3.1-8b-instant}. Using one family reduces architecture differences
 but limits generalisation beyond that family.
 
-Two principles shaped the design. First, repair must be compared with spending
-the same Coder-call budget on fresh samples, not with a single attempt. This
-follows Olausson et al.'s criticism that apparent self-repair gains can disappear
-when extra inference is priced~\cite{olausson_is_2024}. Second, conditions must
-receive the same legitimate information. Hidden evaluation output never enters
-a prompt, and the Coder history is constructed by one shared function. These
-controls address common confounds identified by Kamoi et
-al.~\cite{kamoi_when_2024}.
+Two principles shaped the design. Repair is compared with spending the same
+Coder-call budget on fresh samples rather than with a single
+attempt~\cite{olausson_is_2024}, and every condition receives the same
+legitimate information: hidden evaluation output never enters a prompt, and the
+Coder history is built by one shared function. Both answer requirements on Kamoi
+et al.'s checklist~\cite{kamoi_when_2024}.
 
 \section{The condition ladder}
 \label{sec:ladder}
@@ -149,9 +147,9 @@ feedback strategy.
 
 \paragraph{Repository-scale tasks.}
 \label{sec:benchmarks-swe}
-A SWE-bench Lite stratum was proposed but left outside the confirmed scope: it
-requires a different execution and localisation process. It remains important
-future work, because diagnosis may matter more when a fault is far from its
+A SWE-bench Lite stratum was left out of scope: it needs a different execution
+and localisation process. It remains important future work, because diagnosis
+may matter more when a fault is far from its
 symptom~\cite{jimenez_swe-bench_2024}.
 
 \section{Instrument validation}
