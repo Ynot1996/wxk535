@@ -158,14 +158,13 @@
 \setlength{\cftbeforefigskip}{0pt}
 \setlength{\cftbeforetabskip}{0pt}
 \tableofcontents
-% The two lists run on from the contents rather than each starting a fresh
-% page: the contents ends part-way down a page, and a page spent on white
-% space is a page taken from the body.
+% The contents gets its own page; the two lists then share the next one. Each
+% list starting a fresh page would cost a further page, and a page spent on
+% white space is a page taken from the body.
+\clearpage
 \let\cleardoublepage\relax
 \let\clearpage\relax
-\bigskip
 \listoffigures
-\bigskip
 \listoftables
 \endgroup
 \clearpage

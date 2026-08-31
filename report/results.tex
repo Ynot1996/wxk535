@@ -34,7 +34,7 @@ own.
 
 \begin{table}[!ht]
   \centering
-  \caption{Final solve rate by condition, mean over three repetitions.
+  \caption[Final solve rate by condition]{Final solve rate by condition, mean over three repetitions.
     HumanEval+ is plus-scored. The best condition in each row is in bold.}
   \label{tab:solve-rates}
   \small
@@ -56,7 +56,7 @@ own.
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.93\textwidth]{fig_solve_rate}
-  \caption{Solve rate by feedback strategy in each cell of the design. The
+  \caption[Solve rate by feedback strategy]{Solve rate by feedback strategy in each cell of the design. The
     dashed line marks the C0 resampling control; error bars are the standard
     deviation over three repetitions. With the larger model every repair
     condition sits above the control; with the smaller model every repair
@@ -84,7 +84,7 @@ worth more than spending the same budget on independent samples.
 
 \begin{table}[!ht]
   \centering
-  \caption{C1 $-$ C0: the value of execution feedback over call-matched
+  \caption[C1 $-$ C0: the value of execution feedback]{C1 $-$ C0: the value of execution feedback over call-matched
     resampling. C0 and C1 are call-matched by construction (3.33 and 3.28 mean
     calls per task, measured on LiveCodeBench). OR is the McNemar odds ratio on
     discordant pairs: the number of tasks C1 solved and C0 did not, over the
@@ -140,7 +140,7 @@ feedback. Table~\ref{tab:ladder-contrasts} reports every adjacent contrast.
 
 \begin{table}[!ht]
   \centering
-  \caption{Adjacent contrasts along the ladder, with uncorrected $p$-values.
+  \caption[Adjacent contrasts along the ladder]{Adjacent contrasts along the ladder, with uncorrected $p$-values.
     None survives Holm correction within its cell; the LiveCodeBench rows are
     descriptive in any case (Section~\ref{sec:analysis}).}
   \label{tab:ladder-contrasts}
@@ -221,7 +221,7 @@ therefore central to the comparison.
 
 \begin{table}[!ht]
   \centering
-  \caption{Tokens consumed per problem actually solved (thousands). Lower is
+  \caption[Tokens per problem solved]{Tokens consumed per problem actually solved (thousands). Lower is
     better; the cheapest condition in each row is in bold. The final column
     gives the penalty of the dearest condition relative to the control.}
   \label{tab:cost-per-solve}
@@ -245,7 +245,7 @@ therefore central to the comparison.
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.93\textwidth]{fig_pareto}
-  \caption{Solve rate against tokens spent per task. Grey lines mark the C0
+  \caption[Solve rate against tokens spent per task]{Solve rate against tokens spent per task. Grey lines mark the C0
     control. A strategy that genuinely dominates resampling would appear in the
     upper-left quadrant --- more problems solved, less compute. No condition
     occupies that quadrant in any cell. With the 8B model every repair
@@ -315,7 +315,7 @@ share no task set.
 
 \begin{table}[!ht]
   \centering
-  \caption{Capability interaction. Each row gives a contrast against the
+  \caption[Capability interaction]{Capability interaction. Each row gives a contrast against the
     resampling control measured separately under each model, and the difference
     between them. A positive difference-in-differences means the strategy is
     worth more to the capable model than to the weaker one.}
@@ -360,7 +360,7 @@ already has feedback --- isolates the diagnosis component.
 
 \begin{table}[!ht]
   \centering
-  \caption{Capability interaction with feedback already present. Each contrast
+  \caption[Capability interaction with feedback present]{Capability interaction with feedback already present. Each contrast
     is measured against C1 rather than C0, so it reflects only what the
     diagnosis step adds.}
   \label{tab:did-c1}
@@ -421,7 +421,7 @@ did not benefit from diagnosis.
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.93\textwidth]{fig_observability}
-  \caption{The feedback a model received, broken down by the error class it was
+  \caption[Feedback received, by error class scored]{The feedback a model received, broken down by the error class it was
     actually scored on (conditions C1--C4, failing attempts only). Green
     indicates a concrete failing example; red indicates the content-free message
     returned when all visible examples pass but hidden tests fail.}
@@ -471,7 +471,7 @@ compared. This is a pre-specified mechanism measure
 
 \begin{table}[!ht]
   \centering
-  \caption{Agreement between the model-asserted \texttt{ERROR\_CLASS} (C3 and C4
+  \caption[Diagnosis agreement against the class prior]{Agreement between the model-asserted \texttt{ERROR\_CLASS} (C3 and C4
     pooled) and the executor's classification of the same failure, on
     HumanEval+. The base rate is the score a diagnoser would obtain by naming
     the most frequent failure class every time, without inspecting the code.}
@@ -496,7 +496,7 @@ class prior does not already supply.
 
 \begin{table}[!ht]
   \centering
-  \caption{Repair rate split by whether the first diagnosis agreed with the
+  \caption[Repair rate by diagnostic agreement]{Repair rate split by whether the first diagnosis agreed with the
     executor's classification. If the diagnosis were driving the repair, the
     ``agreed'' column should exceed the ``disagreed'' column.}
   \label{tab:h2}
@@ -504,10 +504,10 @@ class prior does not already supply.
     \toprule
     Model & Condition & Agreed & Disagreed & Difference \\
     \midrule
-    \multirow{2}{*}{70B} & C3 & $0.719$ & $0.714$ & $+0.005$ \\
+    \multirow{2}{*}{70B} & C3 & $0.719$ & $0.714$ & $+0.004$ \\
                          & C4 & $0.662$ & $0.667$ & $-0.005$ \\
     \midrule
-    \multirow{2}{*}{8B}  & C3 & $0.267$ & $0.391$ & $-0.124$ \\
+    \multirow{2}{*}{8B}  & C3 & $0.267$ & $0.391$ & $-0.125$ \\
                          & C4 & $0.324$ & $0.250$ & $+0.074$ \\
     \bottomrule
   \end{tabular}
@@ -545,12 +545,12 @@ how the first candidate was drawn.
 
 \begin{table}[!ht]
   \centering
-  \caption{Repair rate under a shared initial candidate: $P$(final pass $\mid$
+  \caption[Repair rate under a shared initial candidate]{Repair rate under a shared initial candidate: $P$(final pass $\mid$
     initial attempt failed), HumanEval+ 70B, plus-scored. All five conditions
     enter repair on the \emph{same} $72$ task-runs, so this is a controlled
     contrast rather than a descriptive one. Intervals are bootstrap 95\%
-    intervals resampling tasks; $p$-values are McNemar's, Holm-corrected within
-    the family of six.}
+    intervals resampling tasks over $10{,}000$ draws; $p$-values are McNemar's,
+    Holm-corrected within the family of six.}
   \label{tab:repair-rate}
   \small
   \begin{tabular}{@{}llrlrr@{}}
@@ -558,10 +558,10 @@ how the first candidate was drawn.
     & Repair rate & Contrast & 95\% CI & raw $p$ & Holm $p$ \\
     \midrule
     C0 & $0.264$ & ---              &                  &          &          \\
-    C1 & $0.514$ & $+25.0$pp vs C0  & $[+9.0, +41.1]$  & $0.001$  & $\mathbf{0.007}$ \\
-    C2 & $0.500$ & $-1.4$pp vs C1   & $[-16.9, +12.3]$ & $1.000$  & $1.000$  \\
-    C3 & $0.556$ & $+5.6$pp vs C2   & $[-4.2, +17.3]$  & $0.344$  & $0.688$  \\
-    C4 & $0.403$ & $-15.3$pp vs C3  & $[-25.6, -5.0]$  & $0.013$  & $0.051$  \\
+    C1 & $0.514$ & $+25.0$pp vs C0  & $[+8.8, +41.1]$  & $0.001$  & $\mathbf{0.007}$ \\
+    C2 & $0.500$ & $-1.4$pp vs C1   & $[-16.9, +12.7]$ & $1.000$  & $1.000$  \\
+    C3 & $0.556$ & $+5.6$pp vs C2   & $[-4.1, +17.4]$  & $0.344$  & $0.688$  \\
+    C4 & $0.403$ & $-15.3$pp vs C3  & $[-25.0, -4.8]$  & $0.013$  & $0.051$  \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -602,12 +602,12 @@ against C4's $23$, and $9$ of the $14$ task-runs C3 solves and C4 does not are
 solved by C3 on that first attempt. Whatever
 disadvantages the isolated analyser is present before any accumulation can occur.
 
-Two further explanations were tested across the whole run and rejected. The isolated analyser does not repeat itself verbatim: no diagnosis is
-reproduced word for word in either condition. Nor does it cycle through
-previously rejected programs more than the others do, at $22.0\%$ of its
-multi-iteration tasks against $18.8\%$ for C3 and $31.4\%$ for C1. It is not
-fixated, not looping, and not starved of history where the difference
-arises. What remains is the manipulation itself. A diagnosis produced from the artefact
+Two further explanations were tested across the whole run and rejected. No
+diagnosis is reproduced word for word in either condition, and the isolated
+analyser cycles through previously rejected programs no more than the others
+($22.0\%$ of its multi-iteration tasks against $18.8\%$ for C3 and $31.4\%$ for
+C1). It is not fixated, not looping, and not starved of history where the
+difference arises. What remains is the manipulation itself. A diagnosis produced from the artefact
 alone, by a reviewer persona, is worse than the same schema applied in the
 writer's own thread. Appendix~\ref{sec:app-shared-episode} shows one such first
 diagnosis: the in-thread analysis states the rule from the specification, and
