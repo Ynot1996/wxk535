@@ -42,7 +42,19 @@ raw runs, the analysis scripts and the figures --- is committed there.
     probe. \\
   \path{results/} &
     every report-grade raw run, one JSONL record per task-run with its
-    per-attempt and per-call logs, plus the configuration of each run. \\
+    per-attempt and per-call logs, plus the configuration of each run. The
+    quarantined first LiveCodeBench collection is retained here under the
+    \path{lcb_main_s*} prefix as the evidence for
+    Section~\ref{sec:instrument}. \\
+  \path{experiments/} &
+    dated archives of each collection as it was run, kept beside
+    \path{results/} as a provenance record. \\
+  \path{rescore/} &
+    the HumanEval+ differential rescoring outputs produced by
+    \path{scripts/rescore.py}. \\
+  \path{data/}, \path{logs/} &
+    the HumanEval task file read at generation time, and the run log of the
+    supplementary shared-initialisation experiment. \\
   \path{analysis/} &
     the tidy CSV exports, the figures reproduced in this report, and the
     analysis outputs the tables are read from. \\

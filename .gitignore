@@ -9,7 +9,7 @@
 *.pdf
 
 # ── Experiment outputs ───────────────────────────
-# Exploratory runs (pilots, smoke tests, quarantined data) stay local.
+# Exploratory runs (pilots, smoke tests) stay local.
 results/*.jsonl
 results/*.config.json
 !results/.gitkeep
@@ -28,6 +28,13 @@ results/*.config.json
 !results/lcb_v2_s*.config.json
 !results/lcb_v2_8b_s*.jsonl
 !results/lcb_v2_8b_s*.config.json
+# The quarantined first LiveCodeBench collection: 945 task-runs scored by the
+# defective check() builder. Appendix A reports them as retained evidence and
+# scripts/lcb_harness_audit.py is documented to run against this exact pattern,
+# so they travel with the repository instead of living on one laptop.
+!results/lcb_main_s*.jsonl
+!results/lcb_main_s*.config.json
+
 # Supplementary experiment (shared initial candidate, HumanEval+ 70B).
 # The report cites its repair-rate contrasts, so its raw runs are evidence and
 # must travel with the repository.
