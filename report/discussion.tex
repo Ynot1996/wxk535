@@ -9,9 +9,8 @@
 The findings of Chapter~\ref{ch:results} support a stronger statement than
 ``diagnosis did not help''. Explicit diagnosis is not a free improvement to a
 repair loop; it is a purchase. In this study it was never worth its price, and
-for the weaker model every point estimate ran the other way. What execution
-feedback buys is real but small, and what is added on top of feedback ---
-reflection, structure, an independent Analyzer --- bought nothing at all.
+for the weaker model every point estimate ran the other way. What execution feedback bought was real but small; what was added on top of it
+--- reflection, structure, an independent Analyzer --- bought nothing at all.
 
 Stated as a bounded claim: \textbf{in this experiment, explicit diagnosis added
 cost without a reliable gain above execution feedback.} Feedback itself helped
@@ -41,8 +40,8 @@ Table~\ref{tab:related-comparison} shows where the comparisons differ. A repair
 system that makes several calls and beats one generation shows that extra
 inference helps, not that diagnosis beats spending the same Coder-call budget on
 more samples --- the comparison C0 supplies. Where a model is also shown the
-failing hidden case, part of an apparent diagnosis gain is a feedback gain, the
-confound the oracle-leakage control here forbids. And benchmarks differ in what
+failing hidden case, part of an apparent diagnosis gain is a feedback gain --- the confound that the
+oracle-leakage control here forbids. And benchmarks differ in what
 their artefacts reveal, which Section~\ref{sec:disc-mechanism} shows is decisive.
 These differences define conditions under which published RCA gains may still
 hold.
