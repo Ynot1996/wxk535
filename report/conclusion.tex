@@ -18,11 +18,12 @@ not. A separate diagnosis turn adds exactly zero in that
 cell and nothing distinguishable from zero elsewhere, and resampling is cheapest per solved problem in every cell, by
 factors of $1.8$ to $4.2$.
 
-Two analyses bound where diagnosis could have helped. On LiveCodeBench the
-capable model's main failure was excessive running time, yet 71\% of those
-attempts received only a generic message: the cause was absent from the
+Two analyses bound where diagnosis could have helped. On LiveCodeBench excessive
+running time accounted for over a third of the capable model's attempts, yet
+71\% of them received only a generic message: the cause was absent from the
 feedback. The checkable diagnosis field also carried almost no information
-beyond the majority error class, and agreement did not predict repair success.
+beyond the majority error class, and on HumanEval+ agreement did not predict
+repair success.
 Diagnosis was often well formed but not useful.
 
 The conclusion is therefore conditional: diagnosis may help when the failure is
@@ -36,9 +37,9 @@ rebuilt and validated against an oracle probe.
 
 The first priority is to test observability directly. A leakage-safe
 performance channel can be built from scaled public inputs, and C1 and C4 then
-compared with and without that signal. Sharing one initial candidate across
-conditions would also make repair rate a controlled contrast rather than a
-supplementary within-condition measure.
+compared with and without that signal. Extending the shared-initial-candidate run of
+Section~\ref{sec:res-shared} to the remaining three cells would make repair rate
+a controlled contrast throughout rather than in one cell only.
 
 The second priority is to separate Analyzer design choices. A C4 variant should
 retain earlier failure history while hiding the Coder's reasoning, and C5

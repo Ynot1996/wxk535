@@ -413,7 +413,7 @@ roughly three in absolute solve rate, use different task distributions, and were
 scored by different independently-validated instruments, yet the interaction
 holds in both.
 
-\section{The dominant failure was invisible to the channel}
+\section{The failure the channel could not name}
 \label{sec:res-mechanism}
 
 The mechanism evidence points to a different limit for each model: the strong
@@ -431,8 +431,8 @@ splits.
   \label{fig:observability}
 \end{figure}
 
-\paragraph{For the 70B model on LiveCodeBench, the dominant failure mode was
-invisible to the channel.} Excessive running time accounted for $36.0\%$ of all
+\paragraph{For the 70B model on LiveCodeBench, the failure mode behind a third
+of attempts was invisible to the channel.} Excessive running time accounted for $36.0\%$ of all
 attempts on that benchmark --- the largest single category after assertion
 failures --- and in $71.1\%$ of those cases the model received only the binary
 message stating that its code passed every visible example but failed further
@@ -440,9 +440,9 @@ tests. It was never informed that the problem was speed. The feedback therefore 
 a slow program from a wrong one; the cause could only have been inferred from
 the code itself.
 
-How rarely that inference occurred can be measured. Of the $326$ failing attempts in C3 and C4 whose hidden verdict was a timeout,
-the diagnoser asserted \texttt{logic} in $94.2\%$ of cases and a
-performance-related class in $2.8\%$. It did not hedge about a cause it could
+How rarely that inference occurred can be measured. Of the $332$ diagnoses
+produced in C3 and C4 from a failing attempt whose hidden verdict was a timeout,
+$95.8\%$ asserted \texttt{logic} and $3.9\%$ a performance-related class. It did not hedge about a cause it could
 not see. It named a different one with confidence, and the repair followed
 that. Appendix~\ref{sec:worked-episode}
 traces one such episode.
@@ -607,10 +607,10 @@ disadvantages the isolated Analyzer is present before any accumulation can occur
 
 Two further explanations were tested across the whole run and rejected. No
 diagnosis is reproduced word for word in either condition, and the isolated
-Analyzer cycles through previously rejected programs no more than the others
-($22.0\%$ of its multi-iteration tasks against $18.8\%$ for C3 and $31.4\%$ for
-C1). It is not fixated, not looping, and not starved of history where the
-difference arises. What remains is the manipulation itself. A diagnosis produced from the artefact
+Analyzer's cycling through previously rejected programs does not track the
+deficit: it does so on $22.0\%$ of its multi-iteration tasks, against $18.8\%$
+for C3 and $31.4\%$ for C1, which has no diagnosis at all. It is not repeating
+itself, and it is not starved of history where the difference arises. What remains is the manipulation itself. A diagnosis produced from the artefact
 alone, by a reviewer persona, is worse than the same schema applied in the
 writer's own thread. Appendix~\ref{sec:app-shared-episode} shows one such first
 diagnosis: the in-thread analysis states the rule from the specification, and
@@ -692,7 +692,8 @@ that order, and says where the evidence stops short.
     on both accuracy and cost.
 
   \item[F6.] The two models fail for different reasons: for the 70B model on
-    LiveCodeBench the dominant failure mode was not expressible in the feedback
+    LiveCodeBench the failure behind a third of attempts was not expressible in the
+    feedback
     channel; for the 8B model it was fully expressed and diagnosis still made
     matters worse.
 

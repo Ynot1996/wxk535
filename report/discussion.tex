@@ -52,7 +52,7 @@ hold.
 
 A null result is one outcome with several possible causes, and the useful work
 is in separating them. Ten explanations were stated as hypotheses and tested
-against the recorded runs. Five survive, five do not; Table~\ref{tab:hypotheses}
+against the recorded runs. Two survive; Table~\ref{tab:hypotheses}
 lists each with the evidence that decides it. No new data were collected for any
 of them.
 
@@ -72,11 +72,11 @@ of them.
     H2  & The diagnoses were simply wrong & Not supported & \S\ref{sec:disc-vacuity} \\
     H3  & They were right, but no better than a constant guess & Supported & \S\ref{sec:disc-vacuity} \\
     H4  & A correct diagnosis guided the repair & Not supported & \S\ref{sec:disc-vacuity} \\
-    H5  & Diagnosis substitutes for thin feedback & Rejected & \S\ref{sec:app-mechanism} \\
+    H5  & Diagnosis substitutes for thin feedback & Not supported & \S\ref{sec:app-mechanism} \\
     H6  & The diagnosis changed the repair at all & Not supported & \S\ref{sec:app-mechanism} \\
     H7  & The isolated Analyzer fixates on its first diagnosis & Rejected & \S\ref{sec:res-shared} \\
     H8  & It repeats itself verbatim & Rejected & \S\ref{sec:res-shared} \\
-    H9  & It cycles through previously rejected programs & Rejected & \S\ref{sec:res-shared} \\
+    H9  & It cycles through previously rejected programs & Not supported & \S\ref{sec:res-shared} \\
     H10 & Its deficit is the loss of attempt history & Rejected & \S\ref{sec:res-shared} \\
     \bottomrule
   \end{tabular}
@@ -86,18 +86,14 @@ of them.
 
 Section~\ref{sec:res-mechanism} establishes the facts: on LiveCodeBench with
 the 70B model, $36\%$ of attempts fail on time, $71\%$ of those receive only the
-message that further tests failed, and the diagnoser nevertheless labels $94\%$
+message that further tests failed, and the diagnoser nevertheless labels $96\%$
 of diagnosed timeouts a logic error. That is not a hedge about an invisible
 cause but a different cause named with confidence, which the repair then
 followed. Appendix~\ref{sec:app-observability-episode} follows one such episode
 call by call: three diagnoses, three repairs, and an enumeration loop that is
 byte-identical throughout.
 
-The interpretation turns on a comparison the ladder makes available. The same
-model and the same schema score $0.93$ on HumanEval+, where timeouts are $0.2\%$
-of attempts, and $0.49$ on LiveCodeBench, where they are $36\%$. Nothing about
-the diagnoser changed between those two numbers; only what the channel could
-express did. A schema can organise evidence, but it cannot supply discriminating evidence
+A schema can organise evidence, but it cannot supply discriminating evidence
 the channel withholds --- and inferring the cause from the code alone is what
 the diagnosers almost never did.
 
@@ -150,7 +146,8 @@ the split. \textbf{H6:} because Section~\ref{sec:res-shared} gives every
 condition the same failing program, the repairs that follow can be compared
 directly; the three diagnosed conditions resemble each other no more ($0.822$)
 than they resemble the undiagnosed one ($0.826$). That measure does detect real
-differences in behaviour --- C0 rewrites $37\%$ of the program it was given
+differences in behaviour --- C0, which draws a fresh sample rather than
+repairing, differs from the program it replaces by $37\%$
 against $12$--$18\%$ for every repair condition --- but it cannot separate a
 repair that followed a diagnosis from one that did not.
 
@@ -165,9 +162,9 @@ classified diagnosis that uses none of the three counterexamples it was given.
 
 The isolated Analyzer's deficit invited four further explanations, and
 Section~\ref{sec:res-shared} tests all four against the full run. It does not
-fixate, does not repeat itself verbatim, does not cycle through previously
-rejected programs more than the other conditions, and is not disadvantaged by
-the loss of attempt history --- the gap is already open at the first diagnosis,
+repeat itself verbatim, its cycling through previously rejected programs does
+not track the deficit, and it is not disadvantaged by the loss of attempt
+history --- the gap is already open at the first diagnosis,
 where there is none to lose.
 
 What remains is the manipulation itself. Eliminating four candidate mechanisms
@@ -186,8 +183,9 @@ diagnosis step, with what this study observed against each.
 \begin{table}[htbp]
   \centering
   \caption[When diagnosis has a chance of paying]{When diagnosis has a chance of
-    paying. Both conditions are properties of the deployment, not of the
-    diagnoser, and both can be measured before any RCA step is built.}
+    paying. The first is a property of the deployment and the second of the
+    diagnoser; both can be measured on a sample before an RCA step is built into
+    a pipeline.}
   \label{tab:conditions}
   \small
   \begin{tabular}{@{}p{4.0cm}p{4.7cm}p{4.9cm}@{}}
@@ -195,10 +193,10 @@ diagnosis step, with what this study observed against each.
     Condition & How to measure it & Observed here \\
     \midrule
     The cause must be expressible in the feedback channel &
-    share of failing attempts, and of the dominant failure mode, that arrive
-    with a concrete counterexample rather than a content-free message &
-    $57\%$ of LiveCodeBench failures for the 70B model, but only $28\%$ of the
-    timeouts that dominate them \\
+    share of failing attempts, and of the largest silent failure mode, that
+    arrive with a concrete counterexample rather than a content-free message &
+    $57\%$ of LiveCodeBench failures for the 70B model, but only $28\%$ of its
+    timeouts \\
     \addlinespace
     The diagnosis must beat the class prior &
     agreement minus the majority-class base rate &
@@ -213,8 +211,8 @@ For performance failures, the next experiment should first expose a safe signal
 such as timing on scaled public examples. If diagnosis still adds nothing when
 the cause is visible, the competence explanation becomes stronger.
 
-\paragraph{Route by capability and cost.} Feedback helped 70B and hurt 8B on
-both benchmarks. A deployed system should therefore test a model's repair
+\paragraph{Route by capability and cost.} Feedback helped the 70B model on both
+benchmarks and did not measurably help the 8B on either. A deployed system should therefore test a model's repair
 ability before making diagnosis the default. Cost per solved problem is the
 appropriate objective: on 8B LiveCodeBench, C4 cost $4.2\times$ as many tokens
 per solution as C0 while solving fewer tasks.
@@ -237,5 +235,5 @@ change against the stated \texttt{FIX\_PLAN} would separate a repair that
 ignored its diagnosis from one that followed an unhelpful diagnosis, and the
 \texttt{ROOT\_CAUSE} fields could be checked for paraphrase and diversity.
 
-The four limits set out in Section~\ref{sec:threats} bound the claim: one model family and provider, single-file tasks on both benchmarks, one RCA schema, and a C4 that changes context, persona and history together but not model weights. They prevent a universal verdict on RCA.
+The four limits set out in Section~\ref{sec:threats} bound the claim: a channel that cannot express every cause, a timeout that cannot be read as proof of a slow candidate, a C4 that changes context, persona and history together but not model weights, and one model family on single-file tasks. They prevent a universal verdict on RCA.
 

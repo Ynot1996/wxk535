@@ -99,13 +99,14 @@ No diagnostic increment above feedback shows a reliable further gain. A separate
 diagnosis turn changes the capable model's HumanEval+ solve rate by exactly
 zero and is indistinguishable from zero elsewhere. For the weaker model, schema-constrained self-diagnosis is associated with a
 $4.7$-point loss, though the contrast does not survive correction; the isolated
-Analyzer is indistinguishable from in-thread diagnosis in every cell. Resampling is also
-the cheapest strategy per problem solved, by factors of $1.8$ to $4.2$.
+Analyzer is indistinguishable from in-thread diagnosis in every cell. Resampling is also cheapest
+per problem solved, by factors of $1.8$ to $4.2$.
 
 Two analyses bound where diagnosis could have helped: the feedback channel
-could not name the failure mode that dominated the harder benchmark, and the
+could not name the failure behind a third of the harder benchmark's attempts,
+and the
 diagnoses carried almost no information beyond the base rate of failure
-classes, with agreement not predicting repair success. A defect in the
+classes, with agreement not predicting repair on HumanEval+. A defect in the
 LiveCodeBench scorer was found and corrected before analysis; an oracle probe
 validated the rebuilt scorer. Model capability changes the value of execution feedback, but the data
 show no corresponding interaction for diagnosis. These results therefore do

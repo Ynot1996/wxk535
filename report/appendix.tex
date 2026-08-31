@@ -159,7 +159,7 @@ program closer to a correct one.
 \paragraph{A second pattern, on the failure mode the channel cannot express.}
 Section~\ref{sec:res-mechanism} reports that where the hidden verdict was a
 timeout, the structured conditions named \texttt{logic} as the error class in
-$94.2\%$ of cases. Task \texttt{lcb/3696} shows what that looks like. The
+$95.8\%$ of cases. Task \texttt{lcb/3696} shows what that looks like. The
 program enumerates every substring of the input and converts each to an integer,
 which is $O(n^{3})$ overall; it passes both worked examples and fails the hidden
 suite on time. Because the visible examples pass, the feedback is the
@@ -176,7 +176,7 @@ against an expected $18$, an example the first attempt had passed.
 Section~\ref{sec:disc-mechanism} states the observability ceiling numerically:
 on LiveCodeBench with the 70B model, $36\%$ of attempts fail on running time,
 $71\%$ of those receive only a generic message, and the diagnoser nevertheless
-labels $94\%$ of diagnosed timeouts a logic error. This section shows one such
+labels $96\%$ of diagnosed timeouts a logic error. This section shows one such
 episode in full, because the aggregate does not convey what the failure looks
 like.
 
