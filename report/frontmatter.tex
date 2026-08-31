@@ -85,9 +85,9 @@ attempts.
 This dissertation isolates the feedback step in an otherwise fixed
 generate--execute--repair pipeline. Five conditions progressively add raw
 execution feedback, free-form self-diagnosis, a fixed diagnostic schema and an
-isolated Analyzer to a best-of-$k$ resampling control. The experiment covers
-HumanEval+ and LiveCodeBench, two models of markedly different capability, and
-three repetitions per cell: 6,810 task-runs. Feedback comes only from a visible
+isolated Analyzer to a best-of-$k$ resampling control, across HumanEval+ and
+LiveCodeBench, two models of markedly different capability and three
+repetitions per cell: 6,810 task-runs. Feedback comes only from a visible
 channel; hidden evaluation content never enters a prompt.
 
 For the capable model, execution feedback improves solve rate over call-matched
@@ -98,9 +98,9 @@ the more conservative task-level Wilcoxon test does not survive correction.
 No diagnostic increment above feedback improves the outcome. A separate
 diagnosis turn changes the capable model's HumanEval+ solve rate by exactly
 zero and is indistinguishable from zero elsewhere. Schema-constrained
-self-diagnosis is associated with a $4.7$-point loss against resampling for the
-weaker model, but this does not survive correction. The isolated Analyzer is
-indistinguishable from in-thread diagnosis in every cell. Resampling is also
+self-diagnosis is associated with a $4.7$-point loss for the weaker model that
+does not survive correction, and the isolated Analyzer is indistinguishable
+from in-thread diagnosis in every cell. Resampling is also
 the cheapest strategy per problem solved, by factors of $1.8$ to $4.2$.
 
 Two analyses bound where diagnosis could have helped: the feedback channel

@@ -206,6 +206,32 @@ study observed against each.
   \end{tabular}
 \end{table}
 
+The conditional conclusion can be stated as two requirements, each measurable
+before any diagnosis step is built.
+
+\begin{table}[htbp]
+  \centering
+  \caption[When diagnosis can pay]{The two conditions under which diagnosis
+    could pay, how each is measured, and what this study observed.}
+  \label{tab:conditions}
+  \small
+  \begin{tabular}{@{}p{4.1cm}p{4.6cm}p{4.9cm}@{}}
+    \toprule
+    Condition & Measurement & Observed here \\
+    \midrule
+    The cause must reach the feedback channel &
+    Share of failing attempts that arrive with a concrete counterexample rather
+    than a content-free message &
+    $57\%$ (70B) and $89\%$ (8B) on LiveCodeBench, but only $28\%$ of the 70B
+    timeouts that dominate it \\
+    \addlinespace
+    The diagnosis must beat the class prior &
+    Error-class agreement minus the majority-class base rate &
+    $+0.4$pp (70B) and $-0.6$pp (8B) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
 \paragraph{Improve observability before adding diagnosis.}
 \label{sec:disc-a}
 For performance failures, the next experiment should first expose a safe signal
