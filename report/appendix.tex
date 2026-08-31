@@ -135,7 +135,7 @@ diagnosis step was involved.
 \paragraph{C3 spent eighteen times C0's budget and did not solve it.} Its first
 attempt used the return value of Python's in-place \texttt{sort}, which is
 \texttt{None}; the result was a \texttt{TypeError}. That much the
-Analyzer diagnosed correctly. The interesting failure is what happened next. By
+diagnosis identified correctly. The interesting failure is what happened next. By
 attempt~2 the program had been rewritten to use prefix sums and no longer
 contained the \texttt{sort} fault at all; its feedback now read
 \emph{``Expected: 7, Got: 0''} --- a wrong answer, not an exception. The
@@ -148,7 +148,7 @@ function, which returns None\ldots
 \end{quote}
 
 \noindent
-The class contradicts the feedback the Analyzer was given, and the cause
+The class contradicts the feedback the diagnoser was given, and the cause
 described belongs to a version of the program that had already been replaced.
 The diagnosis is not a poor explanation of the current failure; it is an
 explanation of a previous one. C3 exhausted its four attempts.
@@ -342,7 +342,8 @@ run costs the run.
 
 The metrics specification lists the distribution of iterations to success over
 tasks solved after an initial failure. It is reported here because it is a
-secondary measure and because, as the table shows, it does not discriminate.
+secondary measure and because, as Table~\ref{tab:app-iterations} shows, it does
+not discriminate.
 
 \begin{table}[!ht]
   \centering
@@ -376,7 +377,7 @@ secondary measure and because, as the table shows, it does not discriminate.
   \end{tabular}
 \end{table}
 
-Most repairs that succeed succeed immediately: between $52\%$ and $74\%$ of
+Most repairs that succeed do so immediately: between $52\%$ and $74\%$ of
 them on the first iteration in every cell. The means separate by at most $0.22$
 iterations within a cell, on counts small enough that the difference carries no
 weight, and the direction is not consistent between models --- diagnosis is
@@ -429,7 +430,8 @@ committed runs and can be repeated from them.
   \end{tabular}
 \end{table}
 
-The two excluded tasks and the reasons for excluding them are given in
+Table~\ref{tab:app-dataquality} accounts for every task-run collected. The two
+excluded tasks and the reasons for excluding them are given in
 Section~\ref{sec:exclusions}; the rule was written before the analysis was run
 and applies identically to every condition. The $945$ quarantined runs are the
 first LiveCodeBench collection, invalidated by the harness defect described in
@@ -583,7 +585,8 @@ Both tests read the committed runs and are reproduced by
 are split by whether the docstring yields a worked example that
 \texttt{executor.extract\_visible\_examples} can extract. The split is
 deterministic and is decided before any condition runs, so it is a property of
-the task rather than an outcome. Intervals resample tasks.
+the task rather than an outcome. Intervals resample tasks;
+Table~\ref{tab:app-stratified} gives the result.
 
 \begin{table}[htbp]
   \centering
@@ -610,7 +613,8 @@ repetition starts from a different initial program. The test is therefore
 relational. C2, C3 and C4 each receive a diagnosis and C1 does not, so if the
 diagnosis leaves a signature in the code, the diagnosed conditions should
 resemble each other more than any of them resembles C1. Similarity is
-\texttt{difflib}'s ratio after removing blank and comment-only lines.
+\texttt{difflib}'s ratio after removing blank and comment-only lines, and
+Table~\ref{tab:app-repair-similarity} gives the pairwise means.
 
 \begin{table}[htbp]
   \centering
@@ -685,7 +689,8 @@ cost-controlled comparison. They are computed by
 \path{analysis/passatbudget.csv}, with figures produced by
 \path{scripts/plot_budget.py}.
 
-The curve for the cell that carries the main result is reproduced below. It is
+The curve for the cell that carries the main result is reproduced as
+Figure~\ref{fig:passatbudget}. It is
 kept out of the body because it carries the same information as
 Figure~\ref{fig:pareto} in a less legible form: a pass@budget curve requires the
 comparison between two conditions to be read off the vertical distance between
@@ -766,11 +771,11 @@ construction.
 
 \paragraph{Task-clustered bootstrap interval.}
 The three repetitions of one task are not independent, so the resampling unit is
-the task, not the task-run. For $b = 1,\dots,B$ with $B=2{,}000$
+the task, not the task-run. For $s = 1,\dots,S$ with $S=2{,}000$
 ($5{,}000$ for the difference-in-differences), draw $|T|$ tasks from $T$ with
-replacement, recompute $\Delta^{(b)}_{a\to b}$ over the resampled multiset
+replacement, recompute $\Delta^{(s)}_{a\to b}$ over the resampled multiset
 retaining all repetitions of each drawn task, and report the $2.5$th and
-$97.5$th percentiles of $\{\Delta^{(b)}\}$. Resampling task-runs instead would
+$97.5$th percentiles of $\{\Delta^{(s)}\}$. Resampling task-runs instead would
 treat the $486$ correlated runs of a HumanEval+ cell ($189$ on LiveCodeBench) as
 independent and would understate the interval.
 

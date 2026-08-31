@@ -102,8 +102,9 @@ worth more than spending the same budget on independent samples.
   \end{tabular}
 \end{table}
 
-For the 70B model on HumanEval+, execution feedback improves solve rate by
-$4.1$ percentage points over a matched Coder-call budget. The task-level
+Table~\ref{tab:c1c0} reports that contrast in every cell. For the 70B model on
+HumanEval+, execution feedback improves solve rate by $4.1$ percentage points
+over a matched Coder-call budget. The task-level
 bootstrap interval excludes zero. McNemar's test on task--repetition pairs
 survives Holm correction ($p = 0.008$), as does C3 $-$ C0 ($p = 0.004$), but
 the task-level Wilcoxon test does not. LiveCodeBench agrees in sign and
@@ -226,7 +227,7 @@ therefore central to the comparison.
     gives the penalty of the dearest condition relative to the control.}
   \label{tab:cost-per-solve}
   \small
-  \begin{tabular}{@{}llccccccc@{}}
+  \begin{tabular}{@{}llcccccc@{}}
     \toprule
     Benchmark & Model & C0 & C1 & C2 & C3 & C4 & dearest\,/\,C0 \\
     \midrule
@@ -356,7 +357,8 @@ HumanEval+ result.
 Table~\ref{tab:did} measures every strategy against the control, so a strategy
 that merely inherits the benefit of feedback will show an interaction whether or
 not its own contribution depends on capability. Re-baselining on C1 --- which
-already has feedback --- isolates the diagnosis component.
+already has feedback --- isolates the diagnosis component, as
+Table~\ref{tab:did-c1} does.
 
 \begin{table}[!ht]
   \centering
@@ -416,7 +418,8 @@ holds in both.
 
 The mechanism evidence points to a different limit for each model: the strong
 model often lacked informative feedback, while the weak model received it but
-did not benefit from diagnosis.
+did not benefit from diagnosis. Figure~\ref{fig:observability} shows both
+splits.
 
 \begin{figure}[htbp]
   \centering
@@ -512,7 +515,7 @@ class prior does not already supply.
   \end{tabular}
 \end{table}
 
-A second and independent check points the same way. Whether the diagnosis agreed with the executor made no difference to whether the
+A second and independent check, in Table~\ref{tab:h2}, points the same way. Whether the diagnosis agreed with the executor made no difference to whether the
 repair succeeded. The gap is within $\pm 0.005$ for the 70B model, and for the
 8B model the two conditions disagree in sign --- the behaviour of uncorrelated
 quantities at these sample sizes. Note that the two groups are not paired --- agreement is
@@ -566,7 +569,8 @@ how the first candidate was drawn.
 \end{table}
 
 \paragraph{Feedback is worth far more than the solve rate suggests.} Execution
-feedback nearly doubles the repair rate, from $0.264$ to $0.514$: $+25.0$
+feedback nearly doubles the repair rate, from $0.264$ to $0.514$
+(Table~\ref{tab:repair-rate}): $+25.0$
 percentage points, an interval excluding zero, and the contrast survives
 correction. The same comparison on solve rate is $+4.1$ points
 (Section~\ref{sec:res-feedback}). The difference is dilution. Most HumanEval+
@@ -666,7 +670,8 @@ that order, and says where the evidence stops short.
   \item[F1.] Execution feedback beats call-matched resampling for the capable
     model, and does not for the weaker one: $+4.1$pp on HumanEval+ and $+3.2$pp
     in the same direction on LiveCodeBench. This is the study's best-supported
-    contrast, and it is still weaker than significance under every unit
+    contrast, and it still does not reach significance under the most
+    conservative unit
     (Section~\ref{sec:res-feedback}).
 
   \item[F2.] Adding a diagnosis step on top of feedback changes nothing.

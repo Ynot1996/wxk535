@@ -106,7 +106,8 @@ Two analyses bound where diagnosis could have helped: the feedback channel
 could not name the failure mode that dominated the harder benchmark, and the
 diagnoses carried almost no information beyond the base rate of failure
 classes, with agreement not predicting repair success. A defect in the
-LiveCodeBench scorer was found and corrected before analysis, and the rebuilt scorer was independently validated. Model capability changes the value of execution feedback, but the data
+LiveCodeBench scorer was found and corrected before analysis; an oracle probe
+validated the rebuilt scorer. Model capability changes the value of execution feedback, but the data
 show no corresponding interaction for diagnosis. These results therefore do
 not support the assumption that a stronger model would necessarily make
 root-cause analysis worthwhile. What they support instead is a measurement:
