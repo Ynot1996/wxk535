@@ -169,7 +169,7 @@ all 63 tasks compiled.
 
 LiveCodeBench provides no reference solutions, so validation used an oracle
 candidate that returned each expected value in sequence. It passed all 63 tasks
-with a median traversal time of 0.04 seconds. A two-sided mutation control
+with a median traversal time of $0.04$--$0.05$ seconds across runs. A two-sided mutation control
 confirms the probe could have failed: corrupting the scorer's comparison
 rejects the oracle and admits a null candidate. The defect itself, the emitted
 code that would not compile and the rebuilt template are shown in
@@ -221,7 +221,7 @@ of one task together and avoids the pseudo-replication that would follow from
 treating the $486$ correlated task-runs of a HumanEval+ cell --- $189$ on
 LiveCodeBench --- as independent observations. Two thousand resamples suffice because
 interval resolution is bounded by the task count rather than the resample count:
-eight seeds move each bound by at most $0.6$ points.
+eight seeds move any bound by at most $0.6$ points.
 
 Two paired tests are also reported. McNemar's exact test uses binary
 task-repetition outcomes and asks whether disagreements favour one condition.
