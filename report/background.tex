@@ -80,7 +80,8 @@ Recent surveys of LLM-based agents for code generation and software engineering~
 AlphaCodium~\cite{ridnik_code_2024} makes the bundling explicit. Its flow
 generates several candidate solutions and ranks them, then iterates on the
 public tests and again on tests the model itself writes. The headline figure ---
-pass@5 for GPT-4 rising from $19\%$ under a single direct prompt to $44\%$
+pass@5 for GPT-4 on their validation split rising from $19\%$ under a single
+direct prompt to $44\%$
 --- therefore prices resampling, repair and an enlarged test set together, and
 attributes the total to none of them.
 
@@ -98,8 +99,7 @@ controls.
 
 Huang et al.~\cite{huang_large_2024} find that LLMs cannot reliably correct
 their reasoning without external feedback. When a model cannot tell whether an
-answer is wrong, self-correction degrades performance about as often as it
-improves it. Reported gains may also depend on an oracle stop signal unavailable
+answer is wrong, self-correction lowers accuracy on every benchmark they test. Reported gains may also depend on an oracle stop signal unavailable
 in deployment.
 
 For code, Olausson et al.~\cite{olausson_is_2024} find that modest self-repair
@@ -111,7 +111,7 @@ al.~\cite{du_improving_2023}, which is compared with a single attempt rather
 than with self-consistency over the same number of samples.
 
 Kamoi et al.~\cite{kamoi_when_2024} provide a checklist for fair
-self-correction experiments. Four of its requirements bear directly on this
+self-correction experiments. Four of its items bear directly on this
 study: not using oracle information such as ground-truth answers; giving initial
 generation the same information and prompt strength as the correction step;
 comparing against strong baselines at comparable computational cost; and

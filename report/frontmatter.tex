@@ -102,11 +102,10 @@ $4.7$-point loss that does not survive correction; the isolated Analyzer is
 indistinguishable from in-thread diagnosis in every cell. Resampling is also cheapest
 per problem solved, by factors of $1.8$ to $4.2$.
 
-Two analyses bound where diagnosis could have helped: the feedback channel
-could not name the failure behind a third of the harder benchmark's attempts,
-and the
+Two analyses bound where diagnosis could have helped. The feedback channel could
+not name the failure behind a third of the harder benchmark's attempts, and the
 diagnoses carried almost no information beyond the base rate of failure
-classes, with agreement not predicting repair success on HumanEval+. A defect in the
+classes --- agreement did not predict repair success on HumanEval+. A defect in the
 LiveCodeBench scorer was found and corrected before analysis; an oracle probe
 validated the rebuilt scorer. Model capability changes the value of execution
 feedback; the data show no such interaction for diagnosis. They therefore do not
