@@ -340,8 +340,9 @@ not discriminate.
 \begin{table}[!ht]
   \centering
   \caption{Repair iterations required, over task-runs whose first attempt failed
-    and which were solved within budget. $n$ is the number of such task-runs
-    across three repetitions.}
+    and which were solved within budget, scored on the base suite rather than
+    the plus suite Chapter~\ref{ch:results} uses. $n$ is the number of such
+    task-runs across three repetitions.}
   \label{tab:app-iterations}
   \small
   \begin{tabular}{@{}llrrrrr@{}}
@@ -389,7 +390,8 @@ qualify for the 70B model: \texttt{lcb/3750}, \texttt{3763}, \texttt{3764},
 \texttt{3832}. Thirteen qualify for the 8B model. Every other task passes in all
 fifteen condition--repetition cells or fails in all of them. Under a stricter
 definition --- the majority outcome across the three repetitions differing
-between conditions --- the count falls to five for each model. This is why
+between conditions --- the count falls to six for the 70B model and nine for
+the 8B. This is why
 Section~\ref{sec:lcb-power} treats the LiveCodeBench contrasts as descriptive.
 
 \paragraph{Two zero variances, and why they are not the defect signature.} C0
@@ -413,11 +415,11 @@ committed runs and can be repeated from them.
     \toprule
     Disposition & Task-runs & Reason \\
     \midrule
-    Analysed                & $6{,}810$ & report-grade runs, four cells \\
+    Analysed                & $6{,}750$ & report-grade runs, four cells \\
     Excluded by rule        & $60$      & 2 HumanEval tasks, excluded before analysis \\
     Quarantined             & $945$     & collected under the defective LCB harness \\
     \midrule
-    Total collected         & $7{,}815$ & \\
+    Total collected         & $7{,}755$ & \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -649,7 +651,9 @@ that is adequately populated.
   \centering
   \caption{Repair rate on HumanEval+ conditional on the first attempt having
     failed with an assertion failure, the only error class with enough episodes
-    to estimate a rate. Other classes had fewer than ten episodes per condition.}
+    to estimate a rate, scored on the base suite rather than the plus suite
+    Chapter~\ref{ch:results} uses. Other classes had fewer than ten episodes per
+    condition.}
   \label{tab:app-errorclass}
   \begin{tabular}{@{}llrr@{}}
     \toprule
