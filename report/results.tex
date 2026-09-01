@@ -11,9 +11,9 @@
 \chapter{Results}
 \label{ch:results}
 
-This chapter reports the 6,750 task-runs that remain across four
-model--benchmark cells once the two pre-specified exclusions of
-Section~\ref{sec:exclusions} are applied to the 6,810 collected. It
+This chapter reports 6,750 task-runs across four model--benchmark cells: the
+6,810 collected, less the two pre-specified exclusions of
+Section~\ref{sec:exclusions}. It
 moves from solve rates and adjacent contrasts to cost, capability interactions
 and the information available through the feedback channel.
 
@@ -412,7 +412,7 @@ gets --- monotonically on LiveCodeBench, from $0.159$ at C0 to $0.101$ at C4.
 
 This is not an artefact of one benchmark. The two strata differ by a factor of
 roughly three in absolute solve rate, use different task distributions, and were
-scored by different independently-validated instruments, yet the interaction
+scored by different instruments, yet the interaction
 holds in both.
 
 \section{What the feedback channel could express}
@@ -444,9 +444,9 @@ the code itself.
 
 How rarely that inference occurred can be measured. Of the $332$ diagnoses
 produced in C3 and C4 from a failing attempt whose hidden verdict was a timeout,
-$95.8\%$ asserted \texttt{logic} and $3.9\%$ a performance-related class. It did not hedge about a cause it could
-not see. It named a different one with confidence, and the repair followed
-that. Appendix~\ref{sec:worked-episode}
+$95.8\%$ asserted \texttt{logic} and $3.9\%$ a performance-related class. The
+diagnoser did not hedge about a cause it could not see; it named a different one
+with confidence, and the repair followed that. Appendix~\ref{sec:worked-episode}
 traces one such episode.
 
 \paragraph{For the 8B model the failures were visible, and diagnosis still did
@@ -700,7 +700,8 @@ that order, and says where the evidence stops short.
     matters worse.
 
   \item[F7.] The structured diagnoses carry essentially no information beyond
-    the class prior ($+0.4$pp for the 70B model, $-0.6$pp for the 8B), and
-    repair success is uncorrelated with diagnostic correctness.
+    the class prior on HumanEval+ ($+0.4$pp for the 70B model, $-0.6$pp for the
+    8B), and on that benchmark repair success is uncorrelated with diagnostic
+    correctness.
 \end{description}
 

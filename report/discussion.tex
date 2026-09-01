@@ -43,7 +43,7 @@ inference helps, not that diagnosis beats spending the same Coder-call budget on
 more samples --- the comparison C0 supplies. Where a model is also shown the
 failing hidden case, part of an apparent diagnosis gain is a feedback gain --- the confound that the
 oracle-leakage control here forbids. And benchmarks differ in what
-their artefacts reveal, which Section~\ref{sec:disc-mechanism} shows is decisive.
+their artefacts reveal, as Section~\ref{sec:disc-mechanism} shows.
 These differences define conditions under which published RCA gains may still
 hold.
 
@@ -74,7 +74,7 @@ of them.
     H4  & A correct diagnosis guided the repair & Not supported & \S\ref{sec:disc-vacuity} \\
     H5  & Diagnosis substitutes for thin feedback & Not supported & \S\ref{sec:app-mechanism} \\
     H6  & The diagnosis changed the repair at all & Not supported & \S\ref{sec:app-mechanism} \\
-    H7  & The isolated Analyzer fixates on its first diagnosis & Rejected & \S\ref{sec:res-shared} \\
+    H7  & The isolated Analyzer fixates on its first diagnosis & Not supported & \S\ref{sec:app-observability-episode} \\
     H8  & It repeats itself verbatim & Rejected & \S\ref{sec:res-shared} \\
     H9  & It cycles through previously rejected programs & Not supported & \S\ref{sec:res-shared} \\
     H10 & Its deficit is the loss of attempt history & Rejected & \S\ref{sec:res-shared} \\
@@ -91,19 +91,17 @@ of diagnosed timeouts a logic error. That is not a hedge about an invisible
 cause but a different cause named with confidence, which the repair then
 followed. Appendix~\ref{sec:app-observability-episode} follows one such episode
 call by call: three diagnoses, three repairs, and an enumeration loop that is
-byte-identical throughout.
-
-A schema can organise evidence, but it cannot supply discriminating evidence
-the channel withholds --- and inferring the cause from the code alone is what
-the diagnosers almost never did.
+byte-identical throughout. A schema can organise evidence, but it cannot supply
+discriminating evidence the channel withholds, and inferring the cause from the
+code alone is what the diagnosers almost never did.
 
 This is the mechanism behind the gap between this study and systems such as
 TraceCoder~\cite{huang_tracecoder_2026}, which reason over execution traces
 rather than over a pass or fail verdict. Those systems change the evidence and
 the diagnosis together; the ladder here holds the evidence fixed. The result is
 therefore not that trace-driven repair cannot work, but that the diagnostic step
-is bounded by the observability of the environment it runs in --- and that
-bound is what a component-level design can measure.
+is limited by the observability of the environment it runs in, which a
+component-level design can measure.
 
 \subsection{The diagnosis carried little new information (H2--H6)}
 \label{sec:disc-vacuity}
@@ -113,7 +111,8 @@ and on LiveCodeBench $94.9\%$ of them carried a concrete counterexample naming
 the expression, the expected value and the observed value. Information was
 available, and adding diagnosis still reduced performance.
 
-At first the diagnoses look accurate: error-class agreement is $0.929$ for the
+At first the diagnoses look accurate: on HumanEval+, error-class agreement is
+$0.929$ for the
 70B and $0.878$ for the 8B (H2 is not supported --- they are mostly right). The
 numbers are misleading because assertion failures dominate the data. A diagnoser
 that always predicted the majority class would score $0.926$ and $0.885$.
@@ -132,8 +131,8 @@ indistinguishable rates. This is the outcome-level counterpart of Huang et
 al.'s~\cite{huang_large_2024} finding that models cannot reliably locate their
 own errors unaided, and it is the condition Kamoi et al.~\cite{kamoi_when_2024}
 identify as decisive: self-correction pays when an external signal supplies
-information the model lacks, and the diagnosis step here supplies none that the
-feedback had not already delivered.
+information the model lacks, and on the one field this study can check, the
+diagnosis step supplied nothing the feedback had not already delivered.
 
 Only \texttt{ERROR\_CLASS} can be checked mechanically. The free-text
 \texttt{ROOT\_CAUSE} and \texttt{FIX\_PLAN} fields were not scored, so they may
@@ -153,19 +152,21 @@ repair that followed a diagnosis from one that did not.
 
 The practical conclusion is therefore narrower than a claim that the model
 ``reasoned badly''. A diagnosis call is useful only when it adds information
-that changes the next repair. Here it usually restated the feedback or the most
+that changes the next repair. On the checkable field it usually named the most
 common error class, while consuming additional tokens;
 Appendix~\ref{sec:app-vacuous-episode} gives a schema-conformant, correctly
 classified diagnosis that uses none of the three counterexamples it was given.
 
 \subsection{What was ruled out (H7--H10)}
 
-The isolated Analyzer's deficit invited four further explanations, and
-Section~\ref{sec:res-shared} tests all four against the full run. It does not
-repeat itself verbatim, its cycling through previously rejected programs does
-not track the deficit, and it is not disadvantaged by the loss of attempt
-history --- the gap is already open at the first diagnosis,
-where there is none to lose.
+The isolated Analyzer's deficit invited four further explanations. Three are
+tested against the full run in Section~\ref{sec:res-shared}: it does not repeat
+itself verbatim, its cycling through previously rejected programs does not track
+the deficit, and it is not disadvantaged by the loss of attempt history --- the
+gap is already open at the first diagnosis, where there is none to lose. The
+fourth, fixation on its own first diagnosis, is not supported either: within an
+episode the diagnoses differ from one another, and the second can contradict the
+first (Appendix~\ref{sec:app-observability-episode}).
 
 What remains is the manipulation itself. Eliminating four candidate mechanisms
 does not identify the one that operates, and this report does not claim to have

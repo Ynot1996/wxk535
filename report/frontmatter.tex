@@ -91,26 +91,26 @@ and three repetitions per cell: 6,810 task-runs. Feedback comes only from a visi
 channel; hidden evaluation content never enters a prompt.
 
 For the capable model, execution feedback improves solve rate over call-matched
-resampling by $4.1$ percentage points --- a positive control establishing that
-the design resolves effects of this size. The task-level bootstrap interval
+resampling by $4.1$ percentage points --- a positive control showing that the
+design resolves effects of this size. The task-level bootstrap interval
 excludes zero; a task-repetition McNemar test gives Holm-corrected $p = 0.008$, while
 the more conservative task-level Wilcoxon test does not survive correction.
 No diagnostic increment above feedback shows a reliable further gain. A separate
 diagnosis turn changes the capable model's HumanEval+ solve rate by exactly
 zero and is indistinguishable from zero elsewhere. For the weaker model, schema-constrained self-diagnosis is associated with a
-$4.7$-point loss, though the contrast does not survive correction; the isolated
-Analyzer is indistinguishable from in-thread diagnosis in every cell. Resampling is also cheapest
+$4.7$-point loss that does not survive correction; the isolated Analyzer is
+indistinguishable from in-thread diagnosis in every cell. Resampling is also cheapest
 per problem solved, by factors of $1.8$ to $4.2$.
 
 Two analyses bound where diagnosis could have helped: the feedback channel
 could not name the failure behind a third of the harder benchmark's attempts,
 and the
 diagnoses carried almost no information beyond the base rate of failure
-classes, with agreement not predicting repair on HumanEval+. A defect in the
+classes, with agreement not predicting repair success on HumanEval+. A defect in the
 LiveCodeBench scorer was found and corrected before analysis; an oracle probe
-validated the rebuilt scorer. Model capability changes the value of execution feedback, but the data
-show no corresponding interaction for diagnosis. These results therefore do
-not support the assumption that a stronger model would necessarily make
+validated the rebuilt scorer. Model capability changes the value of execution
+feedback; the data show no such interaction for diagnosis. They therefore do not
+support the assumption that a stronger model would necessarily make
 root-cause analysis worthwhile. What they support instead is a measurement:
 before adding a diagnosis step, check whether the channel can name the failure
 and whether the diagnosis beats the class prior.

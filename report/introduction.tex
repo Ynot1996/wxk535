@@ -24,8 +24,8 @@ model instance a role and let the instances talk to one another. In automated pr
 explicit \emph{root-cause analysis} (RCA) step. TraceCoder uses execution traces
 to locate the underlying fault~\cite{huang_tracecoder_2026}, while Ashrafi et
 al.\ combine multi-agent collaboration with runtime execution
-feedback~\cite{ashrafi_enhancing_2025}. Both act on the failure's own output
-before asking for a repair.
+feedback~\cite{ashrafi_enhancing_2025}. Both act on the failing program's own
+output before asking for a repair.
 
 The intuition comes from human debugging. If a function crashes on an empty
 list, patching the crash site may leave the underlying fault intact. Tracing the
@@ -71,7 +71,7 @@ results were seen.
     and task realism?
 \end{description}
 
-RQ2's ``cost-matched'' is precise about what is matched. C0 and C1 are matched
+RQ2's ``cost-matched'' needs to be precise about what is matched. C0 and C1 are matched
 on Coder calls; the diagnosis conditions add a call by construction, so their
 realised token cost is measured and reported rather than assumed away.
 
@@ -94,7 +94,8 @@ the full design and analysis.
   \item \textbf{A controlled, cost-reported decomposition of the repair loop.}
     The study separates execution feedback, a diagnosis turn, diagnostic
     structure and diagnoser isolation. The baseline uses a comparable call
-    budget for resampling, and measured token cost is reported with accuracy.
+    budget for resampling, and measured token cost is reported alongside
+    accuracy.
 
   \item \textbf{A pattern repeated across models and benchmarks.}
     Execution feedback improves solve rate over resampling for the more capable
