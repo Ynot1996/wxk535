@@ -173,13 +173,13 @@ feedback. Table~\ref{tab:ladder-contrasts} reports every adjacent contrast.
   \end{tabular}
 \end{table}
 
-\paragraph{Adding a diagnosis turn buys nothing.} The C2 $-$ C1 contrast is the
+\paragraph{Adding a diagnosis turn buys nothing measurable.} The C2 $-$ C1 contrast is the
 cleanest null in the study. On HumanEval+ with the 70B model it is exactly zero to four decimal places,
 $p = 1.000$: the number of tasks C2 solved and C1 did not was identical to the
 number C1 solved and C2 did not. In the other three cells the point estimate lies between $+1.0$ and
 $+2.1$ points and every interval spans zero. Asking the model to reason about
-its failure before repairing it, rather than simply repairing it, changed the
-outcome in none of the four.
+its failure before repairing it, rather than simply repairing it, moved the
+outcome measurably in none of the four.
 
 \paragraph{Imposing a schema does not help, and is associated with a loss for
 the smaller model.} For
@@ -412,8 +412,8 @@ gets --- monotonically on LiveCodeBench, from $0.159$ at C0 to $0.101$ at C4.
 
 This is not an artefact of one benchmark. The two strata differ by a factor of
 roughly three in absolute solve rate, use different task distributions, and were
-scored by different instruments, yet the interaction
-holds in both.
+scored by different instruments, yet the interaction points the same way in
+both.
 
 \section{What the feedback channel could express}
 \label{sec:res-mechanism}
@@ -676,9 +676,9 @@ that order, and says where the evidence stops short.
     conservative unit
     (Section~\ref{sec:res-feedback}).
 
-  \item[F2.] Adding a diagnosis step on top of feedback changes nothing.
-    C2 $-$ C1 is exactly zero for the 70B model on HumanEval+ and
-    indistinguishable from zero in the other three cells.
+  \item[F2.] Adding a diagnosis step on top of feedback made no difference this
+    design could measure. C2 $-$ C1 is exactly zero for the 70B model on
+    HumanEval+ and indistinguishable from zero in the other three cells.
 
   \item[F3.] Constraining the diagnosis to a root-cause schema does not help the
     capable model, and is associated with a loss for the weaker one ($-3.7$pp
@@ -691,7 +691,9 @@ that order, and says where the evidence stops short.
 
   \item[F5.] Per problem solved, resampling is the cheapest strategy in every
     cell, by $1.8\times$ to $4.2\times$, and no condition anywhere dominates it
-    on both accuracy and cost.
+    on both accuracy and cost. The diagnosis conditions were measured at
+    roughly $1.7\times$ the call budget of C0 and C1, so the comparison runs in
+    their favour (Section~\ref{sec:res-cost}).
 
   \item[F6.] The two models fail for different reasons: for the 70B model on
     LiveCodeBench the failure behind a third of attempts was not expressible in the
