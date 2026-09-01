@@ -167,7 +167,7 @@ content-free message, and the word \emph{slow} never appears. Across three
 repair iterations the Analyzer returned \texttt{ERROR\_CLASS: logic} each time
 and attributed the fault to the handling of leading zeros. The nested loop
 responsible is identical in all four programs. By the final attempt the repairs
-had introduced a second defect: \texttt{countSubstrings('5701283')} returns $19$
+had introduced a second defect: \texttt{countSubstrings(\textquotesingle 5701283\textquotesingle)} returns $19$
 against an expected $18$, an example the first attempt had passed.
 
 \section{When the feedback channel cannot express the cause}
@@ -221,7 +221,7 @@ substring has a leading zero \dots
 \noindent
 The diagnosis is confident, well formed, schema-conformant, and about a
 different program than the one that failed. The repair adds
-\texttt{substring.lstrip('0')} and leaves the double loop untouched. It times
+\texttt{substring.lstrip(\textquotesingle 0\textquotesingle)} and leaves the double loop untouched. It times
 out again, on the same message. The second Analyzer call then diagnoses the
 \emph{first repair} as the cause --- ``it removes leading zeros before checking
 for divisibility, which changes the value of the substring'' --- and the third
@@ -525,7 +525,7 @@ text to both conditions:
 
 \begin{quote}\small
 \texttt{Example: fix\_spaces(" Example~~~3")}\\
-\texttt{Expected: "\_Example-3"}\qquad\texttt{Got: '-Example-3'}
+\texttt{Expected: "\_Example-3"}\qquad\texttt{Got: \textquotesingle -Example-3\textquotesingle}
 \end{quote}
 
 \paragraph{C3, diagnosing in-thread, reads the rule.}

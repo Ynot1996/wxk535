@@ -30,6 +30,14 @@
 % larger point size.
 \usepackage{mathptmx}
 \usepackage[scaled=0.92]{helvet}
+% Computer Modern Typewriter has no Type 1 outline in T1 encoding, so every
+% \texttt{} and every listing was embedded as a Type 3 bitmap: fuzzy on
+% screen and, worse, not selectable or searchable in the PDF. Latin Modern
+% Typewriter is the metrically compatible outline replacement.
+\renewcommand{\ttdefault}{lmtt}
+% Without upquote, a straight quote inside a listing is typeset as a curly
+% right quote, which makes the Python in Appendix A invalid if copied.
+\usepackage{upquote}
 \usepackage{microtype}
 
 % ---------- maths & units ----------
