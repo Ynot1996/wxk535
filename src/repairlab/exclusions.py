@@ -39,6 +39,14 @@ EXCLUDED_TASKS: Dict[str, str] = {
 }
 
 
+# The same omission recurred twice more and was caught only in the final
+# pre-submission check (2026-09-01): Table 4.4's HumanEval+ token totals were
+# summed over all 164 tasks while the solve counts they were divided by used
+# 162, and Appendix A.7 was built without this filter at all. Both are now
+# corrected in the report. Any code that aggregates HumanEval runs must apply
+# this filter to EVERY term of a ratio, not only to the denominator.
+
+
 def is_excluded(task_id: str) -> bool:
     return task_id in EXCLUDED_TASKS
 

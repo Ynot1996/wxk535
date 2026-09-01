@@ -13,6 +13,23 @@ Computes, per model and condition (pooled over repetitions):
 
 Outputs analysis/summary.json, analysis/tables.md and analysis/passatbudget.csv.
 Plus-scored outcomes are merged from rescore/*.rescore.json when present.
+
+KNOWN DIVERGENCE FROM THE SUBMITTED REPORT (2026-09-01)
+-------------------------------------------------------
+Two appendix tables were corrected in the report after this script was last
+run, and this script has NOT been changed to match. Re-running it reproduces
+the superseded figures.
+
+  * Appendix A.12 (repair rate by initial error class) is built from
+    `repair_rate_by_error_class` below, which counts a success with the BASE
+    verdict r["passed"] while Chapter 4 is plus-scored throughout. Report:
+    32/61 and 38/61 (70B), 44/137 and 31/137 (8B). This script: 40/61, 44/61,
+    50/137, 38/137. See the note at that block.
+  * Appendix A.7 (iterations to success) has no generator in this repository.
+    The submitted figures were recomputed on the plus suite WITH
+    repairlab.exclusions.EXCLUDED_TASKS applied; the superseded ones had
+    neither, which is how the missing exclusion filter was found. Anything
+    that rebuilds that table must apply both.
 """
 from __future__ import annotations
 
@@ -105,6 +122,10 @@ def describe(runs, model):
             if eps:
                 rep_rate.append(sum(r["passed"] for r in eps) / len(eps))
             for r in eps:
+                # BASE verdict, not plus. Appendix A.12 of the submitted
+                # report is plus-scored, so these counts no longer match it;
+                # see KNOWN DIVERGENCE in the module docstring. To align,
+                # substitute the rescored outcome for r["passed"] here.
                 ec = r["attempts"][0]["error_class"] or "unknown"
                 err_den[ec] += 1
                 err_num[ec] += bool(r["passed"])
