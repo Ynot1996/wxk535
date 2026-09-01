@@ -112,9 +112,9 @@ than with self-consistency over the same number of samples.
 
 Kamoi et al.~\cite{kamoi_when_2024} provide a checklist for fair
 self-correction experiments. Four of its items bear directly on this
-study: not using oracle information such as ground-truth answers; giving initial
+study: withholding oracle information, the answer included; giving initial
 generation the same information and prompt strength as the correction step;
-comparing against strong baselines at comparable computational cost; and
+pricing the method against the best baseline the same computation can buy; and
 evaluating feedback quality directly rather than only through its effect.
 
 This study therefore holds the feedback policy and repair history constant

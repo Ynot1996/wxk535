@@ -60,12 +60,17 @@ and supervised. I chose between proposed options, required justification for
 non-obvious choices, and reviewed the outputs. I ran every experiment and
 inspected its results; this process exposed the LiveCodeBench harness defect.
 The metrics and statistical treatment were specified before the report-grade
-experiments, although their implementation was AI-assisted. 
+experiments, although their implementation was AI-assisted. In a final pass
+before submission I had Claude Opus 5 recompute every reported statistic
+directly from the committed raw runs rather than from the analysis outputs, and
+check each worked example and quoted citation against its source; I required
+every finding to be reproduced before accepting it. Episode~7 records what that
+found and what I changed as a result.
 I take responsibility for every claim made in this report.
 
-Appendix~\ref{sec:genai-log} records six episodes in which the assistant's
-output had to be corrected, verified or rejected, including two in which it
-introduced an error that I identified. The Git history and the dated experiment
+Appendix~\ref{sec:genai-log} records seven episodes in which the assistant's
+output had to be corrected, verified or rejected, including several in which it
+introduced an error that was later caught. The Git history and the dated experiment
 log record how the work developed and why each decision was taken.
 
 \vspace{0.4cm}

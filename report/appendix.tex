@@ -81,6 +81,33 @@ zero. That comparison strengthens the elimination argument rather than replacing
 it, and I verified it by recomputing the base rates from the stored confusion
 matrices.
 
+\paragraph{Episode 7 --- a verification pass that found errors the earlier
+assistance had introduced.} Before submission I had the assistant recompute
+every reported statistic directly from the committed raw runs rather than from
+\path{analysis/}, on the ground that checking a report against the outputs that
+produced it cannot detect an error in those outputs. It could not: three of the
+errors found were in the analysis outputs themselves. Four numbers were wrong.
+Table~\ref{tab:cost-per-solve}'s HumanEval+ rows summed tokens over all 164
+tasks while dividing by solves over the 162 that survive the pre-specified
+exclusions --- the omission Episode~5 records, recurring in a second place, and
+in Table~\ref{tab:app-iterations} a third. Table~\ref{tab:app-dataquality}
+counted the 60 excluded task-runs twice. The stricter discrimination count in
+Section~\ref{sec:app-dataquality} was five for each model where the runs give
+six and nine. Table~\ref{tab:c1c0}'s LiveCodeBench odds ratio was $2.00$ where
+its own discordant counts give $4.00$. Two worked episodes were also read one
+attempt out of step, because \texttt{attempts[i].diagnosis} holds the diagnosis
+that \emph{produced} attempt $i$ rather than the diagnosis of it, and the same
+misreading had reached Section~\ref{sec:res-mechanism}'s timeout figures.
+One argument did not survive. Section~\ref{sec:disc-mechanism} had attributed a
+fall in diagnostic agreement between the two benchmarks to the feedback channel
+alone, when the majority-class base rate falls with it; measured against that
+prior --- this report's own criterion --- the diagnoser gains slightly more on
+LiveCodeBench. Those two sentences were removed and the paragraph now rests on
+the observability evidence, which stands. Three further apparent errors were
+withdrawn when I required them to be reproduced from the raw runs: in each case
+the report's definition was right and the assistant's reconstruction of it was
+wrong.
+
 \paragraph{What was not delegated.} The research direction and its narrowing
 from building a repair framework to measuring one; the research questions and
 the condition ladder, both fixed with my supervisor and frozen before data
