@@ -81,32 +81,31 @@ zero. That comparison strengthens the elimination argument rather than replacing
 it, and I verified it by recomputing the base rates from the stored confusion
 matrices.
 
-\paragraph{Episode 7 --- a verification pass that found errors the earlier
-assistance had introduced.} Before submission I had the assistant recompute
-every reported statistic directly from the committed raw runs rather than from
-\path{analysis/}, on the ground that checking a report against the outputs that
-produced it cannot detect an error in those outputs. It could not: three of the
-errors found were in the analysis outputs themselves. Four numbers were wrong.
-Table~\ref{tab:cost-per-solve}'s HumanEval+ rows summed tokens over all 164
-tasks while dividing by solves over the 162 that survive the pre-specified
-exclusions --- the omission Episode~5 records, recurring in a second place, and
-in Table~\ref{tab:app-iterations} a third. Table~\ref{tab:app-dataquality}
-counted the 60 excluded task-runs twice. The stricter discrimination count in
-Section~\ref{sec:app-dataquality} was five for each model where the runs give
-six and nine. Table~\ref{tab:c1c0}'s LiveCodeBench odds ratio was $2.00$ where
-its own discordant counts give $4.00$. Two worked episodes were also read one
-attempt out of step, because \texttt{attempts[i].diagnosis} holds the diagnosis
-that \emph{produced} attempt $i$ rather than the diagnosis of it, and the same
-misreading had reached Section~\ref{sec:res-mechanism}'s timeout figures.
-One argument did not survive. Section~\ref{sec:disc-mechanism} had attributed a
-fall in diagnostic agreement between the two benchmarks to the feedback channel
-alone, when the majority-class base rate falls with it; measured against that
-prior --- this report's own criterion --- the diagnoser gains slightly more on
-LiveCodeBench. Those two sentences were removed and the paragraph now rests on
-the observability evidence, which stands. Three further apparent errors were
-withdrawn when I required them to be reproduced from the raw runs: in each case
-the report's definition was right and the assistant's reconstruction of it was
-wrong.
+\paragraph{Episode 7 --- errors in the analysis outputs, and three findings I
+rejected.} Before submission I had the assistant re-derive every reported
+statistic from the committed raw runs rather than from \path{analysis/}. The
+distinction mattered: a report checked against the outputs that produced it
+cannot reveal an error in those outputs, and three of the discrepancies found
+were in the outputs rather than in the writing. The clearest was
+Table~\ref{tab:cost-per-solve}, whose HumanEval+ token totals were summed over
+all 164 tasks while the solve counts they were divided by used the 162 that
+survive the pre-specified exclusions --- Episode~5's omission, recurring twice
+more. A second class of error came from a data convention rather than a
+calculation: \texttt{attempts[i].diagnosis} holds the diagnosis that
+\emph{produced} attempt $i$, not the diagnosis of it, and reading it the other
+way had shifted two worked episodes and Section~\ref{sec:res-mechanism}'s
+timeout figures by one attempt each. One argument did not survive:
+Section~\ref{sec:disc-mechanism} had credited the feedback channel with a fall
+in diagnostic agreement between the benchmarks that the class prior largely
+explains, and the two sentences drawing that inference were removed. Every
+correction is in the Git history.
+
+I required each finding to be reproduced from the raw runs before accepting it,
+and three were withdrawn on that basis: in each case my own definition was
+right and the assistant's reconstruction of it was wrong. That is why the pass
+is recorded. An assistant asked to audit will return findings whether or not
+there are any, so the audit has to meet the same standard of proof as the work
+it is auditing.
 
 \paragraph{What was not delegated.} The research direction and its narrowing
 from building a repair framework to measuring one; the research questions and
